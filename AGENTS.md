@@ -89,6 +89,20 @@ changed what, and when.
 - When a spec fails because a fixture is unrealistic, fix the fixture, not the
   assertion.
 
+## AI tooling in this repo
+
+| File | For |
+| --- | --- |
+| `AGENTS.md`, `web/AGENTS.md` | The rules. Every other file points here. |
+| `CLAUDE.md`, `.cursor/rules/`, `.github/copilot-instructions.md` | Pointers to `AGENTS.md` for each tool |
+| `.claude/rules/*.md` | Path-scoped rules: CFML, API, migrations, Vue, tests |
+| `.claude/agents/` | `tenant-isolation-reviewer`, `cfml-reviewer` |
+| `.claude/skills/new-module/` | The recipe for adding a feature module |
+| `.claude/settings.json` | Allowed commands; `.env` is unreadable |
+
+When a rule changes, change it in `AGENTS.md` or the matching `.claude/rules/`
+file, never in a pointer.
+
 ## Traps
 
 **After changing a singleton or a `ModuleConfig.cfc`, reinitialise:**

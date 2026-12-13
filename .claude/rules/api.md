@@ -1,0 +1,19 @@
+---
+paths:
+  - "app/modules/**/handlers/**"
+  - "app/config/Router.cfc"
+---
+
+# API endpoints
+
+- Every route lives under `/api/v1`. Modules register their routes through Core's
+  route registry, not in `app/config/Router.cfc`.
+- Every response is `{"data":…,"meta":…}` or `{"error":{"code":…,"message":…}}`.
+  Lists put paging in `meta` (`page`, `perPage`, `total`).
+- Every action declares a permission in `variables.permissions`. An undeclared
+  action is refused (fail closed). API permissions reuse the screen permission
+  slugs (`matters.view`), never an `api.` prefix.
+- Every write records a before/after snapshot in the change log.
+- Status codes: 200 read/update, 201 create, 204 delete, 401 no or bad token,
+  403 wrong firm or missing permission, 404 not found *in this firm*, 422
+  validation. A row owned by another firm is a 404, so its existence is not leaked.

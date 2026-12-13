@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(box install*)",
+      "Bash(box migrate up*)",
+      "Bash(box server start*)",
+      "Bash(box server stop*)",
+      "Bash(box server info*)",
+      "Bash(box run-script format*)",
+      "Bash(npm run build*)",
+      "Bash(npm run lint*)",
+      "Bash(npm run dev*)",
+      "Bash(npx vitest run*)",
+      "Bash(npx eslint*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./web/.env)",
+      "Read(./web/.env.*)",
+      "Bash(box migrate down*)",
+      "Bash(box migrate reset*)",
+      "Bash(box migrate fresh*)"
+    ]
+  }
+}
