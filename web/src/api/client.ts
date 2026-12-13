@@ -28,6 +28,23 @@ export class ApiError extends Error {
 
 const BASE = '/api/v1'
 
+/**
+ * How the client learns the session without importing the store, which would
+ * make every test of the client stand up Pinia. The auth store registers
+ * itself here once at start-up.
+ */
+export interface SessionHooks {
+  token: () => string | null
+  /** Called on any 401 except from the sign-in call itself. */
+  onUnauthorized: () => void
+}
+
+let session: SessionHooks | null = null
+
+export function bindSession(hooks: SessionHooks | null): void {
+  session = hooks
+}
+
 export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
@@ -38,6 +55,10 @@ export async function apiRequest<T>(
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
+  const token = session?.token()
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
 
   const response = await fetchImpl(`${BASE}${path}`, { ...init, headers })
 
@@ -47,6 +68,16 @@ export async function apiRequest<T>(
   } catch {
     // A non-JSON body (a proxy error page, an empty 502) is still a failure
     // the caller must see, not a parse exception.
+  }
+
+  // A wrong password on the sign-in form is also a 401, and must stay on the
+  // form with its message rather than be treated as an expired session.
+  if (response.status === 401 && token) {
+    session?.onUnauthorized()
+  }
+
+  if (response.status === 204) {
+    return { data: null as T, meta: {} }
   }
 
   if (!response.ok || (body !== null && typeof body === 'object' && 'error' in body)) {
@@ -67,5 +98,7 @@ export const api = {
     apiRequest<T>(path, { method: 'POST', body: JSON.stringify(payload) }),
   put: <T>(path: string, payload: unknown) =>
     apiRequest<T>(path, { method: 'PUT', body: JSON.stringify(payload) }),
+  patch: <T>(path: string, payload: unknown) =>
+    apiRequest<T>(path, { method: 'PATCH', body: JSON.stringify(payload) }),
   delete: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),
 }

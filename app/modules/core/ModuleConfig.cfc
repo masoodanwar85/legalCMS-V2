@@ -12,6 +12,8 @@
  *            the request-scoped TenantContext), ported from myCFCMS.
  *   Group 3: users, roles and permissions, token sign-in, the API boundary
  *            (ApiHandler), the change log and the API route registry.
+ *   Group 4: the endpoints the Vue admin screens need: roles, the permission
+ *            catalogue, a user's roles, and the current firm.
  */
 component {
 
@@ -74,7 +76,10 @@ component {
 	function onLoad(){
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
-			.resource( name = "users", module = "core", handler = "UsersApi", only = "index,show,create,update" );
+			.resource( name = "users", module = "core", handler = "UsersApi", only = "index,show,create,update" )
+			.resource( name = "roles", module = "core", handler = "RolesApi" )
+			.resource( name = "permissions", module = "core", handler = "PermissionsApi", only = "index" )
+			.resource( name = "firm", module = "core", handler = "FirmApi", singular = true );
 	}
 
 }

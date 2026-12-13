@@ -503,6 +503,10 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					var firm = newFirm( "Thirtysix" );
 					roles.seedDefaultRolesForFirm( firm.getId() );
 
+					// A second owner: a firm's last active owner cannot be deactivated.
+					var keeper = users.createUser( firm.getId(), "Kay", "kay@client.com", PASSWORD );
+					users.assignRole( keeper.getId(), roles.getRoleBySlugForFirm( "owner", firm.getId() ).getId() );
+
 					var user = users.createUser( firm.getId(), "Ed", "ed@client.com", PASSWORD );
 					users.assignRole( user.getId(), roles.getRoleBySlugForFirm( "owner", firm.getId() ).getId() );
 					users.deactivateUser( user.getId() );

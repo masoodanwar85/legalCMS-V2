@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
+import Toast from 'primevue/toast'
+import ConfirmDialog from 'primevue/confirmdialog'
 import AppLayout from '@/layouts/AppLayout.vue'
+
+const route = useRoute()
 </script>
 
 <template>
-  <AppLayout>
+  <Toast />
+  <ConfirmDialog />
+  <RouterView v-if="route.meta.bare" />
+  <AppLayout v-else>
     <RouterView />
   </AppLayout>
 </template>

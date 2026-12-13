@@ -19,6 +19,10 @@ export default defineConfig({
     },
   },
   server: {
+    // Each firm is its own host (demo.localhost:5173), and the proxy passes
+    // that Host on so the API resolves the firm. Vite refuses hosts it does
+    // not know, so allow every *.localhost.
+    allowedHosts: ['.localhost'],
     proxy: {
       '/api': { target: apiTarget, changeOrigin: false },
     },

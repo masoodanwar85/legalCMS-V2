@@ -77,6 +77,57 @@ component singleton accessors="true" {
 	}
 
 	/**
+	 * Change what a firm may change about itself: its display name, timezone
+	 * and locale. Slug and status are deliberately absent; see FirmApi.
+	 *
+	 * @throws Tenancy.FirmNotFound
+	 * @throws Tenancy.InvalidFirm when a value is empty or not recognised.
+	 */
+	core.models.tenancy.Firm function updateFirmProfile(
+		required numeric firmId,
+		string name,
+		string timezone,
+		string locale
+	){
+		var firm = firmRepository.findById( arguments.firmId );
+
+		if ( isNull( firm ) ) {
+			throw( type = "Tenancy.FirmNotFound", message = "No firm with id [#arguments.firmId#]." );
+		}
+
+		if ( !isNull( arguments.name ) ) {
+			if ( !len( trim( arguments.name ) ) ) {
+				throw( type = "Tenancy.InvalidFirm", message = "A firm requires a name." );
+			}
+			firm.setName( trim( arguments.name ) );
+		}
+
+		if ( !isNull( arguments.timezone ) ) {
+			if ( !isKnownTimezone( trim( arguments.timezone ) ) ) {
+				throw( type = "Tenancy.InvalidFirm", message = "[#arguments.timezone#] is not a known timezone, e.g. Europe/London." );
+			}
+			firm.setTimezone( trim( arguments.timezone ) );
+		}
+
+		if ( !isNull( arguments.locale ) ) {
+			// Shape only. A full list would be the JVM's, which changes with it.
+			if ( !reFind( "^[a-z]{2,3}(_[A-Z]{2})?$", trim( arguments.locale ) ) ) {
+				throw( type = "Tenancy.InvalidFirm", message = "[#arguments.locale#] is not a locale, e.g. en_GB." );
+			}
+			firm.setLocale( trim( arguments.locale ) );
+		}
+
+		return firmRepository.update( firm );
+	}
+
+	/**
+	 * An IANA zone the JVM knows, so a date can actually be shown in it.
+	 */
+	boolean function isKnownTimezone( required string zone ){
+		return createObject( "java", "java.time.ZoneId" ).getAvailableZoneIds().contains( arguments.zone );
+	}
+
+	/**
 	 * Attach a hostname to a firm.
 	 *
 	 * The first domain a firm receives becomes its primary automatically —

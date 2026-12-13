@@ -8,6 +8,11 @@ Rules for the Vue front end. The repository-wide rules in
 Vue 3 (`<script setup lang="ts">`), Vite, TypeScript, PrimeVue with the Aura
 theme, Pinia, Vue Router, Vitest. Node 22.
 
+**PrimeVue is pinned to 4.x** (`primevue` 4.5.5, `@primeuix/themes` 1.2.5), both
+MIT. PrimeVue 5 moved to a commercial PrimeUI licence that needs a key and shows
+an "Invalid PrimeUI License" badge without one. Do not upgrade to 5 unless the
+project has decided to hold a licence.
+
 ## Commands
 
 ```bash
