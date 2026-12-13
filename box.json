@@ -1,42 +1,42 @@
 {
-    "name": "LegalCMS",
-    "version": "0.1.0",
-    "author": "Masood Anwar",
-    "shortDescription": "Multi-tenant legal practice management system: ColdBox API with a Vue 3 front end",
-    "slug": "legalcms",
-    "createPackageDirectory": false,
-    "type": "mvc",
-    "private": true,
-    "dependencies": {
-        "coldbox": "^8.0.0",
-        "qb": "^13.2.1",
-        "BCrypt": "^3.2.0+1"
+    "name":"LegalCMS",
+    "version":"0.1.0",
+    "author":"Masood Anwar",
+    "shortDescription":"Multi-tenant legal practice management system: ColdBox API with a Vue 3 front end",
+    "slug":"legalcms",
+    "createPackageDirectory":false,
+    "type":"mvc",
+    "private":true,
+    "dependencies":{
+        "coldbox":"^8.0.0",
+        "qb":"^13.2.1",
+        "BCrypt":"^3.2.0+1"
     },
-    "devDependencies": {
-        "testbox": "*",
-        "route-visualizer": "*",
-        "commandbox-migrations": "*",
-        "commandbox-dotenv": "*",
-        "commandbox-cfconfig": "*"
+    "devDependencies":{
+        "testbox":"*",
+        "route-visualizer":"*",
+        "commandbox-migrations":"*",
+        "commandbox-dotenv":"*",
+        "commandbox-cfconfig":"*"
     },
-    "installPaths": {
-        "coldbox": "lib/coldbox/",
-        "testbox": "lib/testbox/",
-        "route-visualizer": "lib/modules/route-visualizer/",
-        "qb": "lib/modules/qb/",
-        "BCrypt": "lib/modules/BCrypt/"
+    "installPaths":{
+        "coldbox":"lib/coldbox/",
+        "testbox":"lib/testbox/",
+        "route-visualizer":"lib/modules/route-visualizer/",
+        "qb":"lib/modules/qb/",
+        "BCrypt":"lib/modules/BCrypt/"
     },
-    "installPathConventions": {
-        "modules": "lib/modules"
+    "installPathConventions":{
+        "modules":"lib/modules"
     },
-    "scripts": {
-        "postInstall": "pathExists .env || cp .env.example .env",
-        "format": "!boxlang format --source app/,tests/specs/,*.cfc",
-        "format:check": "!boxlang format --check --source app/,tests/specs/,*.cfc",
-        "onServerInitialInstall": "cfpm install zip,mysql"
+    "scripts":{
+        "postInstall":"pathExists .env || cp .env.example .env",
+        "onServerInitialInstall":"cfpm install zip,mysql",
+        "format":"!boxlang format --source app/,tests/specs/,*.cfc",
+        "format:check":"!boxlang format --check --source app/,tests/specs/,*.cfc"
     },
-    "testbox": {
-        "runner": "/tests/runner.cfm"
+    "testbox":{
+        "runner":"/tests/runner.cfm"
     },
-    "language": "CFML"
+    "language":"CFML"
 }
