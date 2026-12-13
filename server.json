@@ -23,5 +23,6 @@
     },
     "cfconfig":{
         "file":"./.cfconfig.json"
-    }
+    },
+    "openbrowser":false
 }
