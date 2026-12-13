@@ -11,18 +11,30 @@
  */
 component extends="coldbox.system.EventHandler" {
 
+	property name="tenantContext" inject="TenantContext@core";
+
+	/**
+	 * Reports which firm, if any, the request's host resolved to. It reveals
+	 * only the name and slug, which anyone who knows the host already knows,
+	 * and it is the quickest way to check tenancy end to end:
+	 * `curl -H "Host: demo.localhost" http://127.0.0.1:8600/api/v1/health`.
+	 */
 	function index( event, rc, prc ){
-		event.renderData(
-			type = "json",
-			data = {
-				"data" : {
-					"status"  : "ok",
-					"name"    : "LegalCMS API",
-					"version" : "v1"
-				},
-				"meta" : {}
-			}
-		);
+		var payload = {
+			"status"  : "ok",
+			"name"    : "LegalCMS API",
+			"version" : "v1"
+		};
+
+		// Assigned separately rather than as a ternary inside the literal: without
+		// full null support a null struct member is not representable on ACF, so
+		// the key is simply absent when no firm was resolved.
+		var firm = tenantContext.getCurrentTenantOrNull();
+		if ( !isNull( firm ) ) {
+			payload[ "firm" ] = { "name" : firm.getName(), "slug" : firm.getSlug() };
+		}
+
+		event.renderData( type = "json", data = { "data" : payload, "meta" : {} } );
 	}
 
 }

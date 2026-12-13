@@ -4,7 +4,8 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
-// The ColdBox server (box server start) listens on 8600. In development Vite
+// The ColdBox server (box server start) listens on 8600, not 8500, which is
+// the default port of a standalone Adobe ColdFusion install. In development Vite
 // proxies /api to it, so the browser sees one origin and no CORS rules are
 // needed. In production the built app is served from the same host as the API.
 const apiTarget = process.env.LEGALCMS_API_URL ?? 'http://127.0.0.1:8600'
