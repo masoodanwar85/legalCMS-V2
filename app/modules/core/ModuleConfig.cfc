@@ -6,8 +6,11 @@
  * Core must never depend on a feature module (matters, clients, documents,
  * billing, ...); the dependency arrow always points inwards, towards Core.
  *
- * Implemented so far (Group 1): the module shell and the health endpoint.
- * Tenancy, auth and the API boundary are ported from myCFCMS in later groups.
+ * Implemented so far:
+ *   Group 1: the module shell and the health endpoint.
+ *   Group 2: tenancy (firms, firm domains, firm settings, host resolution and
+ *            the request-scoped TenantContext), ported from myCFCMS.
+ * Users, roles, auth and the API boundary follow in Group 3.
  */
 component {
 
@@ -29,7 +32,27 @@ component {
 	this.dependencies = [ "qb" ];
 
 	function configure(){
-		settings = {};
+		settings = {
+			// Hosts that are never a firm. A request on one resolves to no tenant
+			// without touching the database, which is what lets the health check
+			// answer on http://127.0.0.1:8600 before any migration has run.
+			// Firms are reached on their own host, e.g. demo.localhost:8600.
+			"ignoredDomains" : [ "127.0.0.1", "localhost", "::1" ]
+		};
+
+		/**
+		 * Feature modules can listen to these instead of re-resolving the firm.
+		 */
+		interceptorSettings = {
+			customInterceptionPoints : [ "onTenantResolved", "onTenantNotResolved" ]
+		};
+
+		interceptors = [
+			{
+				class : "#moduleMapping#.interceptors.TenantInterceptor",
+				name  : "TenantInterceptor"
+			}
+		];
 	}
 
 }

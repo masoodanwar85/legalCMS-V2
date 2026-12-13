@@ -6,8 +6,10 @@ paths:
 
 # Migrations and seeds
 
-- Migrations are raw qb schema builder code. They have no application context:
-  no WireBox, no services.
+- Migrations write explicit MySQL DDL through `queryExecute`, as myCFCMS does,
+  because qb's schema builder does not emit the engine, charset, collation,
+  CHECK constraints or functional indexes we rely on. Requires MySQL 8.0.16+.
+- Migrations have no application context: no WireBox, no services.
 - Never edit a migration that has been merged. Add a new one.
 - Tables: InnoDB, `utf8mb4` / `utf8mb4_unicode_ci`, `BIGINT UNSIGNED` ids,
   `created_at` / `updated_at` `DATETIME`.

@@ -90,7 +90,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | Group | Delivers |
 | --- | --- |
 | 1 | Project skeleton: API shell, health endpoint, Vue + PrimeVue shell, docs |
-| 2 | Tenancy: `firms`, `firm_domains`, `TenantContext`, resolver (ported from myCFCMS) |
+| 2 | Tenancy: `firms`, `firm_domains`, `TenantContext`, resolver (ported from myCFCMS). See [tenancy.md](tenancy.md) |
 | 3 | Users, roles, permissions, token auth, `ApiHandler`, change log |
 | 4 | Vue sign-in, session handling, firm and user admin screens |
 | 5+ | Clients, matters, documents, calendar, billing, in that order |
