@@ -10,7 +10,7 @@
     },
     "web":{
         "http":{
-            "port":"8500"
+            "port":"8600"
         },
         "webroot":"public",
         "rewrites":{

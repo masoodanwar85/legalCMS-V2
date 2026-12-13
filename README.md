@@ -14,7 +14,7 @@ mysql -u root -p -e "CREATE DATABASE legalCMS_V2 CHARACTER SET utf8mb4 COLLATE u
 
 box install                                         # then set DB_USER / DB_PASSWORD in .env
 box migrate up
-box server start                                    # API on http://127.0.0.1:8500
+box server start                                    # API on http://127.0.0.1:8600
 
 cd web
 npm install

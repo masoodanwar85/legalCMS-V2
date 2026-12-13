@@ -28,11 +28,11 @@ Decisions and the alternatives rejected are in
 mysql -u root -p -e "CREATE DATABASE legalCMS_V2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 box install                 # dependencies; writes .env from .env.example
 box migrate up              # apply migrations
-box server start            # ColdBox on http://127.0.0.1:8500
+box server start            # ColdBox on http://127.0.0.1:8600
 
 # Front end
 cd web && npm install
-npm run dev                 # Vite; proxies /api to 127.0.0.1:8500
+npm run dev                 # Vite; proxies /api to 127.0.0.1:8600
 npm run build               # type-check + production build
 npx vitest run              # unit tests
 npm run lint

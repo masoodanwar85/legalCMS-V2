@@ -11,7 +11,7 @@ theme, Pinia, Vue Router, Vitest. Node 22.
 ## Commands
 
 ```bash
-npm run dev        # Vite on :5173, proxies /api to ColdBox on :8500
+npm run dev        # Vite on :5173, proxies /api to ColdBox on :8600
 npm run build      # vue-tsc type-check + production build
 npx vitest run     # unit tests
 npm run lint       # oxlint + eslint
