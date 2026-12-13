@@ -1,0 +1,109 @@
+# Users, roles, sign-in and the API boundary (Group 3)
+
+Who someone is, which firm they belong to, what they may do there, and how
+every API request is checked. Ported from myCFCMS (access control, API tokens,
+change log) with one change: there are no server-rendered screens, so signing
+in issues an API token instead of starting a session.
+
+Read [tenancy.md](tenancy.md) first.
+
+---
+
+## 1. Decisions
+
+- **A user belongs to exactly one firm** (`users.firm_id`), except the platform
+  **super admin**, who belongs to none and can sign in on any firm's host.
+- **Roles are per firm; permissions are global.** A permission such as
+  `users.create` is defined by the code that enforces it; which people get it is
+  each firm's business.
+- Every firm starts with two roles (`RoleService.seedDefaultRolesForFirm`):
+  - `owner`: every permission, including ones modules add later.
+  - `staff`: read-only on Core (`firm.view`, `users.view`, `roles.view`).
+    Feature modules widen it as they arrive.
+- **One credential type: the bearer token.** The Vue app's sign-in and any
+  integration both use API tokens, checked in one place.
+
+## 2. Tables
+
+| Migration | Tables |
+| --- | --- |
+| `2026_12_13_130000_create_access_tables` | `users`, `roles`, `permissions`, `user_roles`, `role_permissions` |
+| `2026_12_13_130100_seed_core_permissions` | Core's permission catalogue (`firm.*`, `users.*`, `roles.*`) |
+| `2026_12_13_140000_create_api_tokens` | `api_tokens`: SHA-256 hash only, prefix, firm, user, expiry, revocation |
+| `2026_12_13_140100_create_api_change_log` | `api_change_log`: before/after JSON for every API write |
+
+Emails are unique per firm, not globally: the same person can work for two
+firms with two separate accounts.
+
+## 3. Sign-in
+
+| Request | Permission | Returns |
+| --- | --- | --- |
+| `POST /api/v1/auth/login` `{ email, password }` | none | `{ user, permissions, token, expiresAt }` |
+| `GET /api/v1/auth/me` | any valid token | `{ user, permissions, firm }` |
+| `POST /api/v1/auth/logout` | any valid token | 204; revokes that token only |
+
+- The firm comes from the host. A user of one firm cannot sign in on another
+  firm's address, and a token issued on one firm is refused (403) on another.
+- Wrong password, unknown email and deactivated account all give the same 401,
+  so nobody can discover who works at a firm.
+- Sign-in tokens last `signInTokenMinutes` (core module setting, default 720,
+  i.e. 12 hours). Refresh tokens are deliberately left for Group 4, where the
+  Vue app decides how it stores them.
+- Tokens are `lcms_` plus 64 hex characters, BCrypt is used for passwords
+  (`passwordWorkFactor`, default 12), and only a token's hash is stored.
+
+## 4. The API boundary: `ApiHandler`
+
+Every API handler extends `core.models.api.ApiHandler`, which on every request:
+
+1. answers 404 `unknown_firm` if the host is not a firm;
+2. merges a JSON body into `rc` (and makes PATCH/PUT bodies work at all);
+3. requires a bearer token unless the action is in `variables.publicActions`;
+4. refuses an unknown, revoked or expired token, a deactivated user or an
+   inactive firm, all with the same 401;
+5. refuses a token from another firm with 403 `wrong_firm`;
+6. checks the action's declared permission. **An undeclared action is refused.**
+   `"$authenticated"` declares "any valid token".
+
+Responses are `{ data, meta }` or `{ error: { code, message } }`. Lists put
+`page`, `perPage`, `total`, `totalPages` and `hasNext` in `meta`. A row from
+another firm answers 404, exactly like one that does not exist.
+
+Every write calls `recordChange( prc, action, type, id, before, after )`, which
+lands in `api_change_log` with the user and token. Recording never fails the
+request: the change has already happened.
+
+## 5. Adding an endpoint
+
+Modules register resources in their `onLoad`; Core does the same for users:
+
+```cfml
+wirebox.getInstance( "ApiRouteRegistry@core" )
+    .resource( name = "users", module = "core", handler = "UsersApi", only = "index,show,create,update" );
+```
+
+`ApiRouteInterceptor` turns the registry into routes once every module has
+loaded. See `.claude/skills/new-module/SKILL.md` for the full recipe.
+
+## 6. Local development
+
+`resources/database/seeds/DemoFirms.cfm` creates `owner@demo.localhost` and
+`owner@second.localhost` with the password `demo-password-123`:
+
+```bash
+curl -s -X POST http://demo.localhost:8600/api/v1/auth/login \
+     -H "Content-Type: application/json" \
+     -d '{"email":"owner@demo.localhost","password":"demo-password-123"}'
+```
+
+## 7. Specs
+
+| Spec | Proves |
+| --- | --- |
+| `tests/specs/integration/api/ApiBoundarySpec.cfc` | 401/403/404 rules, fail closed, cross-firm 404, wrong-firm token, one error shape |
+| `tests/specs/integration/api/AuthApiSpec.cfc` | Sign-in, identical failures, no cross-firm sign-in, `/me`, sign-out of one session |
+| `tests/specs/integration/api/ApiTokenSpec.cfc` | Token issue, hashing, expiry, revocation, deactivated users |
+| `tests/specs/integration/api/ChangeLogSpec.cfc` | Writes logged with user and token; reads and refusals are not; per firm |
+| `tests/specs/integration/auth/AccessPersistenceSpec.cfc` | Users, roles and grants in MySQL, including cross-firm role assignment |
+| `tests/specs/unit/auth/*` | Password, user, role and authorization rules without a database |

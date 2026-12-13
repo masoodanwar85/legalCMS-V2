@@ -18,13 +18,24 @@ component {
          * --------------------------------------------------------------------------
          * Versioned in the path, so every URL can be pasted into curl or a bug
          * report. Core claims `/api/v1` itself; each feature module registers its
-         * own resources beneath it (ApiRouteRegistry, ported in a later group), so
+         * own resources beneath it through ApiRouteRegistry, so
          * installing a module adds endpoints without a line changing here.
          *
          * The Vue app in /web is a client of this API like any other. There are
          * no server-rendered screens.
          */
         route( "/api/v1/health" ).to( "core:Health.index" );
+
+        // Sign-in for the Vue app. Explicit routes rather than a registry
+        // resource: these are actions, not a collection.
+        route( "/api/v1/auth/login" ).withVerbs( "POST" ).to( "core:Auth.login" );
+        route( "/api/v1/auth/logout" ).withVerbs( "POST" ).to( "core:Auth.logout" );
+        route( "/api/v1/auth/me" ).withVerbs( "GET" ).to( "core:Auth.me" );
+
+        // One registration only: ColdBox normalises the trailing slash, so
+        // `/api/v1` and `/api/v1/` registered separately merge into a single
+        // malformed route.
+        route( "/api/v1" ).to( "core:Api.index" );
 
         // @app_routes@
     }
