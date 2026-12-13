@@ -8,9 +8,6 @@ effective-pom.xml
 # Deployed engines
 .engine/**
 
-# Local database data from docker-compose
-docker/.db/
-
 # logs + test results
 app/logs/**
 !app/logs/.gitkeep

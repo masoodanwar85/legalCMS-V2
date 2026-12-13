@@ -24,7 +24,8 @@ Decisions and the alternatives rejected are in
 
 ```bash
 # API
-docker compose -f docker/docker-compose.yml up -d   # MySQL 8 on port 4306
+# MySQL 8 runs locally (not in Docker) on 3306. Create the database once:
+mysql -u root -p -e "CREATE DATABASE legalcms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 box install                 # dependencies; writes .env from .env.example
 box migrate up              # apply migrations
 box server start            # ColdBox on http://127.0.0.1:8500
