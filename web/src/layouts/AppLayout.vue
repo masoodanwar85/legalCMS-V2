@@ -1,16 +1,43 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import Menubar from 'primevue/menubar'
+import Button from 'primevue/button'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+interface NavItem {
+  label: string
+  icon: string
+  route: string
+  permission?: string
+}
 
 // Feature modules (matters, clients, documents, billing, ...) add their own
 // entries here as they are built.
-const items = [{ label: 'Dashboard', icon: 'pi pi-home', route: '/' }]
+const all: NavItem[] = [
+  { label: 'Dashboard', icon: 'pi pi-home', route: '/' },
+  { label: 'Users', icon: 'pi pi-users', route: '/admin/users', permission: 'users.view' },
+  { label: 'Roles', icon: 'pi pi-shield', route: '/admin/roles', permission: 'roles.view' },
+  { label: 'Firm', icon: 'pi pi-building', route: '/admin/firm', permission: 'firm.view' },
+]
+
+// Hiding an entry is a courtesy; the API refuses regardless.
+const items = computed(() => all.filter((i) => !i.permission || auth.can(i.permission)))
+
+async function signOut() {
+  await auth.signOut()
+  await router.replace({ name: 'login' })
+}
 </script>
 
 <template>
   <div class="layout">
     <Menubar :model="items">
       <template #start>
-        <span class="brand"><i class="pi pi-briefcase" /> LegalCMS</span>
+        <span class="brand"><i class="pi pi-briefcase" /> {{ auth.firm?.name ?? 'LegalCMS' }}</span>
       </template>
       <template #item="{ item, props }">
         <RouterLink v-if="item.route" v-slot="{ href, navigate }" :to="item.route" custom>
@@ -19,6 +46,17 @@ const items = [{ label: 'Dashboard', icon: 'pi pi-home', route: '/' }]
             <span>{{ item.label }}</span>
           </a>
         </RouterLink>
+      </template>
+      <template #end>
+        <span class="who">{{ auth.user?.name }}</span>
+        <Button
+          label="Sign out"
+          icon="pi pi-sign-out"
+          severity="secondary"
+          text
+          size="small"
+          @click="signOut"
+        />
       </template>
     </Menubar>
     <main class="content">
@@ -37,6 +75,10 @@ const items = [{ label: 'Dashboard', icon: 'pi pi-home', route: '/' }]
   gap: 0.5rem;
   font-weight: 600;
   margin-right: 1.5rem;
+}
+.who {
+  color: var(--p-text-muted-color);
+  margin-right: 0.5rem;
 }
 .content {
   max-width: 1200px;

@@ -39,6 +39,15 @@
  * Declared above `/:id` for the same reason member actions are: otherwise
  * `/seo-audits/page` is read as a run whose id is "page".
  *
+ * And **singular resources**, for a thing there is exactly one of per firm,
+ * which have no id in the URL:
+ *
+ *     .resource( name = "firm", module = "core", handler = "FirmApi", singular = true )
+ *
+ *     GET    /api/v1/firm   -> show
+ *     PATCH  /api/v1/firm   -> update
+ *     PUT    /api/v1/firm   -> update
+ *
  * The conventions are Core's so that two modules cannot disagree about what a
  * collection URL looks like, which is the sort of inconsistency an API is
  * judged on and can never fix afterwards.
@@ -58,8 +67,9 @@ component singleton accessors="true" {
 	 * @name    The collection segment, e.g. `pages`.
 	 * @module  The owning module.
 	 * @handler The handler within it.
-	 * @only    Optionally restrict which actions are exposed, e.g. "index,show"
-	 *          for a read-only resource.
+	 * @only     Optionally restrict which actions are exposed, e.g. "index,show"
+	 *           for a read-only resource.
+	 * @singular One per firm: show and update on the bare name, no `:id`.
 	 */
 	function resource(
 		required string name,
@@ -67,7 +77,8 @@ component singleton accessors="true" {
 		string handler           = "Api",
 		string only              = "",
 		string memberActions     = "",
-		string collectionActions = ""
+		string collectionActions = "",
+		boolean singular         = false
 	){
 		var segment = lCase( trim( arguments.name ) );
 
@@ -86,7 +97,8 @@ component singleton accessors="true" {
 			"handler"           : arguments.handler,
 			"only"              : arguments.only,
 			"memberActions"     : arguments.memberActions,
-			"collectionActions" : arguments.collectionActions
+			"collectionActions" : arguments.collectionActions,
+			"singular"          : arguments.singular
 		} );
 
 		return this;
@@ -127,6 +139,21 @@ component singleton accessors="true" {
 
 		for ( var res in variables.resources ) {
 			var base = this.PREFIX & "/" & res.name;
+
+			if ( structKeyExists( res, "singular" ) && res.singular ) {
+				var single = allowed( { "GET" : "show", "PATCH" : "update", "PUT" : "update" }, res.only );
+
+				if ( !single.isEmpty() ) {
+					routes.append( {
+						pattern : base,
+						module  : res.module,
+						handler : res.handler,
+						actions : single
+					} );
+				}
+
+				continue;
+			}
 
 			// Member actions first. A member route must be declared above
 			// `/:id`, or `/pages/12/publish` is read as a page whose id is

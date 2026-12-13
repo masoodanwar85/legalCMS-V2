@@ -18,10 +18,12 @@ box server start                                    # API on http://127.0.0.1:86
 
 cd web
 npm install
-npm run dev                                         # UI on http://localhost:5173
+npm run dev                                         # UI on http://demo.localhost:5173
 ```
 
-Check the API with `GET /api/v1/health`. The dashboard shows its status.
+Open http://demo.localhost:5173 and sign in as `owner@demo.localhost` /
+`demo-password-123` (created by the demo seed). Each firm is its own host;
+plain `localhost` is no firm.
 
 ## Where to look
 
@@ -29,3 +31,4 @@ Check the API with `GET /api/v1/health`. The dashboard shows its status.
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Rules, commands and CFML traps for anyone changing the code |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | Stack, tenancy, auth and module decisions, and the delivery groups |
+| [docs/architecture/admin-screens.md](docs/architecture/admin-screens.md) | Sign-in, the admin screens and the endpoints behind them |

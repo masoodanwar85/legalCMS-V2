@@ -212,7 +212,7 @@ component extends="coldbox.system.EventHandler" {
 			return fail( arguments.event, 409, "conflict", message );
 		}
 
-		if ( reFindNoCase( "^(Invalid|CrossTenant|Circular|TooDeep|Unusable)", suffix ) ) {
+		if ( reFindNoCase( "^(Invalid|CrossTenant|Circular|TooDeep|Unusable|Weak)", suffix ) ) {
 			return fail( arguments.event, 422, "invalid", message );
 		}
 

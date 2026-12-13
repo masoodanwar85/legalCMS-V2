@@ -17,6 +17,11 @@ component singleton accessors="true" {
 	property name="passwordService" inject="PasswordService@core";
 	property name="wirebox"         inject="wirebox";
 
+	// The role a firm must always have one active holder of. Same value as
+	// RoleService.OWNER_SLUG; repeated rather than injected so the two
+	// services do not depend on each other.
+	variables.OWNER_SLUG = "owner";
+
 	/**
 	 * Create a user belonging to one firm.
 	 *
@@ -142,6 +147,9 @@ component singleton accessors="true" {
 					message = "Unknown user status [#arguments.status#]. Expected `active` or `inactive`."
 				);
 			}
+			if ( arguments.status != "active" && user.isActive() ) {
+				assertNotLastOwner( user );
+			}
 			user.setStatus( arguments.status );
 		}
 
@@ -184,8 +192,14 @@ component singleton accessors="true" {
 		return passwordService.verify( arguments.plainPassword, arguments.user.getPasswordHash() );
 	}
 
+	/**
+	 * @throws Auth.InvalidLastOwner when this is the firm's only active owner.
+	 */
 	function deactivateUser( required numeric userId ){
 		var user = requireUser( arguments.userId );
+		if ( user.isActive() ) {
+			assertNotLastOwner( user );
+		}
 		return userRepository.update( user.setStatus( "inactive" ) );
 	}
 
@@ -250,6 +264,83 @@ component singleton accessors="true" {
 		return this;
 	}
 
+	/**
+	 * Replace a user's roles with exactly this set, for the user admin screen.
+	 *
+	 * Every id is checked before anything changes, so a bad id leaves the
+	 * user's roles as they were. A role of another firm is refused with the
+	 * same error as one that does not exist, so ids cannot be probed.
+	 *
+	 * @throws Auth.UserNotFound
+	 * @throws Auth.SuperAdminRolesUnsupported
+	 * @throws Auth.InvalidRoleSelection when an id is not one of the firm's roles.
+	 * @throws Auth.InvalidLastOwner     when it would leave the firm with no active owner.
+	 */
+	function setRoles( required numeric userId, required array roleIds ){
+		var user = requireUser( arguments.userId );
+
+		if ( user.isSuperAdmin() ) {
+			throw(
+				type    = "Auth.SuperAdminRolesUnsupported",
+				message = "A super admin holds every permission and cannot be assigned firm roles."
+			);
+		}
+
+		var wanted = resolveRoleSelection( user.getFirmId(), arguments.roleIds );
+
+		var ownerSlug = variables.OWNER_SLUG;
+		var current   = roleRepository.findRolesForUser( arguments.userId );
+		var wantedIds = wanted.map( ( r ) => r.getId() );
+		var currentIds = current.map( ( r ) => r.getId() );
+
+		var losesOwner = current.some( ( r ) => r.getSlug() == ownerSlug )
+			&& !wanted.some( ( r ) => r.getSlug() == ownerSlug );
+
+		if ( losesOwner && user.isActive() ) {
+			assertNotLastOwner( user );
+		}
+
+		for ( var held in current ) {
+			if ( !wantedIds.find( held.getId() ) ) {
+				roleRepository.removeRoleFromUser( arguments.userId, held.getId() );
+			}
+		}
+
+		for ( var role in wanted ) {
+			if ( !currentIds.find( role.getId() ) ) {
+				roleRepository.assignRoleToUser( arguments.userId, role.getId(), user.getFirmId() );
+			}
+		}
+
+		return this;
+	}
+
+	/**
+	 * Turn a list of role ids sent by a client into the firm's roles, or
+	 * refuse the lot. Public so a caller can check a selection before it
+	 * creates the user the roles are for.
+	 *
+	 * @throws Auth.InvalidRoleSelection
+	 */
+	array function resolveRoleSelection( required numeric firmId, required array roleIds ){
+		var resolved = [];
+
+		for ( var id in arguments.roleIds ) {
+			var role = ( isSimpleValue( id ) && isNumeric( id ) ) ? roleRepository.findById( val( id ) ) : javacast( "null", "" );
+
+			if ( isNull( role ) || role.getFirmId() != arguments.firmId ) {
+				throw(
+					type    = "Auth.InvalidRoleSelection",
+					message = "[#isSimpleValue( id ) ? id : '?'#] is not one of this firm's roles."
+				);
+			}
+
+			resolved.append( role );
+		}
+
+		return resolved;
+	}
+
 	array function getRoles( required numeric userId ){
 		return roleRepository.findRolesForUser( arguments.userId );
 	}
@@ -311,6 +402,29 @@ component singleton accessors="true" {
 
 	boolean function isValidEmail( required string email ){
 		return reFind( "^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$", arguments.email ) > 0;
+	}
+
+	/**
+	 * Refuse a change that would leave the user's firm with no active owner,
+	 * which would leave nobody able to administer it.
+	 */
+	private function assertNotLastOwner( required core.models.auth.User user ){
+		if ( arguments.user.isSuperAdmin() ) {
+			return;
+		}
+
+		var owner = roleRepository.findBySlugForFirm( variables.OWNER_SLUG, arguments.user.getFirmId() );
+
+		if ( isNull( owner ) || !roleRepository.hasRoleAssignment( arguments.user.getId(), owner.getId() ) ) {
+			return;
+		}
+
+		if ( roleRepository.countUsersWithRole( owner.getId(), true, arguments.user.getId() ) == 0 ) {
+			throw(
+				type    = "Auth.InvalidLastOwner",
+				message = "This is the firm's only active owner. Make someone else an owner first."
+			);
+		}
 	}
 
 	private function requireUser( required numeric userId ){

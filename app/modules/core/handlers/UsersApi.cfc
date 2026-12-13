@@ -6,12 +6,16 @@
  *     POST  /api/v1/users        users.create
  *     PATCH /api/v1/users/:id    users.update
  *
+ * A user is returned with its roles. `roleIds` on a create or an update sets
+ * the user's roles to exactly that list; `password` on an update resets it.
+ *
  * Every lookup is scoped to the request's firm. Another firm's user answers
  * 404, exactly like one that does not exist, so ids cannot be probed.
  */
 component extends="core.models.api.ApiHandler" {
 
-	property name="users" inject="UserService@core";
+	property name="users"     inject="UserService@core";
+	property name="passwords" inject="PasswordService@core";
 
 	variables.permissions = {
 		"index"  : "users.view",
@@ -23,9 +27,13 @@ component extends="core.models.api.ApiHandler" {
 	function index( event, rc, prc ){
 		var firmId = prc.currentFirm.getId();
 		var page   = readPage( rc, users.countUsersForFirm( firmId ) );
-		var items  = users
-			.getUsersForFirm( firmId, page.perPage, page.offset )
-			.map( ( u ) => u.getMemento() );
+		var items  = [];
+
+		// A loop, not `.map()`: a closure calling this component's private
+		// method is one more ACF scoping question than needed.
+		for ( var user in users.getUsersForFirm( firmId, page.perPage, page.offset ) ) {
+			items.append( present( user ) );
+		}
 
 		return respondPaged( event, items, page );
 	}
@@ -37,7 +45,7 @@ component extends="core.models.api.ApiHandler" {
 			return fail( event, 404, "not_found", "No such user." );
 		}
 
-		return respond( event = event, data = user.getMemento() );
+		return respond( event = event, data = present( user ) );
 	}
 
 	function create( event, rc, prc ){
@@ -47,20 +55,34 @@ component extends="core.models.api.ApiHandler" {
 			}
 		}
 
+		if ( structKeyExists( rc, "roleIds" ) && !isArray( rc.roleIds ) ) {
+			return fail( event, 422, "invalid", "[roleIds] must be an array of role ids." );
+		}
+
 		try {
-			var user = users.createUser(
-				firmId   = prc.currentFirm.getId(),
-				name     = rc.name,
-				email    = rc.email,
-				password = rc.password
-			);
+			// One transaction, so a bad role id cannot leave behind a user
+			// with no roles.
+			transaction {
+				var user = users.createUser(
+					firmId   = prc.currentFirm.getId(),
+					name     = rc.name,
+					email    = rc.email,
+					password = rc.password
+				);
+
+				if ( structKeyExists( rc, "roleIds" ) ) {
+					users.setRoles( user.getId(), rc.roleIds );
+				}
+			}
 		} catch ( any e ) {
 			return failFromException( event, e );
 		}
 
-		recordChange( prc, "create", "user", user.getId(), {}, user.getMemento() );
+		var after = present( user );
 
-		return respond( event = event, data = user.getMemento(), statusCode = 201 );
+		recordChange( prc, "create", "user", user.getId(), {}, after );
+
+		return respond( event = event, data = after, statusCode = 201 );
 	}
 
 	function update( event, rc, prc ){
@@ -70,7 +92,20 @@ component extends="core.models.api.ApiHandler" {
 			return fail( event, 404, "not_found", "No such user." );
 		}
 
-		var before  = user.getMemento();
+		if ( structKeyExists( rc, "roleIds" ) && !isArray( rc.roleIds ) ) {
+			return fail( event, 422, "invalid", "[roleIds] must be an array of role ids." );
+		}
+
+		// Signing yourself out of the firm for good is never what was meant.
+		if (
+			user.getId() == prc.currentUser.getId()
+			&& structKeyExists( rc, "status" )
+			&& rc.status != "active"
+		) {
+			return fail( event, 422, "invalid", "You cannot deactivate your own account." );
+		}
+
+		var before  = present( user );
 		var changes = { userId : user.getId() };
 
 		// Only what was sent. `structKeyExists`, not elvis: an empty string is
@@ -81,15 +116,54 @@ component extends="core.models.api.ApiHandler" {
 			}
 		}
 
+		var newPassword = structKeyExists( rc, "password" ) && isSimpleValue( rc.password ) ? rc.password : "";
+
 		try {
-			var updated = users.updateUser( argumentCollection = changes );
+			// A weak password is refused before anything else is written, so a
+			// 422 means nothing changed.
+			if ( len( newPassword ) ) {
+				passwords.validate( newPassword );
+			}
+
+			// One transaction, so a refusal part-way (the last owner, a bad
+			// role id) leaves the user exactly as it was.
+			transaction {
+				var updated = users.updateUser( argumentCollection = changes );
+
+				if ( structKeyExists( rc, "roleIds" ) ) {
+					users.setRoles( user.getId(), rc.roleIds );
+				}
+
+				if ( len( newPassword ) ) {
+					users.changePassword( user.getId(), newPassword );
+				}
+			}
 		} catch ( any e ) {
 			return failFromException( event, e );
 		}
 
-		recordChange( prc, "update", "user", updated.getId(), before, updated.getMemento() );
+		var after = present( updated );
 
-		return respond( event = event, data = updated.getMemento() );
+		// The memento holds no password, so neither does the change log.
+		recordChange( prc, "update", "user", updated.getId(), before, after );
+
+		return respond( event = event, data = after );
+	}
+
+	/**
+	 * A user as the API shows it: the memento plus the roles it holds, so the
+	 * admin screen needs one request per page rather than one per row.
+	 */
+	private struct function present( required core.models.auth.User user ){
+		var memento = arguments.user.getMemento();
+
+		memento[ "roles" ] = users
+			.getRoles( arguments.user.getId() )
+			.map( ( role ) => {
+				return { "id" : role.getId(), "name" : role.getName(), "slug" : role.getSlug() };
+			} );
+
+		return memento;
 	}
 
 	/**

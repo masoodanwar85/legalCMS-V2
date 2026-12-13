@@ -255,6 +255,31 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		return this;
 	}
 
+	/**
+	 * @activeOnly    Count only users whose status is active.
+	 * @excludeUserId Leave one user out, to ask "who else holds it?".
+	 */
+	numeric function countUsersWithRole(
+		required numeric roleId,
+		boolean activeOnly    = false,
+		numeric excludeUserId = 0
+	){
+		var q = variables.query
+			.from( "user_roles AS ur" )
+			.join( "users AS u", "u.id", "ur.user_id" )
+			.where( "ur.role_id", arguments.roleId );
+
+		if ( arguments.activeOnly ) {
+			q.where( "u.status", "active" );
+		}
+
+		if ( arguments.excludeUserId > 0 ) {
+			q.where( "u.id", "<>", arguments.excludeUserId );
+		}
+
+		return q.count();
+	}
+
 	array function findRolesForUser( required numeric userId ){
 		return variables.query
 			.from( "user_roles AS ur" )

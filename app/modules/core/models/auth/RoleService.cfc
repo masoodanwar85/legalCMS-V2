@@ -21,6 +21,13 @@ component singleton accessors="true" {
 	 * exercised; feature modules will widen it with content permissions as they
 	 * arrive. Anything more would be guessing at each client's org chart.
 	 */
+	/**
+	 * The role every firm keeps, and that always holds every permission.
+	 * Without it nobody could administer the firm, so it cannot be deleted
+	 * and its permission set cannot be edited by hand.
+	 */
+	this.OWNER_SLUG = "owner";
+
 	variables.DEFAULT_ROLES = [
 		{
 			slug        : "owner",
@@ -167,8 +174,19 @@ component singleton accessors="true" {
 		return roleRepository.update( role );
 	}
 
+	/**
+	 * Assignments and grants go with the role, through the foreign keys.
+	 *
+	 * @throws Auth.RoleNotFound
+	 * @throws Auth.RoleInUse    for the owner role, which a firm cannot lose.
+	 */
 	function deleteRole( required numeric roleId ){
-		requireRole( arguments.roleId );
+		var role = requireRole( arguments.roleId );
+
+		if ( isProtected( role ) ) {
+			throw( type = "Auth.RoleInUse", message = "The owner role cannot be deleted." );
+		}
+
 		roleRepository.delete( arguments.roleId );
 		return this;
 	}
@@ -249,7 +267,16 @@ component singleton accessors="true" {
 	 * the role as it was rather than stripped.
 	 */
 	function syncPermissions( required numeric roleId, required array permissionSlugs ){
-		requireRole( arguments.roleId );
+		var role = requireRole( arguments.roleId );
+
+		// The owner's set is "everything", maintained by seedDefaultRolesForFirm
+		// as modules arrive. A hand-edited subset would silently stop meaning that.
+		if ( isProtected( role ) ) {
+			throw(
+				type    = "Auth.InvalidRoleChange",
+				message = "The owner role always holds every permission; its set cannot be edited."
+			);
+		}
 
 		var ids     = permissionRepository.findIdsBySlugs( arguments.permissionSlugs );
 		var missing = arguments.permissionSlugs.filter( ( slug ) => !ids.keyExists( slug ) );
@@ -288,6 +315,20 @@ component singleton accessors="true" {
 
 	array function getRolesForFirm( required numeric firmId ){
 		return roleRepository.findByFirmId( arguments.firmId );
+	}
+
+	/**
+	 * Is this the role a firm cannot lose or narrow?
+	 */
+	boolean function isProtected( required core.models.auth.Role role ){
+		return arguments.role.getSlug() == this.OWNER_SLUG;
+	}
+
+	/**
+	 * How many users hold the role, for the role list.
+	 */
+	numeric function countUsersWithRole( required numeric roleId ){
+		return roleRepository.countUsersWithRole( arguments.roleId );
 	}
 
 	array function getAllPermissions(){
