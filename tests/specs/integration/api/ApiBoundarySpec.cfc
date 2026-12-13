@@ -78,6 +78,12 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( result.body.meta ).toHaveKey( "total" );
 				} );
 
+				it( "sends paging numbers as whole numbers, not 1.0", function(){
+					var raw = apiRequest( "/api/v1/users", "GET", {}, ownerToken ).getRenderedContent();
+
+					expect( reFind( """total"":\s*\d+[,}]", raw ) ).toBeGT( 0 );
+				} );
+
 				it( "lists only this firm's users", function(){
 					var emails = call( "/api/v1/users", "GET", {}, ownerToken ).body.data.map( ( u ) => u.email );
 

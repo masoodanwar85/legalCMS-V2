@@ -159,11 +159,13 @@ component extends="coldbox.system.EventHandler" {
 		return respond(
 			event = arguments.event,
 			data  = arguments.items,
+			// javacast to int: Adobe ColdFusion serialises CFML numbers as
+			// doubles, so `1` would reach the client as `1.0`.
 			meta  = {
-				"page"       : arguments.page.page,
-				"perPage"    : arguments.page.perPage,
-				"total"      : arguments.page.total,
-				"totalPages" : arguments.page.totalPages,
+				"page"       : javacast( "int", arguments.page.page ),
+				"perPage"    : javacast( "int", arguments.page.perPage ),
+				"total"      : javacast( "int", arguments.page.total ),
+				"totalPages" : javacast( "int", arguments.page.totalPages ),
 				"hasNext"    : arguments.page.hasNext
 			}
 		);
