@@ -10,7 +10,8 @@
  *   Group 1: the module shell and the health endpoint.
  *   Group 2: tenancy (firms, firm domains, firm settings, host resolution and
  *            the request-scoped TenantContext), ported from myCFCMS.
- * Users, roles, auth and the API boundary follow in Group 3.
+ *   Group 3: users, roles and permissions, token sign-in, the API boundary
+ *            (ApiHandler), the change log and the API route registry.
  */
 component {
 
@@ -29,7 +30,7 @@ component {
 	this.entryPoint        = "";
 	this.inheritEntryPoint = false;
 
-	this.dependencies = [ "qb" ];
+	this.dependencies = [ "qb", "BCrypt" ];
 
 	function configure(){
 		settings = {
@@ -37,7 +38,14 @@ component {
 			// without touching the database, which is what lets the health check
 			// answer on http://127.0.0.1:8600 before any migration has run.
 			// Firms are reached on their own host, e.g. demo.localhost:8600.
-			"ignoredDomains" : [ "127.0.0.1", "localhost", "::1" ]
+			"ignoredDomains" : [ "127.0.0.1", "localhost", "::1" ],
+
+			// BCrypt cost for new password hashes. Raise as hardware improves.
+			"passwordWorkFactor" : 12,
+
+			// Lifetime of a token issued by POST /api/v1/auth/login. Integration
+			// tokens set their own expiry, or none.
+			"signInTokenMinutes" : 720
 		};
 
 		/**
@@ -51,8 +59,22 @@ component {
 			{
 				class : "#moduleMapping#.interceptors.TenantInterceptor",
 				name  : "TenantInterceptor"
+			},
+			{
+				class : "#moduleMapping#.interceptors.ApiRouteInterceptor",
+				name  : "ApiRouteInterceptor"
 			}
 		];
+	}
+
+	/**
+	 * Core's own API resources go through the same registry a feature module
+	 * uses, so there is one way to add an endpoint.
+	 */
+	function onLoad(){
+		wirebox
+			.getInstance( "ApiRouteRegistry@core" )
+			.resource( name = "users", module = "core", handler = "UsersApi", only = "index,show,create,update" );
 	}
 
 }

@@ -63,9 +63,9 @@ Opaque bearer tokens, as in myCFCMS, **not JWT and not cbSecurity**.
 - **Why not JWT:** a JWT cannot be revoked before it expires without a deny
   list, which is a token table again. When a fee earner leaves a firm, their
   access must end at once.
-- The Vue app signs in with email and password and receives a short-lived token
-  plus a refresh token. Where it is stored (memory plus an httpOnly refresh
-  cookie) is decided in the auth group.
+- The Vue app signs in with email and password at `POST /api/v1/auth/login`
+  and receives a 12-hour token. Refresh tokens and where the app stores them
+  are decided in Group 4.
 
 ## 5. Modules
 
@@ -91,6 +91,6 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | --- | --- |
 | 1 | Project skeleton: API shell, health endpoint, Vue + PrimeVue shell, docs |
 | 2 | Tenancy: `firms`, `firm_domains`, `TenantContext`, resolver (ported from myCFCMS). See [tenancy.md](tenancy.md) |
-| 3 | Users, roles, permissions, token auth, `ApiHandler`, change log |
+| 3 | Users, roles, permissions, token sign-in, `ApiHandler`, change log. See [access-and-api.md](access-and-api.md) |
 | 4 | Vue sign-in, session handling, firm and user admin screens |
 | 5+ | Clients, matters, documents, calendar, billing, in that order |
