@@ -1,0 +1,33 @@
+# General Ignores + IDE + Secrets
+.DS_Store
+.env
+.env.*
+!.env.example
+effective-pom.xml
+
+# Deployed engines
+.engine/**
+
+# Local database data from docker-compose
+docker/.db/
+
+# logs + test results
+app/logs/**
+!app/logs/.gitkeep
+tests/results/**
+
+# npm
+**/node_modules/
+npm-debug.log
+web/dist/
+
+# Uploaded documents live outside the repo
+storage/**
+!storage/.gitkeep
+
+## Global libs (installed by `box install`)
+lib/**
+!lib/java/
+!lib/java/.gitkeep
+!lib/modules/
+!lib/modules/.gitkeep

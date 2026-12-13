@@ -1,0 +1,152 @@
+# AGENTS.md
+
+Instructions for AI coding agents working in this repository. Written for an
+agent that has not seen this codebase before.
+
+If you read nothing else, read **[Traps](#traps)**. They were each learned the
+hard way in myCFCMS, which this project follows.
+
+## What this is
+
+A multi-tenant legal practice management system: one application and one MySQL
+database serving many law firms. Each firm manages its own clients, matters,
+documents, calendar and billing.
+
+- `/` (repo root): the API. ColdBox 8 (HMVC) on Adobe ColdFusion 2025, run with
+  CommandBox. Tiered layout: `app/`, `public/` (webroot), `lib/`.
+- `/web`: the front end. Vue 3 + Vite + TypeScript + PrimeVue. It is a client of
+  the REST API like any other. There are no server-rendered screens.
+
+Decisions and the alternatives rejected are in
+[docs/architecture/overview.md](docs/architecture/overview.md).
+
+## Commands
+
+```bash
+# API
+docker compose -f docker/docker-compose.yml up -d   # MySQL 8 on port 4306
+box install                 # dependencies; writes .env from .env.example
+box migrate up              # apply migrations
+box server start            # ColdBox on http://127.0.0.1:8500
+
+# Front end
+cd web && npm install
+npm run dev                 # Vite; proxies /api to 127.0.0.1:8500
+npm run build               # type-check + production build
+npx vitest run              # unit tests
+npm run lint
+```
+
+CFML tests run over HTTP, not from the CLI:
+
+```
+/tests/runner.cfm                                              # everything
+/tests/runner.cfm?reporter=text&bundles=tests.specs.unit.X     # one bundle
+```
+
+## Non-negotiables
+
+**Work is delivered in numbered Groups, reviewed one at a time.** Implement only
+the group or item that was asked for. When something outside it looks necessary,
+say so and leave it. Speculative code has to be unpicked.
+
+**Every firm-owned row carries `firm_id`, and the firm comes from one place.**
+`TenantContext` is the only answer to "which firm is this request for?". A
+repository never takes a firm id from the request body or query string.
+
+**Business logic lives in services.** Handlers read the request, call a service,
+and render JSON. A service renders nothing and knows nothing about HTTP.
+
+```
+Request -> Handler -> Service -> Repository (qb) -> Database
+```
+
+**Core never depends on a feature module.** `app/modules/core` holds
+infrastructure; feature modules depend on it and it never depends on them.
+Where Core needs something a module owns, it goes through a registry the module
+registers with in its own `onLoad`.
+
+**Permissions fail closed.** An API action with no declared permission is
+refused. Forgetting to declare one must never read as "public".
+
+**One response envelope.** Every API response is `{"data":…,"meta":…}` or
+`{"error":{"code":…,"message":…}}`. The Vue client (`web/src/api/client.ts`)
+relies on it.
+
+**Every write is audited.** Once the change log lands (Group 3), every API write
+records a before/after snapshot. A legal system has to be able to say who
+changed what, and when.
+
+## Testing
+
+- Integration specs write real rows. **Migrations must have run.**
+- Throwaway fixtures are prefixed **`zzt-`** and torn down with
+  `DELETE FROM firms WHERE slug LIKE 'zzt-...%'`; the cascade from `firms` is
+  what makes teardown reliable.
+- Every module that adds an endpoint adds a spec proving **firm A cannot read or
+  change firm B's rows** through it.
+- Assert on what must **not** happen, not only on what must.
+- When a spec fails because a fixture is unrealistic, fix the fixture, not the
+  assertion.
+
+## Traps
+
+**After changing a singleton or a `ModuleConfig.cfc`, reinitialise:**
+`/healthcheck?fwreinit=1`. Services are WireBox singletons and the API route
+table is built once at framework load. Skip this and correct code behaves like
+the old code — the most expensive failure mode here, because nothing errors.
+
+**The elvis operator falls through on any falsy value, not just null.**
+`rc.flag ?: true` returns `true` when `rc.flag` is `false`. For a boolean or a
+date, test `structKeyExists()` / `isNull()` separately. This has caused real
+bugs more than once.
+
+**`isNull()` on a missing struct key raises on Adobe** rather than answering
+true. Use `structKeyExists()`.
+
+**A missing struct key raises on a bracket lookup** too — `s[ k ] ?: x` does not
+save you. `structKeyExists()` first.
+
+**You cannot mix positional and named arguments** in one call. ACF rejects it
+outright. This bites in TestBox: `it( "title", function(){}, skip = x )` will
+not compile — name all four.
+
+**A local variable cannot reuse an argument's name.** `var total = ...` inside a
+function with a `total` argument is rejected.
+
+**Arrays are passed by value; structs by reference.** A private method that
+appends to `arguments.someArray` appends to a copy. Return the array and have
+the caller reassign it. This silently broke the SEO crawl queue once, and the
+struct beside it worked perfectly, which made it harder to see.
+
+**Unqualified BIF names win over your own methods.** A method named `isImage()`
+called unqualified from inside its own component resolves to the ColdFusion
+built-in, which then fails validation and takes the component out of WireBox
+entirely.
+
+**ACF rejects a member call chained off a parenthesised elvis expression.**
+`( a.b ?: [] ).map( ... )` will not compile. Assign first.
+
+**A multipart request body is a byte array on ACF.** `trim()` on one throws.
+
+**`reFind( ..., returnSubExpressions = true )` returns `len` and `pos` as
+arrays**, not numbers. `code.len` used as a boolean throws.
+
+**`cgi` is empty inside `cfthread`.** Anything derived from the request — the
+host, the port, the scheme — must be resolved on the request thread and passed
+in.
+
+**qb binds an empty string as NULL.** For an empty `path`, which is a real
+value here (the home page), bind explicitly with `null : false`.
+
+**Migrations have no application context.** A migration cannot reach WireBox or
+any service; it is raw SQL. Where that forces a definition to be duplicated, add
+a spec asserting the copies agree.
+
+## Comments
+
+Match the surrounding density, which is high — but only for the **why** the code
+cannot show: a trade-off, a rejected alternative, a bug this shape prevents.
+Never narrate what the next line does. If a comment would only restate the code,
+leave it out.
+

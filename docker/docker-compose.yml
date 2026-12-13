@@ -1,0 +1,20 @@
+################################################################################
+# Local development stack: MySQL 8 only.
+#
+# The ColdBox server runs on your machine with `box server start`, so the
+# debugger and hot reload keep working. MySQL is published on 4306 rather
+# than 3306 so it never collides with a MySQL you already run locally.
+################################################################################
+services:
+  legalcms_db:
+    image: mysql:8.4
+    ports:
+      - "4306:3306"
+    environment:
+      MYSQL_DATABASE: "legalcms"
+      MYSQL_ROOT_PASSWORD: "legalcms"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - ./.db/mysql8/data:/var/lib/mysql
