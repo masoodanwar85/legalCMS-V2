@@ -1,0 +1,28 @@
+{
+    "name":"LegalCMS",
+    "JVM":{
+        "heapSize":"512",
+        "javaVersion":"openjdk21_jre",
+        "args":"-Duser.timezone=UTC"
+    },
+    "app":{
+        "cfengine":"adobe@2025"
+    },
+    "web":{
+        "http":{
+            "port":"8600"
+        },
+        "webroot":"public",
+        "rewrites":{
+            "enable":true
+        },
+        "aliases":{
+            "/coldbox/system/exceptions":"./lib/coldbox/system/exceptions/",
+            "/tests":"./tests/"
+        }
+    },
+    "cfconfig":{
+        "file":"./.cfconfig.json"
+    },
+    "openbrowser":false
+}

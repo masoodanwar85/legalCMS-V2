@@ -1,0 +1,7 @@
+---
+description: LegalCMS project rules
+alwaysApply: true
+---
+
+Follow AGENTS.md at the repository root, and web/AGENTS.md for anything under
+web/. Path-specific rules live in .claude/rules/ and apply to Cursor as well.

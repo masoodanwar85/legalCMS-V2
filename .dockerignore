@@ -1,0 +1,7 @@
+.git
+.env
+.engine
+web/node_modules
+web/dist
+tests/results
+app/logs
