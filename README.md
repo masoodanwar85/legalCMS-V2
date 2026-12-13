@@ -10,7 +10,7 @@ clients, matters, documents, calendar and billing from one shared platform.
 
 ```bash
 # Uses your local MySQL 8 on 3306. Create the database once:
-mysql -u root -p -e "CREATE DATABASE legalcms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -u root -p -e "CREATE DATABASE legalCMS_V2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 
 box install                                         # then set DB_USER / DB_PASSWORD in .env
 box migrate up
