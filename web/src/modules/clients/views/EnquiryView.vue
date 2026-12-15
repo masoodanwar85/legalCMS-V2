@@ -52,6 +52,12 @@ const toast = useToast()
 
 const canManage = computed(() => auth.can('intake.manage'))
 const canDecide = computed(() => auth.can('conflicts.decide'))
+const canOpenMatter = computed(() => auth.can('matters.manage'))
+
+/** A matter is opened from here; its form fills in from this enquiry. */
+function openMatter() {
+  if (enquiry.value) router.push({ name: 'matter-new', query: { enquiryId: enquiry.value.id } })
+}
 
 const enquiry = ref<Enquiry | null>(null)
 const isNew = computed(() => !props.id)
@@ -596,6 +602,13 @@ async function removeMeeting(id: number) {
                 :loading="working"
                 @click="act('convert')"
               />
+              <Button
+                v-if="enquiry.status === 'accepted' && canOpenMatter"
+                label="Open matter"
+                icon="pi pi-folder-open"
+                severity="success"
+                @click="openMatter"
+              />
               <InputText
                 v-model="outcomeReason"
                 placeholder="Reason (needed to decline)"
@@ -667,6 +680,14 @@ async function removeMeeting(id: number) {
         <Card v-if="enquiry.status === 'converted'">
           <template #title>Clients</template>
           <template #content>
+            <Button
+              v-if="canOpenMatter"
+              label="Open matter"
+              icon="pi pi-folder-open"
+              size="small"
+              class="open-matter"
+              @click="openMatter"
+            />
             <ul class="history">
               <li v-for="p in enquiry.parties.filter((x) => x.clientId)" :key="p.id">
                 <RouterLink :to="{ name: 'contact', params: { id: p.contactId } }">{{
@@ -775,5 +796,8 @@ h4 {
   .party {
     grid-template-columns: 1fr;
   }
+}
+.open-matter {
+  margin-bottom: 0.75rem;
 }
 </style>

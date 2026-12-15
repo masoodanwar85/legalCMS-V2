@@ -1,0 +1,298 @@
+/**
+ * The `matters` rows. See FirmRecordRepository for the plain reads and the
+ * versioned update; the searches here add the walls rule, so a list never
+ * shows a matter its viewer is shut out of.
+ *
+ * The rule, for a viewer (a user id):
+ *   - no `deny` row for them on the matter, and
+ *   - the matter is not restricted, or they have an `allow` row.
+ */
+component singleton extends="core.models.persistence.FirmRecordRepository" {
+
+	variables.TABLE    = "matters";
+	variables.ORDER_BY = [ "opened_on" ];
+	variables.FIELDS   = [
+		{ column : "matter_number",        key : "matterNumber",       type : "string" },
+		{ column : "title",                key : "title",              type : "string" },
+		{ column : "description",          key : "description",        type : "string" },
+		{ column : "practice_area_id",     key : "practiceAreaId",     type : "id" },
+		{ column : "matter_type_id",       key : "matterTypeId",       type : "id" },
+		{ column : "matter_subtype_id",    key : "matterSubtypeId",    type : "id" },
+		{ column : "jurisdiction_id",      key : "jurisdictionId",     type : "id" },
+		{ column : "status",               key : "status",             type : "string" },
+		{ column : "stage_id",             key : "stageId",            type : "id" },
+		{ column : "parent_matter_id",     key : "parentMatterId",     type : "id" },
+		{ column : "matter_group_id",      key : "matterGroupId",      type : "id" },
+		{ column : "enquiry_id",           key : "enquiryId",          type : "id" },
+		{ column : "responsible_staff_id", key : "responsibleStaffId", type : "id" },
+		{ column : "opened_on",            key : "openedOn",           type : "date" },
+		{ column : "closed_on",            key : "closedOn",           type : "date" },
+		{ column : "restricted",           key : "restricted",         type : "bool" }
+	];
+
+	/**
+	 * A page of the matters this viewer may see, newest first, as summaries.
+	 *
+	 * @filters q (number, title or a client's name), status, clientId, staffId
+	 */
+	array function search(
+		required numeric firmId,
+		required numeric viewerId,
+		required struct filters,
+		numeric limit  = 25,
+		numeric offset = 0
+	){
+		var built = searchSql( arguments.firmId, arguments.viewerId, arguments.filters );
+		var sql   = "
+			SELECT m.id, m.matter_number, m.title, m.status, m.opened_on, m.restricted,
+			       s.name AS stage_name, t.name AS type_name,
+			       CONCAT_WS( ' ', rs.first_name, rs.last_name ) AS responsible_name,
+			       ( SELECT GROUP_CONCAT( c.display_name ORDER BY mc.is_primary DESC, c.sort_name SEPARATOR ', ' )
+			         FROM matter_clients mc
+			         JOIN clients cl ON cl.id = mc.client_id
+			         JOIN contacts c ON c.id = cl.contact_id
+			         WHERE mc.matter_id = m.id AND mc.firm_id = m.firm_id ) AS client_names
+			FROM matters m
+			LEFT JOIN matter_stages s ON s.id = m.stage_id
+			LEFT JOIN matter_types t ON t.id = m.matter_type_id
+			LEFT JOIN staff rs ON rs.id = m.responsible_staff_id
+			" & built.where & "
+			ORDER BY m.opened_on DESC, m.id DESC
+			LIMIT :pageLimit OFFSET :pageOffset";
+		var params = built.params;
+
+		params[ "pageLimit" ]  = { value : arguments.limit, cfsqltype : "cf_sql_integer" };
+		params[ "pageOffset" ] = { value : arguments.offset, cfsqltype : "cf_sql_integer" };
+
+		var found = [];
+
+		for ( var row in queryExecute( sql, params, { returntype : "array" } ) ) {
+			found.append( {
+				"id"              : javacast( "long", row.id ),
+				"matterNumber"    : row.matter_number,
+				"title"           : row.title,
+				"status"          : row.status,
+				"openedOn"        : dateFormat( row.opened_on, "yyyy-mm-dd" ),
+				"restricted"      : isBoolean( row.restricted ) && row.restricted,
+				"stageName"       : textOf( row, "stage_name" ),
+				"typeName"        : textOf( row, "type_name" ),
+				"responsibleName" : textOf( row, "responsible_name" ),
+				"clientNames"     : textOf( row, "client_names" )
+			} );
+		}
+
+		return found;
+	}
+
+	numeric function countSearch( required numeric firmId, required numeric viewerId, required struct filters ){
+		var built = searchSql( arguments.firmId, arguments.viewerId, arguments.filters );
+		var rows  = queryExecute(
+			"SELECT COUNT(*) AS n FROM matters m " & built.where,
+			built.params,
+			{ returntype : "array" }
+		);
+
+		return val( rows[ 1 ].n );
+	}
+
+	/** Of these matter ids, the ones in this firm that the viewer may see. */
+	array function visibleIds( required numeric firmId, required numeric viewerId, required array ids ){
+		if ( arguments.ids.isEmpty() ) {
+			return [];
+		}
+
+		var params = wallParams( arguments.viewerId );
+
+		params[ "firmId" ] = { value : arguments.firmId, cfsqltype : "cf_sql_bigint" };
+		params[ "ids" ]    = { value : arguments.ids.toList(), cfsqltype : "cf_sql_bigint", list : true };
+
+		var found = [];
+
+		for ( var row in queryExecute(
+			"SELECT m.id FROM matters m WHERE m.firm_id = :firmId AND m.id IN ( :ids ) " & wallClause(),
+			params,
+			{ returntype : "array" }
+		) ) {
+			found.append( javacast( "long", row.id ) );
+		}
+
+		return found;
+	}
+
+	boolean function isVisible( required numeric firmId, required numeric viewerId, required numeric id ){
+		return !visibleIds( arguments.firmId, arguments.viewerId, [ arguments.id ] ).isEmpty();
+	}
+
+	/** The parent chain above a matter, nearest first (ids only, any visibility). */
+	array function ancestorsOf( required numeric firmId, required numeric id ){
+		var chain   = [];
+		var current = arguments.id;
+
+		// The depth cap stops a loop that somehow got into the data.
+		for ( var depth = 1; depth <= 50; depth++ ) {
+			var rows = queryExecute(
+				"SELECT parent_matter_id FROM matters WHERE id = :id AND firm_id = :firmId",
+				{
+					id     : { value : current, cfsqltype : "cf_sql_bigint" },
+					firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" }
+				},
+				{ returntype : "array" }
+			);
+
+			if ( rows.isEmpty() || !len( textOf( rows[ 1 ], "parent_matter_id" ) ) ) {
+				break;
+			}
+
+			current = val( rows[ 1 ].parent_matter_id );
+			chain.append( current );
+		}
+
+		return chain;
+	}
+
+	/** Ids of the matters directly under this one. */
+	array function childIdsOf( required numeric firmId, required numeric id ){
+		var found = [];
+
+		for ( var row in variables.query
+			.from( "matters" )
+			.select( "id" )
+			.where( "firm_id", arguments.firmId )
+			.where( "parent_matter_id", arguments.id )
+			.orderBy( "id" )
+			.get() ) {
+			found.append( javacast( "long", row.id ) );
+		}
+
+		return found;
+	}
+
+	/** id, number and title of these matters, keyed by id as a string. */
+	struct function headlines( required numeric firmId, required array ids ){
+		var found = {};
+
+		if ( arguments.ids.isEmpty() ) {
+			return found;
+		}
+
+		for ( var row in variables.query
+			.from( "matters" )
+			.select( [ "id", "matter_number", "title", "status" ] )
+			.where( "firm_id", arguments.firmId )
+			.whereIn( "id", arguments.ids )
+			.get() ) {
+			found[ toString( row.id ) ] = {
+				"id"           : javacast( "long", row.id ),
+				"matterNumber" : row.matter_number,
+				"title"        : row.title,
+				"status"       : row.status
+			};
+		}
+
+		return found;
+	}
+
+	/* ----------------------------------------------------------- internals */
+
+	private struct function searchSql( required numeric firmId, required numeric viewerId, required struct filters ){
+		var where  = "WHERE m.firm_id = :firmId " & wallClause();
+		var params = wallParams( arguments.viewerId );
+
+		params[ "firmId" ] = { value : arguments.firmId, cfsqltype : "cf_sql_bigint" };
+
+		if ( len( arguments.filters.status ) ) {
+			where &= " AND m.status = :status";
+			params[ "status" ] = { value : arguments.filters.status, cfsqltype : "cf_sql_varchar" };
+		}
+
+		if ( arguments.filters.clientId > 0 ) {
+			where &= " AND EXISTS ( SELECT 1 FROM matter_clients fc WHERE fc.matter_id = m.id AND fc.firm_id = m.firm_id AND fc.client_id = :clientId )";
+			params[ "clientId" ] = { value : arguments.filters.clientId, cfsqltype : "cf_sql_bigint" };
+		}
+
+		if ( arguments.filters.staffId > 0 ) {
+			where &= " AND EXISTS ( SELECT 1 FROM matter_team_members ft WHERE ft.matter_id = m.id AND ft.firm_id = m.firm_id AND ft.staff_id = :staffId )";
+			params[ "staffId" ] = { value : arguments.filters.staffId, cfsqltype : "cf_sql_bigint" };
+		}
+
+		if ( len( arguments.filters.q ) ) {
+			var like = "%" & escapeLike( arguments.filters.q ) & "%";
+
+			where &= "
+				AND ( m.matter_number LIKE :qNumber OR m.title LIKE :qTitle
+				      OR EXISTS ( SELECT 1 FROM matter_clients qc
+				                  JOIN clients qcl ON qcl.id = qc.client_id
+				                  JOIN contacts qct ON qct.id = qcl.contact_id
+				                  WHERE qc.matter_id = m.id AND qc.firm_id = m.firm_id
+				                    AND ( qct.display_name LIKE :qName OR qcl.client_number LIKE :qClient ) ) )";
+			params[ "qNumber" ] = { value : like, cfsqltype : "cf_sql_varchar" };
+			params[ "qTitle" ]  = { value : like, cfsqltype : "cf_sql_varchar" };
+			params[ "qName" ]   = { value : like, cfsqltype : "cf_sql_varchar" };
+			params[ "qClient" ] = { value : like, cfsqltype : "cf_sql_varchar" };
+		}
+
+		return { where : where, params : params };
+	}
+
+	/** The walls rule, for a query whose matters alias is `m`. */
+	private string function wallClause(){
+		return "
+			AND NOT EXISTS ( SELECT 1 FROM matter_access wd
+			                 WHERE wd.matter_id = m.id AND wd.firm_id = m.firm_id
+			                   AND wd.user_id = :wallDenyUser AND wd.access = 'deny' )
+			AND ( m.restricted = 0
+			      OR EXISTS ( SELECT 1 FROM matter_access wa
+			                  WHERE wa.matter_id = m.id AND wa.firm_id = m.firm_id
+			                    AND wa.user_id = :wallAllowUser AND wa.access = 'allow' ) )";
+	}
+
+	private struct function wallParams( required numeric viewerId ){
+		return {
+			wallDenyUser  : { value : arguments.viewerId, cfsqltype : "cf_sql_bigint" },
+			wallAllowUser : { value : arguments.viewerId, cfsqltype : "cf_sql_bigint" }
+		};
+	}
+
+	/**
+	 * Set the responsible staff member (0 for nobody). Bumps the version, so
+	 * an edit made against the old one is refused as stale.
+	 */
+	function setResponsibleStaff( required numeric firmId, required numeric matterId, required numeric staffId ){
+		queryExecute(
+			"UPDATE matters SET responsible_staff_id = :responsibleId, version = version + 1, updated_at = :changedAt
+			 WHERE id = :matterId AND firm_id = :firmId",
+			{
+				responsibleId : { value : arguments.staffId, cfsqltype : "cf_sql_bigint", null : arguments.staffId <= 0 },
+				changedAt     : { value : now(), cfsqltype : "cf_sql_timestamp" },
+				matterId      : { value : arguments.matterId, cfsqltype : "cf_sql_bigint" },
+				firmId        : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" }
+			}
+		);
+
+		return this;
+	}
+
+	/** Jurisdictions are shared by every firm. */
+	boolean function jurisdictionExists( required numeric id ){
+		return !queryExecute(
+			"SELECT id FROM jurisdictions WHERE id = :jurisdictionId",
+			{ jurisdictionId : { value : arguments.id, cfsqltype : "cf_sql_bigint" } },
+			{ returntype : "array" }
+		).isEmpty();
+	}
+
+	private string function escapeLike( required string text ){
+		return replace( replace( replace( arguments.text, "\", "\\", "all" ), "%", "\%", "all" ), "_", "\_", "all" );
+	}
+
+	private string function textOf( required struct row, required string column ){
+		var raw = structKeyExists( arguments.row, arguments.column ) ? arguments.row[ arguments.column ] : "";
+
+		if ( isNull( raw ) ) {
+			return "";
+		}
+
+		return raw;
+	}
+
+}

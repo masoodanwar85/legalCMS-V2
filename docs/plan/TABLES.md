@@ -7,14 +7,16 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 36 |
-| Not planned | 1 |
-| In Groups 8 to 13 | 67 |
+| Built | 42 |
+| Not planned | 2 |
+| In Groups 8 to 13 | 60 |
 | Not scheduled yet (later modules) | 99 |
 | **Total** | **203** |
 
 Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_log`,
-`enquiry_parties` and `contact_verification_documents`.
+`enquiry_parties`, `contact_verification_documents`, and from group 8 `matter_stages`,
+`matter_custom_fields`, `matter_custom_values`, `matter_events` (the timeline) and
+`matter_access` (ethical walls).
 
 Tables named only in the knowledge chapters, to settle when their group is
 specified: `contact_names` (historical names, A04, now built), `matter_type_jurisdictions`
@@ -68,17 +70,17 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B02 Conflict Management | `conflict_matches` | Built |
 | B02 Conflict Management | `conflict_decisions` | Built |
 | B02 Conflict Management | `conflict_consents` | Built |
-| B03 Engagement Management | `engagements` | Group 8 matters |
-| B03 Engagement Management | `engagement_matters` | Group 8 matters |
-| B03 Engagement Management | `instructions` | Group 8 matters |
-| B03 Engagement Management | `engagement_acceptances` | Group 8 matters |
-| B04 Matter Management | `matters` | Group 8 matters |
-| B04 Matter Management | `matter_clients` | Group 8 matters |
-| B04 Matter Management | `matter_participants` | Group 8 matters |
-| B04 Matter Management | `matter_participant_roles` | Group 8 matters |
-| B04 Matter Management | `matter_team_members` | Group 8 matters |
-| B04 Matter Management | `matter_relationships` | Group 8 matters |
-| B04 Matter Management | `matter_groups` | Group 8 matters |
+| B03 Engagement Management | `engagements` | Group 8, held back: engagement and costs disclosure |
+| B03 Engagement Management | `engagement_matters` | Group 8, held back: engagement and costs disclosure |
+| B03 Engagement Management | `instructions` | Group 8, held back: engagement and costs disclosure |
+| B03 Engagement Management | `engagement_acceptances` | Group 8, held back: engagement and costs disclosure |
+| B04 Matter Management | `matters` | Built |
+| B04 Matter Management | `matter_clients` | Built |
+| B04 Matter Management | `matter_participants` | Built |
+| B04 Matter Management | `matter_participant_roles` | Not planned: a fixed list of roles on `matter_participants` (decision in group 8) |
+| B04 Matter Management | `matter_team_members` | Built |
+| B04 Matter Management | `matter_relationships` | Built |
+| B04 Matter Management | `matter_groups` | Built |
 | B05 Workflow Management | `workflow_templates` | Group 9 workflow and tasks |
 | B05 Workflow Management | `workflow_versions` | Group 9 workflow and tasks |
 | B05 Workflow Management | `workflow_instances` | Group 9 workflow and tasks |
@@ -113,9 +115,9 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B11 Court Proceedings | `court_order_obligations` | Group 10 calendar and court |
 | B11 Court Proceedings | `document_filings` | Group 10 calendar and court |
 | B11 Court Proceedings | `document_services` | Group 10 calendar and court |
-| B12 Matter Closure and Archiving | `closure_requests` | Group 8 matters |
-| B12 Matter Closure and Archiving | `closure_checks` | Group 8 matters |
-| B12 Matter Closure and Archiving | `matter_closure_cycles` | Group 8 matters |
+| B12 Matter Closure and Archiving | `closure_requests` | Group 8, held back: closure with retention and holds |
+| B12 Matter Closure and Archiving | `closure_checks` | Group 8, held back: closure with retention and holds |
+| B12 Matter Closure and Archiving | `matter_closure_cycles` | Group 8, held back: closure with retention and holds |
 | C01 Legal Costs and Agreements | `cost_estimates` | Group 12 billing |
 | C01 Legal Costs and Agreements | `cost_disclosures` | Group 12 billing |
 | C01 Legal Costs and Agreements | `cost_agreements` | Group 12 billing |

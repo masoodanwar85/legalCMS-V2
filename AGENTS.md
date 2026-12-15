@@ -176,6 +176,17 @@ called `method` arrives as "POST". Name it for what it is: `consentMethod`,
 **`thread.status` is read-only inside `cfthread` on ACF.** Use another name
 for a value a thread hands back.
 
+**ACF will not compile a ternary with `>` or `<` inside `#...#` in a string.**
+`"Stage #x > 0 ? a : b#"` fails the whole component at compile time, and the
+error names the spec that loaded it, not this file. Work the value out into a
+local variable first and interpolate that.
+
+**MySQL limits how many tables one cascade may touch.** Deleting a firm that
+holds matters in one `DELETE FROM firms` can fail with "Foreign key cascade
+delete/update exceeds max tables limit of 30", because rows are reached from
+the firm along many key paths. Spec cleanups delete the module's main rows
+(matters) first, then the firm.
+
 **Migrations have no application context.** A migration cannot reach WireBox or
 any service; it is raw SQL. Where that forces a definition to be duplicated, add
 a spec asserting the copies agree.

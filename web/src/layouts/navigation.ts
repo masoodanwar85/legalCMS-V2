@@ -39,6 +39,18 @@ export const NAVIGATION: NavEntry[] = [
     ],
   },
   {
+    label: 'Matters',
+    icon: 'pi pi-folder',
+    items: [
+      {
+        label: 'Matters',
+        icon: 'pi pi-folder-open',
+        route: '/matters',
+        permission: 'matters.view',
+      },
+    ],
+  },
+  {
     label: 'Firm',
     icon: 'pi pi-building',
     items: [
@@ -73,6 +85,12 @@ export const NAVIGATION: NavEntry[] = [
         label: 'Matter types',
         icon: 'pi pi-tags',
         route: '/setup/matter-types',
+        permission: 'setup.view',
+      },
+      {
+        label: 'Stages & fields',
+        icon: 'pi pi-list-check',
+        route: '/setup/matter-setup',
         permission: 'setup.view',
       },
       {

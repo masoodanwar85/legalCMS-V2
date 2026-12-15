@@ -77,7 +77,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | --- | --- |
 | `core` | Tenancy, users, roles, permissions, auth, API boundary, audit log, offices, departments, job titles, staff, practising certificates ([staff.md](staff.md)) |
 | `clients` | People and organisations, contacts, intake, conflict check. Contacts and clients built: see [clients.md](clients.md). Intake, conflict checks and identity built: see [intake.md](intake.md) |
-| `matters` | Engagement, matters, parties, workflow, court proceedings, closure |
+| `matters` | Engagement, matters, parties, workflow, court proceedings, closure. Matters, their people, links, setup, timeline and walls built in group 8: see [matters.md](matters.md) |
 | `documents` | Uploads, versions, storage, templates |
 | `calendar` | Tasks, hearings, deadlines, reminders |
 | `setup` | Jurisdictions, practice areas, matter types, numbering. Built in group 5: see [setup.md](setup.md) |
@@ -98,7 +98,8 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | 5 | Setup data: staff and firm structure (in Core), practice areas, matter types, numbering, jurisdictions. See [staff.md](staff.md) and [setup.md](setup.md) |
 | 6 | Contacts and clients. See [clients.md](clients.md) |
 | 7 | Intake, conflict checks and identity. See [intake.md](intake.md) |
-| 8+ | Matters, workflow, calendar and court, documents |
+| 8 | Matters, opened from cleared enquiries, with ethical walls. See [matters.md](matters.md) |
+| 9+ | Workflow, calendar and court, documents; engagement and closure (held back from group 8) |
 | then | Wills and estate planning, probate, estate administration (plan E01 to E03) |
 | later | Billing and trust. Until then a firm's existing practice system stays authoritative for them |
 
