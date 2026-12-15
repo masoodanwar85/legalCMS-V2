@@ -14,6 +14,7 @@ deliberately not built yet.
 | [staff.md](staff.md) | `core` | Offices, departments, job titles, staff and practising certificates (group 5) |
 | [setup.md](setup.md) | `setup` | Jurisdictions, practice areas, matter types and subtypes, and matter and client numbering (group 5) |
 | [clients.md](clients.md) | `clients` | Contacts, their details, names and relationships, and clients (group 6) |
+| [intake.md](intake.md) | `clients` | Enquiries, conflict checks and decisions, consultations, identity checks and authorities to instruct (group 7) |
 
 The plan these follow is in [../plan/](../plan/README.md). When a new module
 is built, add its document here, and link it from the modules table in

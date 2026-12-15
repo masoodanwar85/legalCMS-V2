@@ -19,6 +19,7 @@ interface NavItem {
 // entries here as they are built.
 const all: NavItem[] = [
   { label: 'Dashboard', icon: 'pi pi-home', route: '/' },
+  { label: 'Enquiries', icon: 'pi pi-inbox', route: '/enquiries', permission: 'intake.view' },
   {
     label: 'Contacts',
     icon: 'pi pi-address-book',

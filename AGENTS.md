@@ -168,6 +168,14 @@ in.
 **qb binds an empty string as NULL.** For an empty `path`, which is a real
 value here (the home page), bind explicitly with `null : false`.
 
+**Never name a request field `method`.** In a ColdBox test request (and
+anywhere the framework sets it) `rc.method` is the HTTP method, so a body field
+called `method` arrives as "POST". Name it for what it is: `consentMethod`,
+`verificationMethod`.
+
+**`thread.status` is read-only inside `cfthread` on ACF.** Use another name
+for a value a thread hands back.
+
 **Migrations have no application context.** A migration cannot reach WireBox or
 any service; it is raw SQL. Where that forces a definition to be duplicated, add
 a spec asserting the copies agree.

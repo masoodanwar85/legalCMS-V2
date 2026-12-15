@@ -7,13 +7,14 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 28 |
+| Built | 36 |
 | Not planned | 1 |
-| In Groups 7 to 13 | 76 |
-| Not scheduled yet (later modules) | 98 |
+| In Groups 8 to 13 | 67 |
+| Not scheduled yet (later modules) | 99 |
 | **Total** | **203** |
 
-Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_log`.
+Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_log`,
+`enquiry_parties` and `contact_verification_documents`.
 
 Tables named only in the knowledge chapters, to settle when their group is
 specified: `contact_names` (historical names, A04, now built), `matter_type_jurisdictions`
@@ -46,8 +47,8 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | A04 Contact Management | `contact_emails` | Built |
 | A04 Contact Management | `contact_phones` | Built |
 | A04 Contact Management | `contact_relationships` | Built |
-| A04 Contact Management | `contact_verifications` | Group 7 intake (needs adviser review) |
-| A04 Contact Management | `contact_authorities` | Group 7 intake (needs adviser review) |
+| A04 Contact Management | `contact_verifications` | Built |
+| A04 Contact Management | `contact_authorities` | Built |
 | A05 Client Management | `clients` | Built |
 | A06 System Configuration | `jurisdictions` | Built |
 | A06 System Configuration | `practice_areas` | Built |
@@ -60,13 +61,13 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | A08 Integration Management | `integration_connections` | Not scheduled |
 | A08 Integration Management | `integration_jobs` | Not scheduled |
 | A08 Integration Management | `external_references` | Not scheduled |
-| B01 Client Intake | `enquiries` | Group 7 intake and conflicts |
-| B01 Client Intake | `consultations` | Group 7 intake and conflicts |
-| B01 Client Intake | `intake_answers` | Group 7 intake and conflicts |
-| B02 Conflict Management | `conflict_checks` | Group 7 intake and conflicts |
-| B02 Conflict Management | `conflict_matches` | Group 7 intake and conflicts |
-| B02 Conflict Management | `conflict_decisions` | Group 7 intake and conflicts |
-| B02 Conflict Management | `conflict_consents` | Group 7 intake and conflicts |
+| B01 Client Intake | `enquiries` | Built |
+| B01 Client Intake | `consultations` | Built |
+| B01 Client Intake | `intake_answers` | Not scheduled yet: waits for intake questions per matter type |
+| B02 Conflict Management | `conflict_checks` | Built |
+| B02 Conflict Management | `conflict_matches` | Built |
+| B02 Conflict Management | `conflict_decisions` | Built |
+| B02 Conflict Management | `conflict_consents` | Built |
 | B03 Engagement Management | `engagements` | Group 8 matters |
 | B03 Engagement Management | `engagement_matters` | Group 8 matters |
 | B03 Engagement Management | `instructions` | Group 8 matters |

@@ -15,6 +15,7 @@ import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { useAuthStore } from '@/stores/auth'
 import { fieldErrorsOf, isStale, messageOf } from '@/modules/admin/errors'
+import IdentityPanel from '../components/IdentityPanel.vue'
 import {
   RELATIONSHIPS,
   createClient,
@@ -54,6 +55,7 @@ const canManage = computed(() => auth.can('contacts.manage'))
 const canDelete = computed(() => auth.can('contacts.delete'))
 const canManageClients = computed(() => auth.can('clients.manage'))
 const canViewClients = computed(() => auth.can('clients.view'))
+const canViewIdentity = computed(() => auth.can('identity.view'))
 
 const contact = ref<Contact | null>(null)
 const isNew = computed(() => !props.id)
@@ -782,6 +784,8 @@ async function removeRelationship(id: number) {
             </form>
           </template>
         </Card>
+
+        <IdentityPanel v-if="canViewIdentity" :contact-id="contact.id" :kind="contact.kind" />
       </aside>
     </div>
   </div>

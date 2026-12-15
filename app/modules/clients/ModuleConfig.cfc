@@ -1,19 +1,19 @@
 /**
- * LegalCMS Clients Module (plan modules A04 and A05)
+ * LegalCMS Clients Module (plan modules A04, A05, B01 and B02)
  *
- * Contacts (every person and organisation the firm deals with) and clients
- * (the contacts it acts for). Intake and the conflict check arrive here in the
- * next group, which is why the module is called `clients` rather than
- * `contacts`.
+ * Contacts (every person and organisation the firm deals with), clients
+ * (the contacts it acts for), and the way in: enquiries, conflict checks,
+ * verification of identity and authority to instruct.
  *
- * Depends on Core and on Setup, which issues client numbers.
+ * Depends on Core and on Setup, which issues client numbers and holds the
+ * practice areas and matter types an enquiry is about.
  */
 component {
 
 	this.title       = "LegalCMS Clients";
 	this.author      = "LegalCMS";
-	this.description = "Contacts, their details and relationships, and clients.";
-	this.version     = "0.1.0";
+	this.description = "Contacts, clients, intake, conflict checks and verification of identity.";
+	this.version     = "0.2.0";
 
 	this.cfmapping      = "clients";
 	this.modelNamespace = "clients";
@@ -37,13 +37,59 @@ component {
 				handler = "ContactRelationshipsApi",
 				only    = "index,show,create,remove"
 			)
-			.resource( name = "clients", module = "clients", handler = "ClientsApi", only = "index,show,create,update" );
+			.resource( name = "clients", module = "clients", handler = "ClientsApi", only = "index,show,create,update" )
+			.resource(
+				name          = "enquiries",
+				module        = "clients",
+				handler       = "EnquiriesApi",
+				only          = "index,show,create,update",
+				memberActions = "check,accept,decline,withdraw,convert"
+			)
+			.resource(
+				name          = "conflict-checks",
+				module        = "clients",
+				handler       = "ConflictChecksApi",
+				only          = "show",
+				memberActions = "decide,consent"
+			)
+			.resource(
+				name    = "consultations",
+				module  = "clients",
+				handler = "ConsultationsApi",
+				only    = "show,create,update,remove"
+			)
+			.resource(
+				name    = "contact-verifications",
+				module  = "clients",
+				handler = "ContactVerificationsApi",
+				only    = "index,show,create"
+			)
+			.resource(
+				name    = "contact-authorities",
+				module  = "clients",
+				handler = "ContactAuthoritiesApi",
+				only    = "index,show,create,remove"
+			);
 
-		// Staff do the day-to-day work: they add contacts and open clients.
-		// Deleting a contact (contacts.delete) stays with the owner.
+		// Staff do the day-to-day work: they add contacts, open clients, take
+		// enquiries, run conflict checks and record identity checks. Deleting
+		// a contact (contacts.delete) and deciding a conflict check
+		// (conflicts.decide) stay with the owner, who can grant them.
 		wirebox
 			.getInstance( "RoleService@core" )
-			.extendDefaultRole( "staff", [ "contacts.view", "contacts.manage", "clients.view", "clients.manage" ] );
+			.extendDefaultRole(
+				"staff",
+				[
+					"contacts.view",
+					"contacts.manage",
+					"clients.view",
+					"clients.manage",
+					"intake.view",
+					"intake.manage",
+					"identity.view",
+					"identity.manage"
+				]
+			);
 	}
 
 }

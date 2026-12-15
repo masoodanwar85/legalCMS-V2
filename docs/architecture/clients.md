@@ -123,9 +123,6 @@ In `web/src/modules/clients/`:
 
 ## Not built yet
 
-- **Identity verification** (`contact_verifications`) and **who may instruct
-  for an organisation** (`contact_authorities`). They wait for the intake
-  group, because what must be checked and kept is a compliance question still
-  to be confirmed with an adviser.
-- **Intake (B01) and the conflict check (B02).**
+- Identity checks, authorities to instruct, intake and the conflict check
+  were built in group 7: see [intake.md](intake.md).
 - **Merging duplicate contacts.**

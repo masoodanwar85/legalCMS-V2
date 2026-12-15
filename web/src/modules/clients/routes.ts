@@ -21,6 +21,25 @@ const routes: RouteRecordRaw[] = [
     meta: { permission: 'contacts.view' },
   },
   {
+    path: '/enquiries',
+    name: 'enquiries',
+    component: () => import('./views/EnquiriesView.vue'),
+    meta: { permission: 'intake.view' },
+  },
+  {
+    path: '/enquiries/new',
+    name: 'enquiry-new',
+    component: () => import('./views/EnquiryView.vue'),
+    meta: { permission: 'intake.manage' },
+  },
+  {
+    path: '/enquiries/:id(\\d+)',
+    name: 'enquiry',
+    component: () => import('./views/EnquiryView.vue'),
+    props: true,
+    meta: { permission: 'intake.view' },
+  },
+  {
     path: '/clients',
     name: 'clients',
     component: () => import('./views/ClientsView.vue'),

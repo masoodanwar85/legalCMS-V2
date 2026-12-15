@@ -15,6 +15,7 @@
  *     ];
  *
  * Types: `string` (empty is stored as NULL), `bool`, `date` (`yyyy-mm-dd`),
+ * `datetime` (`yyyy-mm-dd HH:nn`, shown as ISO 8601), `int` (empty is NULL),
  * `id` (0 or empty is stored as NULL).
  *
  * Every read takes the firm id. There is deliberately no unscoped `findById`:
@@ -244,6 +245,20 @@ component extends="core.models.persistence.BaseRepository" {
 						null      : val( given ) <= 0
 					};
 					break;
+				case "datetime":
+					values[ definition.column ] = {
+						value     : given,
+						cfsqltype : "cf_sql_timestamp",
+						null      : !len( given )
+					};
+					break;
+				case "int":
+					values[ definition.column ] = {
+						value     : val( given ),
+						cfsqltype : "cf_sql_integer",
+						null      : !len( given )
+					};
+					break;
 				default:
 					// Explicit `null`: qb binds an empty string as NULL anyway,
 					// and saying so keeps that from being a surprise.
@@ -286,6 +301,12 @@ component extends="core.models.persistence.BaseRepository" {
 					break;
 				case "id":
 					record[ definition.key ] = len( raw ) ? javacast( "long", raw ) : "";
+					break;
+				case "datetime":
+					record[ definition.key ] = len( raw ) ? dateTimeFormat( raw, "iso" ) : "";
+					break;
+				case "int":
+					record[ definition.key ] = len( raw ) ? javacast( "int", raw ) : "";
 					break;
 				default:
 					record[ definition.key ] = raw;
