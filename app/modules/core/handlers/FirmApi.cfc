@@ -23,6 +23,12 @@ component extends="core.models.api.ApiHandler" {
 	}
 
 	function update( event, rc, prc ){
+		// `prc.currentFirm` is read fresh on every request, so its version is
+		// the one in the database now.
+		if ( refuseIfStale( event, rc, prc.currentFirm.getVersion() ) ) {
+			return;
+		}
+
 		var before  = present( prc.currentFirm );
 		var changes = { firmId : prc.currentFirm.getId() };
 

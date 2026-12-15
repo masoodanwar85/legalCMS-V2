@@ -70,14 +70,15 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( firmRepo.$callLog().create[ 1 ][ 1 ].getSlug() ).toBe( "client-one-ltd" );
 				} );
 
-				it( "defaults to an active firm in UTC", function(){
+				it( "defaults to an active firm in Sydney time and Australian English", function(){
 					firmRepo.$( "create", makeFirm( 1, "Client", "client" ) );
 
 					service.createFirm( name = "Client" );
 
 					var persisted = firmRepo.$callLog().create[ 1 ][ 1 ];
 					expect( persisted.getStatus() ).toBe( "active" );
-					expect( persisted.getTimezone() ).toBe( "UTC" );
+					expect( persisted.getTimezone() ).toBe( "Australia/Sydney" );
+					expect( persisted.getLocale() ).toBe( "en_AU" );
 				} );
 
 				it( "rejects a firm with no name", function(){

@@ -6,6 +6,9 @@
  *     POST  /api/v1/users        users.create
  *     PATCH /api/v1/users/:id    users.update
  *
+ * An update may send back the `version` it read; if the user has been saved
+ * since, it answers 409 `stale` rather than overwriting that change.
+ *
  * A user is returned with its roles. `roleIds` on a create or an update sets
  * the user's roles to exactly that list; `password` on an update resets it.
  *
@@ -49,14 +52,12 @@ component extends="core.models.api.ApiHandler" {
 	}
 
 	function create( event, rc, prc ){
-		for ( var field in [ "name", "email", "password" ] ) {
-			if ( !structKeyExists( rc, field ) ) {
-				return fail( event, 422, "invalid", "[#field#] is required." );
-			}
+		if ( refuseMissing( event, rc, [ "name", "email", "password" ] ) ) {
+			return;
 		}
 
 		if ( structKeyExists( rc, "roleIds" ) && !isArray( rc.roleIds ) ) {
-			return fail( event, 422, "invalid", "[roleIds] must be an array of role ids." );
+			return fail( event, 422, "invalid", "[roleIds] must be an array of role ids.", { "roleIds" : "Must be a list of role ids." } );
 		}
 
 		try {
@@ -92,8 +93,12 @@ component extends="core.models.api.ApiHandler" {
 			return fail( event, 404, "not_found", "No such user." );
 		}
 
+		if ( refuseIfStale( event, rc, user.getVersion() ) ) {
+			return;
+		}
+
 		if ( structKeyExists( rc, "roleIds" ) && !isArray( rc.roleIds ) ) {
-			return fail( event, 422, "invalid", "[roleIds] must be an array of role ids." );
+			return fail( event, 422, "invalid", "[roleIds] must be an array of role ids.", { "roleIds" : "Must be a list of role ids." } );
 		}
 
 		// Signing yourself out of the firm for good is never what was meant.
@@ -102,7 +107,7 @@ component extends="core.models.api.ApiHandler" {
 			&& structKeyExists( rc, "status" )
 			&& rc.status != "active"
 		) {
-			return fail( event, 422, "invalid", "You cannot deactivate your own account." );
+			return fail( event, 422, "invalid", "You cannot deactivate your own account.", { "status" : "You cannot deactivate your own account." } );
 		}
 
 		var before  = present( user );

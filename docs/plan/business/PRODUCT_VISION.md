@@ -1,0 +1,2 @@
+# Product vision
+Australian law firms, initially NSW wills and estates specialists. Build a shared matter-centric platform, initially a companion to existing practice management systems. Proposed release order: estate planning, probate intelligence, estate administration, broader practice management. Existing PMS remains authoritative for functions not delivered, including trust and office accounting. Validate the entry workflow with design partners before investing in full platform. No claim of legal advice automation or regulatory approval.

@@ -50,12 +50,49 @@ component singleton accessors="true" {
 			slug        : "staff",
 			name        : "Staff",
 			description : "Day-to-day work on the firm's matters. Cannot change firm configuration or access.",
-			permissions : [ "firm.view", "users.view", "roles.view" ]
+			permissions : [ "firm.view", "users.view", "roles.view", "staff.view" ]
 		}
 	];
 
 	array function getDefaultRoleDefinitions(){
 		return variables.DEFAULT_ROLES;
+	}
+
+	/**
+	 * Widen one of the default roles. A feature module calls this from its
+	 * ModuleConfig `onLoad`, so Core never lists a feature module's
+	 * permissions itself:
+	 *
+	 *     wirebox.getInstance( "RoleService@core" ).extendDefaultRole( "staff", [ "setup.view" ] );
+	 *
+	 * Applies to firms seeded from then on, and to existing firms when
+	 * seedDefaultRolesForFirm() is re-run. The module's migration grants the
+	 * same permissions to existing firms' roles.
+	 *
+	 * @throws Auth.UnknownDefaultRole
+	 */
+	function extendDefaultRole( required string slug, required array permissions ){
+		for ( var i = 1; i <= variables.DEFAULT_ROLES.len(); i++ ) {
+			if ( variables.DEFAULT_ROLES[ i ].slug != arguments.slug ) {
+				continue;
+			}
+
+			// Copied out, extended and written back: ACF arrays are values, so
+			// appending to a copy would change nothing.
+			var granted = variables.DEFAULT_ROLES[ i ].permissions;
+
+			for ( var permissionSlug in arguments.permissions ) {
+				if ( !granted.findNoCase( permissionSlug ) ) {
+					granted.append( permissionSlug );
+				}
+			}
+
+			variables.DEFAULT_ROLES[ i ].permissions = granted;
+
+			return this;
+		}
+
+		throw( type = "Auth.UnknownDefaultRole", message = "No default role [#arguments.slug#]." );
 	}
 
 	/**
@@ -121,7 +158,7 @@ component singleton accessors="true" {
 		var roleName = trim( arguments.name );
 
 		if ( !len( roleName ) ) {
-			throw( type = "Auth.InvalidRole", message = "A role requires a name." );
+			throw( type = "Auth.InvalidRole", message = "A role requires a name.", extendedInfo = "name" );
 		}
 
 		var roleSlug = len( trim( arguments.slug ) ) ? slugify( arguments.slug ) : slugify( roleName );
@@ -129,7 +166,8 @@ component singleton accessors="true" {
 		if ( !len( roleSlug ) ) {
 			throw(
 				type    = "Auth.InvalidRole",
-				message = "Could not derive a usable slug from [#roleName#]. Provide one explicitly."
+				message = "Could not derive a usable slug from [#roleName#]. Provide one explicitly.",
+				extendedInfo = "slug"
 			);
 		}
 
@@ -162,7 +200,7 @@ component singleton accessors="true" {
 
 		if ( !isNull( arguments.name ) ) {
 			if ( !len( trim( arguments.name ) ) ) {
-				throw( type = "Auth.InvalidRole", message = "A role requires a name." );
+				throw( type = "Auth.InvalidRole", message = "A role requires a name.", extendedInfo = "name" );
 			}
 			role.setName( trim( arguments.name ) );
 		}

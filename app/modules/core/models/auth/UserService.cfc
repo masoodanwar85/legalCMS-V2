@@ -53,7 +53,8 @@ component singleton accessors="true" {
 		if ( userRepository.existsByEmailInScope( emailAddress, arguments.firmId ) ) {
 			throw(
 				type    = "Auth.EmailAlreadyTaken",
-				message = "The email [#emailAddress#] is already registered for this firm."
+				message = "The email [#emailAddress#] is already registered for this firm.",
+				extendedInfo = "email"
 			);
 		}
 
@@ -90,7 +91,8 @@ component singleton accessors="true" {
 		if ( userRepository.existsByEmailInScope( emailAddress ) ) {
 			throw(
 				type    = "Auth.EmailAlreadyTaken",
-				message = "The email [#emailAddress#] is already registered as a super admin."
+				message = "The email [#emailAddress#] is already registered as a super admin.",
+				extendedInfo = "email"
 			);
 		}
 
@@ -132,7 +134,8 @@ component singleton accessors="true" {
 				if ( taken ) {
 					throw(
 						type    = "Auth.EmailAlreadyTaken",
-						message = "The email [#emailAddress#] is already registered in this scope."
+						message = "The email [#emailAddress#] is already registered in this scope.",
+						extendedInfo = "email"
 					);
 				}
 			}
@@ -144,7 +147,8 @@ component singleton accessors="true" {
 			if ( !isValidStatus( arguments.status ) ) {
 				throw(
 					type    = "Auth.InvalidUser",
-					message = "Unknown user status [#arguments.status#]. Expected `active` or `inactive`."
+					message = "Unknown user status [#arguments.status#]. Expected `active` or `inactive`.",
+					extendedInfo = "status"
 				);
 			}
 			if ( arguments.status != "active" && user.isActive() ) {
@@ -443,17 +447,18 @@ component singleton accessors="true" {
 		required string status
 	){
 		if ( !len( trim( arguments.name ) ) ) {
-			throw( type = "Auth.InvalidUser", message = "A user requires a name." );
+			throw( type = "Auth.InvalidUser", message = "A user requires a name.", extendedInfo = "name" );
 		}
 
 		if ( !isValidEmail( arguments.email ) ) {
-			throw( type = "Auth.InvalidUser", message = "[#arguments.email#] is not a usable email address." );
+			throw( type = "Auth.InvalidUser", message = "[#arguments.email#] is not a usable email address.", extendedInfo = "email" );
 		}
 
 		if ( !isValidStatus( arguments.status ) ) {
 			throw(
 				type    = "Auth.InvalidUser",
-				message = "Unknown user status [#arguments.status#]. Expected `active` or `inactive`."
+				message = "Unknown user status [#arguments.status#]. Expected `active` or `inactive`.",
+				extendedInfo = "status"
 			);
 		}
 

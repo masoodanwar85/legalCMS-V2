@@ -14,7 +14,7 @@ import { useToast } from 'primevue/usetoast'
 import type { User } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
 import { createUser, listRoles, listUsers, updateUser, type Role, type UserInput } from '../api'
-import { messageOf } from '../errors'
+import { fieldErrorsOf, isStale, messageOf } from '../errors'
 
 const auth = useAuthStore()
 const toast = useToast()
@@ -67,6 +67,9 @@ const dialogOpen = ref(false)
 const editing = ref<User | null>(null)
 const saving = ref(false)
 const formError = ref<string | null>(null)
+const fieldErrors = ref<Record<string, string>>({})
+/** The banner only when no message has a field of its own to sit beside. */
+const showFormError = computed(() => !!formError.value && !Object.keys(fieldErrors.value).length)
 const form = reactive<UserInput>({
   name: '',
   email: '',
@@ -83,6 +86,7 @@ function openCreate() {
   editing.value = null
   Object.assign(form, { name: '', email: '', status: 'active', password: '', roleIds: [] })
   formError.value = null
+  fieldErrors.value = {}
   dialogOpen.value = true
 }
 
@@ -96,6 +100,7 @@ function openEdit(user: User) {
     roleIds: (user.roles ?? []).map((r) => r.id),
   })
   formError.value = null
+  fieldErrors.value = {}
   dialogOpen.value = true
 }
 
@@ -104,9 +109,12 @@ const isSelf = computed(() => editing.value?.id === auth.user?.id)
 async function save() {
   saving.value = true
   formError.value = null
+  fieldErrors.value = {}
   try {
     if (editing.value) {
-      await updateUser(editing.value.id, { ...form })
+      // The version it was opened at, so a save made in the meantime by
+      // someone else is refused instead of silently overwritten.
+      await updateUser(editing.value.id, { ...form, version: editing.value.version })
       toast.add({ severity: 'success', summary: 'User updated', detail: form.name, life: 3000 })
     } else {
       await createUser({ ...form })
@@ -115,7 +123,14 @@ async function save() {
     dialogOpen.value = false
     await load()
   } catch (e) {
+    if (isStale(e)) {
+      dialogOpen.value = false
+      toast.add({ severity: 'warn', summary: 'Not saved', detail: messageOf(e), life: 6000 })
+      await load()
+      return
+    }
     formError.value = messageOf(e)
+    fieldErrors.value = fieldErrorsOf(e)
   } finally {
     saving.value = false
   }
@@ -185,13 +200,21 @@ async function save() {
       :style="{ width: '32rem' }"
     >
       <form class="form" @submit.prevent="save">
-        <Message v-if="formError" severity="error">{{ formError }}</Message>
+        <Message v-if="showFormError" severity="error">{{ formError }}</Message>
 
         <label for="u-name">Name</label>
-        <InputText id="u-name" v-model="form.name" required />
+        <InputText id="u-name" v-model="form.name" :invalid="!!fieldErrors.name" required />
+        <small v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name }}</small>
 
         <label for="u-email">Email</label>
-        <InputText id="u-email" v-model="form.email" type="email" required />
+        <InputText
+          id="u-email"
+          v-model="form.email"
+          type="email"
+          :invalid="!!fieldErrors.email"
+          required
+        />
+        <small v-if="fieldErrors.email" class="field-error">{{ fieldErrors.email }}</small>
 
         <label for="u-password">{{ editing ? 'New password (optional)' : 'Password' }}</label>
         <Password
@@ -201,8 +224,10 @@ async function save() {
           toggle-mask
           autocomplete="new-password"
           :required="!editing"
+          :invalid="!!fieldErrors.password"
           fluid
         />
+        <small v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password }}</small>
 
         <label for="u-roles">Roles</label>
         <MultiSelect
@@ -213,8 +238,10 @@ async function save() {
           option-value="id"
           placeholder="No roles"
           display="chip"
+          :invalid="!!fieldErrors.roleIds"
           fluid
         />
+        <small v-if="fieldErrors.roleIds" class="field-error">{{ fieldErrors.roleIds }}</small>
 
         <template v-if="editing">
           <label>Status</label>
@@ -227,6 +254,7 @@ async function save() {
             :disabled="isSelf"
           />
           <small v-if="isSelf" class="hint">You cannot deactivate your own account.</small>
+          <small v-else-if="fieldErrors.status" class="field-error">{{ fieldErrors.status }}</small>
         </template>
 
         <div class="buttons">
@@ -265,6 +293,9 @@ async function save() {
 }
 .hint {
   color: var(--p-text-muted-color);
+}
+.field-error {
+  color: var(--p-red-500);
 }
 .buttons {
   display: flex;

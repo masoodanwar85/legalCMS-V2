@@ -31,13 +31,13 @@ component singleton accessors="true" {
 		required string name,
 		string slug     = "",
 		string status   = "active",
-		string timezone = "UTC",
-		string locale   = "en_US"
+		string timezone = "Australia/Sydney",
+		string locale   = "en_AU"
 	){
 		var firmName = trim( arguments.name );
 
 		if ( !len( firmName ) ) {
-			throw( type = "Tenancy.InvalidFirm", message = "A firm requires a name." );
+			throw( type = "Tenancy.InvalidFirm", message = "A firm requires a name.", extendedInfo = "name" );
 		}
 
 		var firmSlug = len( trim( arguments.slug ) ) ? slugify( arguments.slug ) : slugify( firmName );
@@ -45,14 +45,16 @@ component singleton accessors="true" {
 		if ( !len( firmSlug ) ) {
 			throw(
 				type    = "Tenancy.InvalidFirm",
-				message = "Could not derive a usable slug from [#firmName#]. Provide one explicitly."
+				message = "Could not derive a usable slug from [#firmName#]. Provide one explicitly.",
+				extendedInfo = "slug"
 			);
 		}
 
 		if ( !isValidStatus( arguments.status ) ) {
 			throw(
 				type    = "Tenancy.InvalidFirm",
-				message = "Unknown firm status [#arguments.status#]. Expected `active` or `inactive`."
+				message = "Unknown firm status [#arguments.status#]. Expected `active` or `inactive`.",
+				extendedInfo = "status"
 			);
 		}
 
@@ -97,14 +99,14 @@ component singleton accessors="true" {
 
 		if ( !isNull( arguments.name ) ) {
 			if ( !len( trim( arguments.name ) ) ) {
-				throw( type = "Tenancy.InvalidFirm", message = "A firm requires a name." );
+				throw( type = "Tenancy.InvalidFirm", message = "A firm requires a name.", extendedInfo = "name" );
 			}
 			firm.setName( trim( arguments.name ) );
 		}
 
 		if ( !isNull( arguments.timezone ) ) {
 			if ( !isKnownTimezone( trim( arguments.timezone ) ) ) {
-				throw( type = "Tenancy.InvalidFirm", message = "[#arguments.timezone#] is not a known timezone, e.g. Europe/London." );
+				throw( type = "Tenancy.InvalidFirm", message = "[#arguments.timezone#] is not a known timezone, e.g. Australia/Sydney.", extendedInfo = "timezone" );
 			}
 			firm.setTimezone( trim( arguments.timezone ) );
 		}
@@ -112,7 +114,7 @@ component singleton accessors="true" {
 		if ( !isNull( arguments.locale ) ) {
 			// Shape only. A full list would be the JVM's, which changes with it.
 			if ( !reFind( "^[a-z]{2,3}(_[A-Z]{2})?$", trim( arguments.locale ) ) ) {
-				throw( type = "Tenancy.InvalidFirm", message = "[#arguments.locale#] is not a locale, e.g. en_GB." );
+				throw( type = "Tenancy.InvalidFirm", message = "[#arguments.locale#] is not a locale, e.g. en_AU.", extendedInfo = "locale" );
 			}
 			firm.setLocale( trim( arguments.locale ) );
 		}

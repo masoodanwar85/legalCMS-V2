@@ -1,0 +1,52 @@
+# Functional requirements baseline
+All requirements below are conceptual; detailed acceptance criteria are in module files.
+- A01 Firm Management: Provision firm and offices; separate legal entity from subscription tenant.
+- A02 Staff Management: Staff may exist without login; preserve assignment and certificate history.
+- A03 User and Access Management: MFA, membership, role and matter policies; legal authority separate.
+- A04 Contact Management: Separate individual and organisation; deduplicate with reviewed merge and historical aliases.
+- A05 Client Management: Client profile links contact; preserve former clients for conflicts.
+- A06 System Configuration: Version jurisdiction settings; atomic business numbers.
+- A07 Notification Management: In-app/email, retry and deduplication.
+- A08 Integration Management: Encrypted credentials, adapters, webhook verification and reconciliation.
+- B01 Client Intake: Capture minimal data before conflict; convert once to draft matter.
+- B02 Conflict Management: Search current/former clients, aliases, related parties; lawyer decides; recheck changes.
+- B03 Engagement Management: Scope, authority, acceptance evidence and superseding instructions.
+- B04 Matter Management: Multiple clients and roles; status separate from stage; parent own work; group for aggregation.
+- B05 Workflow Management: Versioned templates, parallel stages, conditional tasks, gates.
+- B06 Task Management: Assignment, dependencies, completion and approval.
+- B07 Calendar and Deadlines: Source, timezone, verified date, reminders; adjournment not automatic extension.
+- B08 Document Management: Private storage, immutable versions, malware scan, exact version approval.
+- B09 Document Automation: Approved merge fields, conditional clauses, repeat sections, snapshot.
+- B10 Communication Management: Email/calls/notes; ambiguous matter filing reviewed; preserve original.
+- B11 Court Proceedings: Court case separate from matter; filing and service distinct; evidence and orders.
+- B12 Matter Closure and Archiving: Review legal work, trust, deadlines, records and finance; reopen with history.
+- C01 Legal Costs and Agreements: Version estimates and agreements; applied rate snapshot; monitor overruns.
+- C02 Time Recording: Actual seconds vs chargeable duration; WIP; partial allocations.
+- C03 Disbursement Management: Distinguish firm-paid, trust-paid and client-paid costs; tax review.
+- C04 Billing and Receivables: Draft reserves; atomic issue; immutable posting; partial payment and credit.
+- C05 Trust Accounting: Independent regulated engine; receipts, payments, journals, controlled money and statutory deposits.
+- C06 Office Accounting: External GL initially; one authoritative GL; AR/AP and tax integration.
+- D01 Legal Compliance: Applicable controls and AML designated-service assessment; evidence and approval.
+- D02 Risk Management: Risk owner, controls, obligations and escalation.
+- D03 Audit Management: Append-only actor, action, entity, correlation and redacted changes.
+- D04 Records Governance: Category-specific retention, holds and approved disposal.
+- E01 Wills and Estate Planning: Testator, executors, guardians, trustees, contingent gifts, residue, approved execution.
+- E02 Probate: External will supported; grant type, notices, lodgement and requisitions.
+- E03 Estate Administration: Estate accounting separate from trust; reserves and approved distributions.
+- E04 Conveyancing and Property: Purchase/sale, conditions, searches and settlement; external integration later.
+- E05 Family Law: Restricted family records, property and parenting workflows.
+- E06 Litigation and Dispute Resolution: Reuse proceedings; evidence provenance, discovery, privilege and settlement.
+- E07 Commercial and Corporate Law: Corporate transactions, due diligence and completion.
+- E08 Employment Law: Employment agreements and disputes; jurisdiction-specific requirements pending.
+- E09 Immigration Law: Application evidence and status; specialist legal validation pending.
+- F01 Client Portal: Explicit document publication and external permissions.
+- F02 CRM and Business Development: Marketing pipeline distinct from legal intake.
+- F03 Reporting and Analytics: Read-only authorised projections and exports.
+- F04 Legal Research and Knowledge Management: Overview only; licensed sources, internal knowledge and citations.
+- F05 Management Dashboard: Display authorised metrics from reporting.
+- G01 AI Foundation: Provider abstraction, policies, cost, audit and redaction.
+- G02 Document Intelligence: Structured JSON, source page, review then authorised import.
+- G03 Legal AI Assistant: Read-only authorised tools initially; context checked server-side.
+- G04 Knowledge Retrieval: Hybrid retrieval, access filtering before model, version and source citations.
+- G05 AI Agents and Automation: Controlled orchestration, approval, retry and limits.
+- G06 AI Communication: Consent, intake, transfer and verified notes.

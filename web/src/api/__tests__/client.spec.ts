@@ -25,6 +25,20 @@ describe('apiRequest', () => {
     ).rejects.toMatchObject({ status: 403, code: 'forbidden', message: 'No' })
   })
 
+  it('carries field errors on the ApiError, and an empty map when there are none', async () => {
+    const withFields = apiRequest(
+      '/users',
+      {},
+      fakeFetch(422, {
+        error: { code: 'invalid', message: 'Bad', fieldErrors: { email: 'Not an email.' } },
+      }),
+    )
+    await expect(withFields).rejects.toMatchObject({ fieldErrors: { email: 'Not an email.' } })
+
+    const without = apiRequest('/x', {}, fakeFetch(409, { error: { code: 'stale', message: 'S' } }))
+    await expect(without).rejects.toMatchObject({ code: 'stale', fieldErrors: {} })
+  })
+
   it('throws on a non-JSON failure instead of a parse error', async () => {
     const promise = apiRequest('/health', {}, fakeFetch(502, undefined))
     await expect(promise).rejects.toBeInstanceOf(ApiError)

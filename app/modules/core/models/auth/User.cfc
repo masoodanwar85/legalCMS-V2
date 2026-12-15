@@ -15,6 +15,7 @@ component accessors="true" {
 	property name="email"        type="string";
 	property name="passwordHash" type="string";
 	property name="status"       type="string";
+	property name="version"   type="numeric";
 	property name="createdAt";
 	property name="updatedAt";
 
@@ -22,7 +23,8 @@ component accessors="true" {
 	this.STATUS_INACTIVE = "inactive";
 
 	function init(){
-		variables.status = this.STATUS_ACTIVE;
+		variables.status  = this.STATUS_ACTIVE;
+		variables.version = 1;
 		return this;
 	}
 
@@ -64,6 +66,8 @@ component accessors="true" {
 			"name"         : variables.name,
 			"email"        : variables.email,
 			"status"       : variables.status,
+			// javacast: ACF serialises a CFML number as a double, `2.0`.
+			"version"      : javacast( "int", variables.version ),
 			"createdAt"    : isNull( variables.createdAt ) ? "" : dateTimeFormat( variables.createdAt, "iso" ),
 			"updatedAt"    : isNull( variables.updatedAt ) ? "" : dateTimeFormat( variables.updatedAt, "iso" )
 		};

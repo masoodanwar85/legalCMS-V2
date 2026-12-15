@@ -69,7 +69,8 @@ component singleton accessors="true" {
 		if ( len( arguments.plainPassword ) < variables.MIN_LENGTH ) {
 			throw(
 				type    = "Auth.WeakPassword",
-				message = "A password must be at least #variables.MIN_LENGTH# characters."
+				message = "A password must be at least #variables.MIN_LENGTH# characters.",
+				extendedInfo = "password"
 			);
 		}
 

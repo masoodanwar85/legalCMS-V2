@@ -70,6 +70,20 @@ Responses are `{ data, meta }` or `{ error: { code, message } }`. Lists put
 `page`, `perPage`, `total`, `totalPages` and `hasNext` in `meta`. A row from
 another firm answers 404, exactly like one that does not exist.
 
+A refusal about particular fields adds `fieldErrors`, field name to message,
+so a form shows each message beside its input:
+
+```json
+{ "error": { "code": "invalid", "message": "...", "fieldErrors": { "email": "..." } } }
+```
+
+Firms, users and roles carry a `version` that goes up on every save. A PATCH
+may send back the version it was made against; if the record has been saved
+since, the answer is 409 `stale` and nothing changes. The repository applies
+the update `WHERE version = ?`, so two saves from the same version cannot both
+win even if they arrive together. A PATCH without `version` is applied as
+before, for integrations; the Vue app always sends it.
+
 Every write calls `recordChange( prc, action, type, id, before, after )`, which
 lands in `api_change_log` with the user and token. Recording never fails the
 request: the change has already happened.

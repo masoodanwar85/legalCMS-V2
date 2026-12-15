@@ -1,7 +1,8 @@
 /**
  * The one place the app talks to the ColdBox API.
  *
- * Every API response is either `{ data, meta }` or `{ error: { code, message } }`.
+ * Every API response is either `{ data, meta }` or
+ * `{ error: { code, message, fieldErrors? } }`.
  * This client unwraps the first and throws the second as an ApiError, so a
  * screen never has to inspect the envelope itself.
  */
@@ -12,7 +13,7 @@ export interface ApiSuccess<T> {
 }
 
 export interface ApiFailure {
-  error: { code: string; message: string }
+  error: { code: string; message: string; fieldErrors?: Record<string, string> }
 }
 
 export class ApiError extends Error {
@@ -20,6 +21,8 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    /** Field name -> message, for a refusal a form can show beside its inputs. */
+    public readonly fieldErrors: Record<string, string> = {},
   ) {
     super(message)
     this.name = 'ApiError'
@@ -86,6 +89,7 @@ export async function apiRequest<T>(
       response.status,
       failure?.code ?? 'http_error',
       failure?.message ?? `Request failed with status ${response.status}`,
+      failure?.fieldErrors ?? {},
     )
   }
 

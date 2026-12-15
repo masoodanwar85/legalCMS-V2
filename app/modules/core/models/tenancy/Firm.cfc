@@ -12,6 +12,7 @@ component accessors="true" {
 	property name="status"    type="string";
 	property name="timezone"  type="string";
 	property name="locale"    type="string";
+	property name="version"   type="numeric";
 	property name="createdAt";
 	property name="updatedAt";
 
@@ -21,8 +22,9 @@ component accessors="true" {
 
 	function init(){
 		variables.status   = this.STATUS_ACTIVE;
-		variables.timezone = "UTC";
-		variables.locale   = "en_US";
+		variables.timezone = "Australia/Sydney";
+		variables.locale   = "en_AU";
+		variables.version  = 1;
 		return this;
 	}
 
@@ -41,6 +43,8 @@ component accessors="true" {
 			"status"    : variables.status,
 			"timezone"  : variables.timezone,
 			"locale"    : variables.locale,
+			// javacast: ACF serialises a CFML number as a double, `2.0`.
+			"version"   : javacast( "int", variables.version ),
 			"createdAt" : isNull( variables.createdAt ) ? "" : dateTimeFormat( variables.createdAt, "iso" ),
 			"updatedAt" : isNull( variables.updatedAt ) ? "" : dateTimeFormat( variables.updatedAt, "iso" )
 		};

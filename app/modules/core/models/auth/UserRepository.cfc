@@ -15,6 +15,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		"email",
 		"password_hash",
 		"status",
+		"version",
 		"created_at",
 		"updated_at"
 	];
@@ -62,16 +63,22 @@ component singleton extends="core.models.persistence.BaseRepository" {
 	core.models.auth.User function update( required core.models.auth.User user ){
 		var stamp = now();
 
-		variables.query
-			.from( variables.TABLE )
-			.where( "id", arguments.user.getId() )
-			.update( {
+		// Refused as `Persistence.Stale` if the row moved on since it was read.
+		// The password hash is not versioned: it is not part of what an editor
+		// sees, so changing it cannot make someone's open copy wrong.
+		var version = updateVersioned(
+			table   = variables.TABLE,
+			id      = arguments.user.getId(),
+			version = arguments.user.getVersion(),
+			values  = {
 				"name"       : arguments.user.getName(),
 				"email"      : arguments.user.getEmail(),
 				"status"     : arguments.user.getStatus(),
 				"updated_at" : { value : stamp, cfsqltype : "cf_sql_timestamp" }
-			} );
+			}
+		);
 
+		arguments.user.setVersion( version );
 		arguments.user.setUpdatedAt( stamp );
 
 		return arguments.user;
@@ -202,6 +209,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 			.setEmail( arguments.row.email )
 			.setPasswordHash( arguments.row.password_hash )
 			.setStatus( arguments.row.status )
+			.setVersion( arguments.row.version )
 			.setCreatedAt( arguments.row.created_at )
 			.setUpdatedAt( arguments.row.updated_at );
 

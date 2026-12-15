@@ -116,6 +116,20 @@ the old code — the most expensive failure mode here, because nothing errors.
 date, test `structKeyExists()` / `isNull()` separately. This has caused real
 bugs more than once.
 
+**CFML names are case-insensitive, so a constant can collide with an injected
+property.** `variables.SEQUENCES` and `property name="sequences"` are the same
+variable, and injection overwrites the constant. The service then fails in
+ways that look unrelated. Give constants names that no property uses, such as
+`SEQUENCE_DEFAULTS`.
+
+**`client` is a ColdFusion scope.** Do not name a variable `client` (or
+`session`, `application`, `server`, `request`, `cookie`): use `found`, `record`
+or `clientRecord`.
+
+**A method with no route throws in a test request.** A real request answers
+405, but `this.request()` throws, and the exception differs by route. Assert
+it with a bare `toThrow()`, not a message regex.
+
 **`isNull()` on a missing struct key raises on Adobe** rather than answering
 true. Use `structKeyExists()`.
 

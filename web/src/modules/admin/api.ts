@@ -10,6 +10,7 @@ export interface Role {
   userCount: number
   /** The owner role: cannot be deleted, permissions not editable. */
   protected: boolean
+  version: number
 }
 
 export interface Permission {
@@ -33,6 +34,7 @@ export interface Firm {
   status: string
   timezone: string
   locale: string
+  version: number
   domains: FirmDomain[]
 }
 
@@ -43,6 +45,8 @@ export interface UserInput {
   /** Omit or leave empty on an update to keep the current password. */
   password?: string
   roleIds: number[]
+  /** The version the edit was made against; omitted on a create. */
+  version?: number
 }
 
 export interface RoleInput {
@@ -50,9 +54,11 @@ export interface RoleInput {
   description: string
   /** Omitted for the owner role, whose set the API will not edit. */
   permissions?: string[]
+  /** The version the edit was made against; omitted on a create. */
+  version?: number
 }
 
-export type FirmInput = Pick<Firm, 'name' | 'timezone' | 'locale'>
+export type FirmInput = Pick<Firm, 'name' | 'timezone' | 'locale'> & { version?: number }
 
 export async function listUsers(
   page = 1,
@@ -82,3 +88,119 @@ export const listPermissions = async () => (await api.get<Permission[]>('/permis
 
 export const getFirm = async () => (await api.get<Firm>('/firm')).data
 export const updateFirm = async (input: FirmInput) => (await api.patch<Firm>('/firm', input)).data
+
+// ---- firm structure: offices, departments, job titles ---------------------
+
+/** Fields every reference list shares; offices add their address. */
+export interface ReferenceRecord {
+  id: number
+  name: string
+  isActive: boolean
+  version: number
+  description?: string
+  code?: string
+  street?: string
+  suburb?: string
+  state?: string
+  postcode?: string
+  phone?: string
+  email?: string
+}
+
+/** The three lists, by the path the API serves them on. */
+export type ReferenceKind = 'offices' | 'departments' | 'job-titles'
+
+export type ReferenceInput = Partial<Omit<ReferenceRecord, 'id'>>
+
+export const listReference = async (kind: ReferenceKind) =>
+  (await api.get<ReferenceRecord[]>(`/${kind}`)).data
+export const createReference = async (kind: ReferenceKind, input: ReferenceInput) =>
+  (await api.post<ReferenceRecord>(`/${kind}`, input)).data
+export const updateReference = async (kind: ReferenceKind, id: number, input: ReferenceInput) =>
+  (await api.patch<ReferenceRecord>(`/${kind}/${id}`, input)).data
+export const deleteReference = async (kind: ReferenceKind, id: number) => {
+  await api.delete<null>(`/${kind}/${id}`)
+}
+
+// ---- staff ------------------------------------------------------------------
+
+export interface PractisingCertificate {
+  id: number
+  staffId: number
+  jurisdiction: string
+  category: string
+  certificateNumber: string
+  conditions: string
+  /** yyyy-mm-dd */
+  validFrom: string
+  validTo: string
+  version: number
+}
+
+export interface StaffMember {
+  id: number
+  displayName: string
+  firstName: string
+  lastName: string
+  preferredName: string
+  initials: string
+  email: string
+  phone: string
+  isFeeEarner: boolean
+  status: 'active' | 'inactive'
+  /** yyyy-mm-dd, or empty */
+  startedOn: string
+  endedOn: string
+  jobTitleId: number | ''
+  userId: number | ''
+  jobTitle: { id: number; name: string } | ''
+  user: { id: number; name: string; email: string } | ''
+  offices: { id: number; name: string; isPrimary: boolean }[]
+  departments: { id: number; name: string }[]
+  /** On GET /staff/:id only. */
+  certificates?: PractisingCertificate[]
+  version: number
+}
+
+export interface StaffInput {
+  firstName: string
+  lastName: string
+  preferredName: string
+  initials: string
+  email: string
+  phone: string
+  isFeeEarner: boolean
+  status: 'active' | 'inactive'
+  startedOn: string
+  endedOn: string
+  /** 0 for none. */
+  jobTitleId: number
+  userId: number
+  officeIds: number[]
+  primaryOfficeId: number
+  departmentIds: number[]
+  version?: number
+}
+
+export type CertificateInput = Omit<PractisingCertificate, 'id' | 'version' | 'staffId'> & {
+  staffId?: number
+  version?: number
+}
+
+export async function listStaff(
+  page = 1,
+  perPage = 25,
+): Promise<{ items: StaffMember[]; meta: PageMeta }> {
+  const res = await api.get<StaffMember[]>(`/staff?page=${page}&perPage=${perPage}`)
+  return { items: res.data, meta: res.meta as unknown as PageMeta }
+}
+export const getStaff = async (id: number) => (await api.get<StaffMember>(`/staff/${id}`)).data
+export const createStaff = async (input: StaffInput) =>
+  (await api.post<StaffMember>('/staff', input)).data
+export const updateStaff = async (id: number, input: StaffInput) =>
+  (await api.patch<StaffMember>(`/staff/${id}`, input)).data
+
+export const createCertificate = async (input: CertificateInput) =>
+  (await api.post<PractisingCertificate>('/practising-certificates', input)).data
+export const updateCertificate = async (id: number, input: CertificateInput) =>
+  (await api.patch<PractisingCertificate>(`/practising-certificates/${id}`, input)).data

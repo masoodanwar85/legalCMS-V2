@@ -1,0 +1,20 @@
+# Architecture documents
+
+Start with [overview.md](overview.md). Each module, and each group that built
+part of Core, has its own document. It covers the tables, the decisions behind
+them, the endpoints and permissions, the screens, the tests, and what is
+deliberately not built yet.
+
+| Document | Module | What it covers |
+| --- | --- | --- |
+| [overview.md](overview.md) | all | Stack, modules, rules every module follows, and the delivery groups |
+| [tenancy.md](tenancy.md) | `core` | Firms, firm domains and settings, and how a request is tied to one firm (group 2) |
+| [access-and-api.md](access-and-api.md) | `core` | Users, roles, permissions, sign-in tokens, the API boundary, field errors and stale edits (group 3) |
+| [admin-screens.md](admin-screens.md) | web | Sign-in and the admin screens for users, roles and the firm (group 4) |
+| [staff.md](staff.md) | `core` | Offices, departments, job titles, staff and practising certificates (group 5) |
+| [setup.md](setup.md) | `setup` | Jurisdictions, practice areas, matter types and subtypes, and matter and client numbering (group 5) |
+| [clients.md](clients.md) | `clients` | Contacts, their details, names and relationships, and clients (group 6) |
+
+The plan these follow is in [../plan/](../plan/README.md). When a new module
+is built, add its document here, and link it from the modules table in
+overview.md.

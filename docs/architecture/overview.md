@@ -75,12 +75,14 @@ navigation through Core's registries, so adding one changes nothing in Core.
 
 | Module | Holds |
 | --- | --- |
-| `core` | Tenancy, users, roles, permissions, auth, API boundary, audit log |
-| `clients` | People and organisations, contacts, conflict check |
-| `matters` | Matters, stages, parties, court details, assigned staff |
+| `core` | Tenancy, users, roles, permissions, auth, API boundary, audit log, offices, departments, job titles, staff, practising certificates ([staff.md](staff.md)) |
+| `clients` | People and organisations, contacts, intake, conflict check. Contacts and clients built: see [clients.md](clients.md) |
+| `matters` | Engagement, matters, parties, workflow, court proceedings, closure |
 | `documents` | Uploads, versions, storage, templates |
 | `calendar` | Tasks, hearings, deadlines, reminders |
-| `billing` | Time entries, expenses, invoices, payments, trust ledger |
+| `setup` | Jurisdictions, practice areas, matter types, numbering. Built in group 5: see [setup.md](setup.md) |
+| `billing` | Costs agreements, time entries, disbursements, invoices, payments |
+| `trust` | Trust accounts, ledgers, receipts, payments, reconciliation (regulated: see below) |
 | `notes` | Notes and activity timeline |
 | `reports` | Reports across matters and billing |
 | `notifications` | Email and SMS |
@@ -93,4 +95,25 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | 2 | Tenancy: `firms`, `firm_domains`, `TenantContext`, resolver (ported from myCFCMS). See [tenancy.md](tenancy.md) |
 | 3 | Users, roles, permissions, token sign-in, `ApiHandler`, change log. See [access-and-api.md](access-and-api.md) |
 | 4 | Vue sign-in, session handling, firm and user admin screens |
-| 5+ | Clients, matters, documents, calendar, billing, in that order |
+| 5 | Setup data: staff and firm structure (in Core), practice areas, matter types, numbering, jurisdictions. See [staff.md](staff.md) and [setup.md](setup.md) |
+| 6 | Contacts and clients. See [clients.md](clients.md) |
+| 7+ | Intake and conflicts, matters, workflow, calendar and court, documents |
+| then | Wills and estate planning, probate, estate administration (plan E01 to E03) |
+| later | Billing and trust. Until then a firm's existing practice system stays authoritative for them |
+
+**Decided 15 December 2026: the first product is a wills and estates add-on**
+that runs beside a firm's existing practice management system, as the plan
+proposes. Billing and trust accounting are not dropped; they come after the
+estates work.
+
+The product plan these come from, including a 50-area module breakdown and
+the domain background, is in [docs/plan/](../plan/README.md). Where it and this
+file disagree, this file is the decision; [REVIEW.md](../plan/REVIEW.md) lists
+the differences.
+
+**Trust accounting is its own module, not part of billing.** It is regulated:
+its own ledgers and three-way reconciliation, every posting balanced,
+immutable and idempotent, and no real client money until the applicable Law
+Society assessment and a specialist review. Billing asks it for an authorised
+trust-to-office transfer and nothing else. Office accounting (the firm's own
+general ledger) stays in Xero or MYOB through an integration.

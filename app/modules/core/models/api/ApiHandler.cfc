@@ -29,6 +29,12 @@
  *
  *     { "error" : { "code" : "forbidden", "message" : "..." } }
  *
+ * A refusal about particular fields adds `fieldErrors`, so a form can put each
+ * message beside its own input instead of in one banner at the top:
+ *
+ *     { "error" : { "code" : "invalid", "message" : "...",
+ *                   "fieldErrors" : { "email" : "...", "name" : "..." } } }
+ *
  * and every success is wrapped, so adding pagination to a collection later does
  * not change the shape of the response:
  *
@@ -173,12 +179,27 @@ component extends="coldbox.system.EventHandler" {
 
 	/**
 	 * A failure, in the one shape every client can rely on.
+	 *
+	 * @fieldErrors field name -> message, for a refusal a form can attach to
+	 *              its inputs. Left out of the body when empty.
 	 */
-	function fail( event, numeric statusCode, required string code, required string message ){
+	function fail(
+		event,
+		numeric statusCode,
+		required string code,
+		required string message,
+		struct fieldErrors = {}
+	){
+		var error = { "code" : arguments.code, "message" : arguments.message };
+
+		if ( !arguments.fieldErrors.isEmpty() ) {
+			error[ "fieldErrors" ] = arguments.fieldErrors;
+		}
+
 		event.renderData(
 			type       = "json",
 			statusCode = arguments.statusCode,
-			data       = { "error" : { "code" : arguments.code, "message" : arguments.message } }
+			data       = { "error" : error }
 		);
 
 		// Stops the action running. In myCFCMS `noExecution()` alone left the
@@ -201,19 +222,35 @@ component extends="coldbox.system.EventHandler" {
 		var suffix  = listLast( type, "." );
 		var message = arguments.exception.message ?: "Something went wrong.";
 
+		// A service names the field a refusal is about in `extendedInfo`:
+		//     throw( type = "Auth.InvalidUser", message = "...", extendedInfo = "email" );
+		// Only a bare field name is trusted; anything else is not passed on.
+		var fields = {};
+		var field  = arguments.exception.extendedInfo ?: "";
+
+		if ( isSimpleValue( field ) && reFind( "^[a-zA-Z][a-zA-Z0-9]*$", field ) ) {
+			fields[ field ] = message;
+		}
+
 		if ( reFindNoCase( "NotFound$", suffix ) ) {
 			return fail( arguments.event, 404, "not_found", message );
+		}
+
+		if ( reFindNoCase( "Stale$", suffix ) ) {
+			// Someone saved this record after the caller read it. Distinct from
+			// `conflict` so a client can offer "reload" rather than "try again".
+			return fail( arguments.event, 409, "stale", message );
 		}
 
 		if ( reFindNoCase( "(AlreadyExists|Exists|Taken|HasChildren|InUse)$", suffix ) ) {
 			// The request was well-formed and refused because of the state of
 			// the data — deleting a client that still has matters, reusing a
 			// slug. That is a 409, not a 500 and not a validation error.
-			return fail( arguments.event, 409, "conflict", message );
+			return fail( arguments.event, 409, "conflict", message, fields );
 		}
 
 		if ( reFindNoCase( "^(Invalid|CrossTenant|Circular|TooDeep|Unusable|Weak)", suffix ) ) {
-			return fail( arguments.event, 422, "invalid", message );
+			return fail( arguments.event, 422, "invalid", message, fields );
 		}
 
 		// Anything unrecognised is a 500, and the message is *not* passed on:
@@ -263,6 +300,87 @@ component extends="coldbox.system.EventHandler" {
 		);
 
 		return this;
+	}
+
+	/**
+	 * Refuse the request when any of these fields is missing from `rc`.
+	 *
+	 * Every missing field is reported at once, each in `fieldErrors`, so a
+	 * form shows all its problems on the first submit rather than one per try.
+	 *
+	 *     if ( refuseMissing( event, rc, [ "name", "email" ] ) ) { return; }
+	 *
+	 * @return true when the request was refused and the action must return.
+	 */
+	boolean function refuseMissing( event, rc, required array fields ){
+		var missing = {};
+		// An array alongside the struct, so the message lists the fields in
+		// the order the handler named them; struct key order is not defined.
+		var names   = [];
+
+		for ( var field in arguments.fields ) {
+			if ( !structKeyExists( arguments.rc, field ) ) {
+				missing[ field ] = "This field is required.";
+				names.append( field );
+			}
+		}
+
+		if ( names.isEmpty() ) {
+			return false;
+		}
+
+		var verb = names.len() == 1 ? "is" : "are";
+
+		fail(
+			arguments.event,
+			422,
+			"invalid",
+			"[" & names.toList( ", " ) & "] " & verb & " required.",
+			missing
+		);
+
+		return true;
+	}
+
+	/**
+	 * Refuse an edit made against an older copy of the record.
+	 *
+	 * A client sends back the `version` it read. If the record has been saved
+	 * since, the edit answers 409 `stale` instead of silently overwriting the
+	 * other person's change. The repository repeats the check atomically
+	 * (`UPDATE ... WHERE version = ?`), so this early answer is a courtesy and
+	 * the database is the guarantee.
+	 *
+	 * Optional for now: a request with no `version` is applied as before, so
+	 * existing integrations keep working. The Vue app always sends it.
+	 *
+	 *     if ( refuseIfStale( event, rc, user.getVersion() ) ) { return; }
+	 *
+	 * @return true when the request was refused and the action must return.
+	 */
+	boolean function refuseIfStale( event, rc, required numeric currentVersion ){
+		if ( !structKeyExists( arguments.rc, "version" ) ) {
+			return false;
+		}
+
+		if ( isSimpleValue( arguments.rc.version ) && isNumeric( arguments.rc.version ) ) {
+			if ( val( arguments.rc.version ) == arguments.currentVersion ) {
+				return false;
+			}
+
+			fail(
+				arguments.event,
+				409,
+				"stale",
+				"Someone else changed this since you opened it. Reload it and make your change again."
+			);
+
+			return true;
+		}
+
+		fail( arguments.event, 422, "invalid", "[version] must be a number.", { "version" : "Must be a number." } );
+
+		return true;
 	}
 
 	/**

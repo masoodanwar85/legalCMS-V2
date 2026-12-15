@@ -15,6 +15,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		"name",
 		"slug",
 		"description",
+		"version",
 		"created_at",
 		"updated_at"
 	];
@@ -58,15 +59,21 @@ component singleton extends="core.models.persistence.BaseRepository" {
 	core.models.auth.Role function update( required core.models.auth.Role role ){
 		var stamp = now();
 
-		variables.query
-			.from( variables.TABLE )
-			.where( "id", arguments.role.getId() )
-			.update( {
+		// Refused as `Persistence.Stale` if the row moved on since it was read.
+		// RolesApi calls this on every PATCH, permissions-only ones included,
+		// so the version covers the role's permission set too.
+		var version = updateVersioned(
+			table   = variables.TABLE,
+			id      = arguments.role.getId(),
+			version = arguments.role.getVersion(),
+			values  = {
 				"name"        : arguments.role.getName(),
 				"description" : arguments.role.getDescription() ?: "",
 				"updated_at"  : { value : stamp, cfsqltype : "cf_sql_timestamp" }
-			} );
+			}
+		);
 
+		arguments.role.setVersion( version );
 		arguments.role.setUpdatedAt( stamp );
 
 		return arguments.role;
@@ -318,6 +325,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 			.setName( arguments.row.name )
 			.setSlug( arguments.row.slug )
 			.setDescription( arguments.row.description ?: "" )
+			.setVersion( arguments.row.version )
 			.setCreatedAt( arguments.row.created_at )
 			.setUpdatedAt( arguments.row.updated_at );
 	}

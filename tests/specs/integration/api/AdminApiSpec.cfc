@@ -260,6 +260,116 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "field errors", function(){
+
+				it( "names every missing field at once", function(){
+					var res = call( "/api/v1/users", "POST", {}, ownerToken );
+
+					expect( res.status ).toBe( 422 );
+					expect( res.body.error.code ).toBe( "invalid" );
+					expect( res.body.error.fieldErrors ).toHaveKey( "name" );
+					expect( res.body.error.fieldErrors ).toHaveKey( "email" );
+					expect( res.body.error.fieldErrors ).toHaveKey( "password" );
+				} );
+
+				it( "puts a service's refusal on the field it is about", function(){
+					var res = call(
+						"/api/v1/users",
+						"POST",
+						{ name : "Bad Email", email : "not-an-email", password : "demo-password-123" },
+						ownerToken
+					);
+
+					expect( res.status ).toBe( 422 );
+					expect( res.body.error.fieldErrors ).toHaveKey( "email" );
+					expect( res.body.error.fieldErrors ).notToHaveKey( "name" );
+				} );
+
+				it( "leaves fieldErrors out of a refusal that is not about a field", function(){
+					var res = call( "/api/v1/roles/" & ownerRole.getId(), "DELETE", { id : ownerRole.getId() }, ownerToken );
+
+					expect( res.status ).toBe( 409 );
+					expect( res.body.error ).notToHaveKey( "fieldErrors" );
+				} );
+
+			} );
+
+			describe( "stale edits", function(){
+
+				it( "returns a version and bumps it on every save", function(){
+					var user = users.createUser( firm.getId(), "Versioned", "v@#PREFIX#one.test", "demo-password-123" );
+
+					var first = call( "/api/v1/users/" & user.getId(), "GET", { id : user.getId() }, ownerToken );
+					expect( first.body.data.version ).toBe( 1 );
+
+					var saved = call( "/api/v1/users/" & user.getId(), "PATCH", { id : user.getId(), name : "Versioned Two", version : 1 }, ownerToken );
+					expect( saved.status ).toBe( 200 );
+					expect( saved.body.data.version ).toBe( 2 );
+				} );
+
+				it( "refuses a user edit made against an old version, changing nothing", function(){
+					var user = users.createUser( firm.getId(), "Original", "stale@#PREFIX#one.test", "demo-password-123" );
+
+					call( "/api/v1/users/" & user.getId(), "PATCH", { id : user.getId(), name : "First Save", version : 1 }, ownerToken );
+					var res = call( "/api/v1/users/" & user.getId(), "PATCH", { id : user.getId(), name : "Second Save", version : 1 }, ownerToken );
+
+					expect( res.status ).toBe( 409 );
+					expect( res.body.error.code ).toBe( "stale" );
+					expect( users.getUserById( user.getId() ).getName() ).toBe( "First Save" );
+				} );
+
+				it( "still applies an edit that sends no version", function(){
+					var user = users.createUser( firm.getId(), "Unversioned", "nov@#PREFIX#one.test", "demo-password-123" );
+
+					var res = call( "/api/v1/users/" & user.getId(), "PATCH", { id : user.getId(), name : "Changed" }, ownerToken );
+
+					expect( res.status ).toBe( 200 );
+				} );
+
+				it( "refuses a version that is not a number", function(){
+					var res = call( "/api/v1/users/" & staff.getId(), "PATCH", { id : staff.getId(), name : "X", version : "latest" }, ownerToken );
+
+					expect( res.status ).toBe( 422 );
+					expect( res.body.error.fieldErrors ).toHaveKey( "version" );
+				} );
+
+				it( "refuses a stale role edit", function(){
+					var role = roles.createRole( firm.getId(), "Stale Role" );
+
+					var res = call( "/api/v1/roles/" & role.getId(), "PATCH", { id : role.getId(), name : "Renamed", version : 99 }, ownerToken );
+
+					expect( res.status ).toBe( 409 );
+					expect( roles.getRoleById( role.getId() ).getName() ).toBe( "Stale Role" );
+				} );
+
+				it( "refuses a stale firm edit", function(){
+					var before = firms.getFirmById( firm.getId() ).getName();
+
+					var res = call( "/api/v1/firm", "PATCH", { name : "Overwritten", version : 999 }, ownerToken );
+
+					expect( res.status ).toBe( 409 );
+					expect( firms.getFirmById( firm.getId() ).getName() ).toBe( before );
+				} );
+
+				it( "lets only one of two saves from the same version win, in the database", function(){
+					// Bypasses the handler's early check, to prove the
+					// repository's `WHERE version = ?` is the real guarantee.
+					var repo  = getInstance( "UserRepository@core" );
+					var user  = users.createUser( firm.getId(), "Race", "race@#PREFIX#one.test", "demo-password-123" );
+					var copyA = users.getUserById( user.getId() );
+					var copyB = users.getUserById( user.getId() );
+
+					repo.update( copyA.setName( "A wins" ) );
+
+					expect( function(){
+						repo.update( copyB.setName( "B loses" ) );
+					} ).toThrow( "Persistence.Stale" );
+
+					expect( users.getUserById( user.getId() ).getName() ).toBe( "A wins" );
+				} );
+
+			} );
+
 		} );
 	}
 

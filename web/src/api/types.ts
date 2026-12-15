@@ -13,6 +13,8 @@ export interface User {
   name: string
   email: string
   status: 'active' | 'inactive'
+  /** Sent back on an update; a newer one on the server means a 409 `stale`. */
+  version: number
   createdAt: string
   updatedAt: string
   /** Present on /users responses, absent on /auth/me. */

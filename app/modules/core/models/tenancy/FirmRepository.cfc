@@ -15,6 +15,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		"status",
 		"timezone",
 		"locale",
+		"version",
 		"created_at",
 		"updated_at"
 	];
@@ -67,18 +68,22 @@ component singleton extends="core.models.persistence.BaseRepository" {
 	core.models.tenancy.Firm function update( required core.models.tenancy.Firm firm ){
 		var stamp = now();
 
-		variables.query
-			.from( variables.TABLE )
-			.where( "id", arguments.firm.getId() )
-			.update( {
+		// Refused as `Persistence.Stale` if the row moved on since it was read.
+		var version = updateVersioned(
+			table   = variables.TABLE,
+			id      = arguments.firm.getId(),
+			version = arguments.firm.getVersion(),
+			values  = {
 				"name"       : arguments.firm.getName(),
 				"slug"       : arguments.firm.getSlug(),
 				"status"     : arguments.firm.getStatus(),
 				"timezone"   : arguments.firm.getTimezone(),
 				"locale"     : arguments.firm.getLocale(),
 				"updated_at" : { value : stamp, cfsqltype : "cf_sql_timestamp" }
-			} );
+			}
+		);
 
+		arguments.firm.setVersion( version );
 		arguments.firm.setUpdatedAt( stamp );
 
 		return arguments.firm;
@@ -162,6 +167,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 			.setStatus( arguments.row.status )
 			.setTimezone( arguments.row.timezone )
 			.setLocale( arguments.row.locale )
+			.setVersion( arguments.row.version )
 			.setCreatedAt( arguments.row.created_at )
 			.setUpdatedAt( arguments.row.updated_at );
 	}

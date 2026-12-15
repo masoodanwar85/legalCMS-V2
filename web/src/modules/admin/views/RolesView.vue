@@ -22,7 +22,7 @@ import {
   type Role,
   type RoleInput,
 } from '../api'
-import { messageOf } from '../errors'
+import { fieldErrorsOf, isStale, messageOf } from '../errors'
 
 const auth = useAuthStore()
 const toast = useToast()
@@ -66,13 +66,21 @@ const dialogOpen = ref(false)
 const editing = ref<Role | null>(null)
 const saving = ref(false)
 const formError = ref<string | null>(null)
-const form = reactive<Required<RoleInput>>({ name: '', description: '', permissions: [] })
+const fieldErrors = ref<Record<string, string>>({})
+/** The banner only when no message has a field of its own to sit beside. */
+const showFormError = computed(() => !!formError.value && !Object.keys(fieldErrors.value).length)
+const form = reactive<Required<Omit<RoleInput, 'version'>>>({
+  name: '',
+  description: '',
+  permissions: [],
+})
 const locked = computed(() => editing.value?.protected === true)
 
 function openCreate() {
   editing.value = null
   Object.assign(form, { name: '', description: '', permissions: [] })
   formError.value = null
+  fieldErrors.value = {}
   dialogOpen.value = true
 }
 
@@ -84,19 +92,23 @@ function openEdit(role: Role) {
     permissions: [...role.permissions],
   })
   formError.value = null
+  fieldErrors.value = {}
   dialogOpen.value = true
 }
 
 async function save() {
   saving.value = true
   formError.value = null
+  fieldErrors.value = {}
   // The owner's set is not editable, so it is not sent.
   const input: RoleInput = locked.value
     ? { name: form.name, description: form.description }
     : { ...form }
   try {
     if (editing.value) {
-      await updateRole(editing.value.id, input)
+      // The version it was opened at, so a save made in the meantime by
+      // someone else is refused instead of silently overwritten.
+      await updateRole(editing.value.id, { ...input, version: editing.value.version })
       toast.add({ severity: 'success', summary: 'Role updated', detail: form.name, life: 3000 })
     } else {
       await createRole(input)
@@ -105,7 +117,14 @@ async function save() {
     dialogOpen.value = false
     await load()
   } catch (e) {
+    if (isStale(e)) {
+      dialogOpen.value = false
+      toast.add({ severity: 'warn', summary: 'Not saved', detail: messageOf(e), life: 6000 })
+      await load()
+      return
+    }
     formError.value = messageOf(e)
+    fieldErrors.value = fieldErrorsOf(e)
   } finally {
     saving.value = false
   }
@@ -189,18 +208,25 @@ function askDelete(role: Role) {
       :style="{ width: '40rem' }"
     >
       <form class="form" @submit.prevent="save">
-        <Message v-if="formError" severity="error">{{ formError }}</Message>
+        <Message v-if="showFormError" severity="error">{{ formError }}</Message>
 
         <label for="r-name">Name</label>
-        <InputText id="r-name" v-model="form.name" required />
+        <InputText id="r-name" v-model="form.name" :invalid="!!fieldErrors.name" required />
+        <small v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name }}</small>
 
         <label for="r-description">Description</label>
         <Textarea id="r-description" v-model="form.description" rows="2" auto-resize />
+        <small v-if="fieldErrors.description" class="field-error">
+          {{ fieldErrors.description }}
+        </small>
 
         <label>Permissions</label>
         <Message v-if="locked" severity="info" size="small">
           The owner role always holds every permission.
         </Message>
+        <small v-if="fieldErrors.permissions" class="field-error">{{
+          fieldErrors.permissions
+        }}</small>
         <fieldset v-for="group in groups" :key="group.name" class="group">
           <legend>{{ group.name }}</legend>
           <div v-for="p in group.permissions" :key="p.slug" class="permission">
@@ -246,6 +272,9 @@ function askDelete(role: Role) {
 .muted {
   color: var(--p-text-muted-color);
   display: block;
+}
+.field-error {
+  color: var(--p-red-500);
 }
 .form {
   display: flex;

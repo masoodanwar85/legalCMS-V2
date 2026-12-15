@@ -7,6 +7,9 @@
  *     PATCH  /api/v1/roles/:id    roles.update   { name?, description?, permissions? }
  *     DELETE /api/v1/roles/:id    roles.delete
  *
+ * An update may send back the `version` it read; if the role has been saved
+ * since, it answers 409 `stale` rather than overwriting that change.
+ *
  * `permissions` is the full list of permission slugs the role should grant;
  * sending it replaces the set. The catalogue to choose from is
  * GET /api/v1/permissions.
@@ -50,12 +53,12 @@ component extends="core.models.api.ApiHandler" {
 	}
 
 	function create( event, rc, prc ){
-		if ( !structKeyExists( rc, "name" ) ) {
-			return fail( event, 422, "invalid", "[name] is required." );
+		if ( refuseMissing( event, rc, [ "name" ] ) ) {
+			return;
 		}
 
 		if ( structKeyExists( rc, "permissions" ) && !isArray( rc.permissions ) ) {
-			return fail( event, 422, "invalid", "[permissions] must be an array of permission slugs." );
+			return fail( event, 422, "invalid", "[permissions] must be an array of permission slugs.", { "permissions" : "Must be a list of permission slugs." } );
 		}
 
 		try {
@@ -90,8 +93,12 @@ component extends="core.models.api.ApiHandler" {
 			return fail( event, 404, "not_found", "No such role." );
 		}
 
+		if ( refuseIfStale( event, rc, role.getVersion() ) ) {
+			return;
+		}
+
 		if ( structKeyExists( rc, "permissions" ) && !isArray( rc.permissions ) ) {
-			return fail( event, 422, "invalid", "[permissions] must be an array of permission slugs." );
+			return fail( event, 422, "invalid", "[permissions] must be an array of permission slugs.", { "permissions" : "Must be a list of permission slugs." } );
 		}
 
 		var before  = present( role );
@@ -148,7 +155,7 @@ component extends="core.models.api.ApiHandler" {
 	 */
 	private function refuse( event, required any exception ){
 		if ( ( arguments.exception.type ?: "" ) == "Auth.PermissionNotFound" ) {
-			return fail( arguments.event, 422, "invalid", arguments.exception.message );
+			return fail( arguments.event, 422, "invalid", arguments.exception.message, { "permissions" : arguments.exception.message } );
 		}
 
 		return failFromException( arguments.event, arguments.exception );

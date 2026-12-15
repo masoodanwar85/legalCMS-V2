@@ -68,6 +68,69 @@ component accessors="true" {
 			|| find( "1451", haystack ) > 0;
 	}
 
+	/**
+	 * Apply an optimistic-locking update, or refuse it as stale.
+	 *
+	 * The row is changed only `WHERE id = ? AND version = ?`, and `version` is
+	 * bumped in the same statement, so the check and the write are one atomic
+	 * step: two saves made against the same version cannot both succeed. The
+	 * loser gets `Persistence.Stale`, which the API answers with 409 `stale`.
+	 *
+	 * @id      The row's id.
+	 * @version The version the caller read and edited.
+	 * @values  Column values for qb's `update()`; `version` is added here.
+	 *
+	 * @return The new version.
+	 */
+	numeric function updateVersioned(
+		required string table,
+		required numeric id,
+		required numeric version,
+		required struct values
+	){
+		// Not `var values`: ACF refuses a local that reuses an argument's name.
+		var columns = duplicate( arguments.values );
+
+		columns[ "version" ] = variables.query.raw( "`version` + 1" );
+
+		var outcome = variables.query
+			.from( arguments.table )
+			.where( "id", arguments.id )
+			.where( "version", arguments.version )
+			.update( columns );
+
+		if ( affectedRows( outcome ) == 0 ) {
+			throw(
+				type    = "Persistence.Stale",
+				message = "Someone else changed this since you opened it. Reload it and make your change again."
+			);
+		}
+
+		return arguments.version + 1;
+	}
+
+	/**
+	 * How many rows a qb `update()` or `delete()` changed.
+	 *
+	 * qb returns `{ result, query }`, and the count is ACF's `recordCount` on
+	 * the result struct. Anything else is refused rather than guessed at: an
+	 * unreadable count read as "1" would let every stale edit through.
+	 */
+	numeric function affectedRows( required any outcome ){
+		var result = isStruct( arguments.outcome ) && structKeyExists( arguments.outcome, "result" )
+			? arguments.outcome.result
+			: arguments.outcome;
+
+		if ( isStruct( result ) && structKeyExists( result, "recordCount" ) ) {
+			return val( result.recordCount );
+		}
+
+		throw(
+			type    = "Persistence.UnknownAffectedRows",
+			message = "The update ran but did not report how many rows it changed."
+		);
+	}
+
 	private string function errorText( required any error ){
 		return lCase(
 			( arguments.error.message ?: "" ) & " " &

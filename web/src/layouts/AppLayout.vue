@@ -19,8 +19,34 @@ interface NavItem {
 // entries here as they are built.
 const all: NavItem[] = [
   { label: 'Dashboard', icon: 'pi pi-home', route: '/' },
+  {
+    label: 'Contacts',
+    icon: 'pi pi-address-book',
+    route: '/contacts',
+    permission: 'contacts.view',
+  },
+  { label: 'Clients', icon: 'pi pi-briefcase', route: '/clients', permission: 'clients.view' },
   { label: 'Users', icon: 'pi pi-users', route: '/admin/users', permission: 'users.view' },
   { label: 'Roles', icon: 'pi pi-shield', route: '/admin/roles', permission: 'roles.view' },
+  { label: 'Staff', icon: 'pi pi-id-card', route: '/admin/staff', permission: 'staff.view' },
+  {
+    label: 'Offices & teams',
+    icon: 'pi pi-sitemap',
+    route: '/admin/structure',
+    permission: 'firm.view',
+  },
+  {
+    label: 'Matter types',
+    icon: 'pi pi-tags',
+    route: '/setup/matter-types',
+    permission: 'setup.view',
+  },
+  {
+    label: 'Numbering',
+    icon: 'pi pi-hashtag',
+    route: '/setup/numbering',
+    permission: 'setup.view',
+  },
   { label: 'Firm', icon: 'pi pi-building', route: '/admin/firm', permission: 'firm.view' },
 ]
 

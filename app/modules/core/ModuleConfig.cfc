@@ -79,7 +79,12 @@ component {
 			.resource( name = "users", module = "core", handler = "UsersApi", only = "index,show,create,update" )
 			.resource( name = "roles", module = "core", handler = "RolesApi" )
 			.resource( name = "permissions", module = "core", handler = "PermissionsApi", only = "index" )
-			.resource( name = "firm", module = "core", handler = "FirmApi", singular = true );
+			.resource( name = "firm", module = "core", handler = "FirmApi", singular = true )
+			.resource( name = "offices", module = "core", handler = "OfficesApi" )
+			.resource( name = "departments", module = "core", handler = "DepartmentsApi" )
+			.resource( name = "job-titles", module = "core", handler = "JobTitlesApi" )
+			.resource( name = "staff", module = "core", handler = "StaffApi", only = "index,show,create,update" )
+			.resource( name = "practising-certificates", module = "core", handler = "PractisingCertificatesApi", only = "index,show,create,update" );
 	}
 
 }

@@ -50,7 +50,8 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( loaded.getName() ).toBe( "Client One" );
 					expect( loaded.getSlug() ).toBe( created.getSlug() );
 					expect( loaded.getStatus() ).toBe( "active" );
-					expect( loaded.getTimezone() ).toBe( "UTC" );
+					expect( loaded.getTimezone() ).toBe( "Australia/Sydney" );
+					expect( loaded.getVersion() ).toBe( 1 );
 					expect( loaded.isActive() ).toBeTrue();
 					expect( isNull( loaded.getCreatedAt() ) ).toBeFalse();
 				} );
