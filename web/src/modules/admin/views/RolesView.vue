@@ -205,7 +205,7 @@ function askDelete(role: Role) {
       v-model:visible="dialogOpen"
       modal
       :header="editing ? 'Edit role' : 'New role'"
-      :style="{ width: '40rem' }"
+      class="form-dialog"
     >
       <form class="form" @submit.prevent="save">
         <Message v-if="showFormError" severity="error">{{ formError }}</Message>

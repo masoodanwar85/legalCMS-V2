@@ -20,3 +20,12 @@ body {
   background: var(--p-surface-50);
   color: var(--p-text-color);
 }
+
+/*
+ * A form opened in a dialog is as wide as the list page it opens from: the
+ * content column in AppLayout (1200px less its padding), and never wider than
+ * the window.
+ */
+.p-dialog.form-dialog {
+  width: min(calc(1200px - 3rem), calc(100vw - 2rem));
+}

@@ -361,7 +361,7 @@ const isCurrent = (c: PractisingCertificate) => c.validFrom <= today && c.validT
       v-model:visible="dialogOpen"
       modal
       :header="editing ? `Edit ${editing.displayName}` : 'New staff member'"
-      :style="{ width: '44rem' }"
+      class="form-dialog"
     >
       <form class="form" @submit.prevent="save">
         <Message v-if="showFormError" severity="error">{{ formError }}</Message>
@@ -579,7 +579,7 @@ const isCurrent = (c: PractisingCertificate) => c.validFrom <= today && c.validT
       v-model:visible="certOpen"
       modal
       :header="certEditing ? 'Edit practising certificate' : 'New practising certificate'"
-      :style="{ width: '30rem' }"
+      class="form-dialog"
     >
       <form class="form" @submit.prevent="saveCert">
         <Message v-if="certError && !Object.keys(certFieldErrors).length" severity="error">

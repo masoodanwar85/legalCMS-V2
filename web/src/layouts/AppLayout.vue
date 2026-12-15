@@ -4,55 +4,13 @@ import { useRouter } from 'vue-router'
 import Menubar from 'primevue/menubar'
 import Button from 'primevue/button'
 import { useAuthStore } from '@/stores/auth'
+import { visibleNavigation } from './navigation'
 
 const auth = useAuthStore()
 const router = useRouter()
 
-interface NavItem {
-  label: string
-  icon: string
-  route: string
-  permission?: string
-}
-
-// Feature modules (matters, clients, documents, billing, ...) add their own
-// entries here as they are built.
-const all: NavItem[] = [
-  { label: 'Dashboard', icon: 'pi pi-home', route: '/' },
-  { label: 'Enquiries', icon: 'pi pi-inbox', route: '/enquiries', permission: 'intake.view' },
-  {
-    label: 'Contacts',
-    icon: 'pi pi-address-book',
-    route: '/contacts',
-    permission: 'contacts.view',
-  },
-  { label: 'Clients', icon: 'pi pi-briefcase', route: '/clients', permission: 'clients.view' },
-  { label: 'Users', icon: 'pi pi-users', route: '/admin/users', permission: 'users.view' },
-  { label: 'Roles', icon: 'pi pi-shield', route: '/admin/roles', permission: 'roles.view' },
-  { label: 'Staff', icon: 'pi pi-id-card', route: '/admin/staff', permission: 'staff.view' },
-  {
-    label: 'Offices & teams',
-    icon: 'pi pi-sitemap',
-    route: '/admin/structure',
-    permission: 'firm.view',
-  },
-  {
-    label: 'Matter types',
-    icon: 'pi pi-tags',
-    route: '/setup/matter-types',
-    permission: 'setup.view',
-  },
-  {
-    label: 'Numbering',
-    icon: 'pi pi-hashtag',
-    route: '/setup/numbering',
-    permission: 'setup.view',
-  },
-  { label: 'Firm', icon: 'pi pi-building', route: '/admin/firm', permission: 'firm.view' },
-]
-
-// Hiding an entry is a courtesy; the API refuses regardless.
-const items = computed(() => all.filter((i) => !i.permission || auth.can(i.permission)))
+// Categories with submenus; see navigation.ts.
+const items = computed(() => visibleNavigation((p) => auth.can(p)))
 
 async function signOut() {
   await auth.signOut()
@@ -73,6 +31,11 @@ async function signOut() {
             <span>{{ item.label }}</span>
           </a>
         </RouterLink>
+        <a v-else v-bind="props.action">
+          <span :class="item.icon" />
+          <span>{{ item.label }}</span>
+          <span class="pi pi-angle-down submenu-icon" />
+        </a>
       </template>
       <template #end>
         <span class="who">{{ auth.user?.name }}</span>
@@ -102,6 +65,9 @@ async function signOut() {
   gap: 0.5rem;
   font-weight: 600;
   margin-right: 1.5rem;
+}
+.submenu-icon {
+  font-size: 0.75rem;
 }
 .who {
   color: var(--p-text-muted-color);

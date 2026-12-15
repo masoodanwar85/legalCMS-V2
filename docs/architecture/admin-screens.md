@@ -68,3 +68,16 @@ demo firm.
 `tests/specs/integration/api/AdminApiSpec.cfc` covers the endpoints above,
 including cross-firm 404s and the lock-out rules. The Vue store and route guard
 have Vitest specs beside them.
+
+## 6. Menu and form width
+
+The main menu is grouped into categories, each with a submenu: Clients
+(enquiries, contacts, clients), Firm (firm details, offices and teams,
+staff), Access (users, roles) and Setup (matter types, numbering). The
+Dashboard stays on its own. The menu lives in `web/src/layouts/navigation.ts`;
+a page the user has no permission for is left out, and so is a category left
+empty. A new module adds its pages there.
+
+Forms opened in a dialog use the `form-dialog` class (in
+`web/src/assets/main.css`), which makes them as wide as the list pages: the
+1200px content column, and never wider than the window.

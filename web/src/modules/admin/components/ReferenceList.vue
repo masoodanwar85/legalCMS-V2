@@ -231,7 +231,7 @@ function capitalise(text: string) {
     v-model:visible="dialogOpen"
     modal
     :header="editing ? `Edit ${singular}` : `New ${singular}`"
-    :style="{ width: '30rem' }"
+    class="form-dialog"
   >
     <form class="form" @submit.prevent="save">
       <Message v-if="showFormError" severity="error">{{ formError }}</Message>

@@ -197,7 +197,7 @@ async function save() {
       v-model:visible="dialogOpen"
       modal
       :header="editing ? 'Edit user' : 'New user'"
-      :style="{ width: '32rem' }"
+      class="form-dialog"
     >
       <form class="form" @submit.prevent="save">
         <Message v-if="showFormError" severity="error">{{ formError }}</Message>

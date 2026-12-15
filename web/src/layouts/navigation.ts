@@ -1,0 +1,109 @@
+/**
+ * The main menu: categories, each with its pages. Feature modules (matters,
+ * documents, billing, ...) add a category or a page here as they are built.
+ *
+ * Hiding an entry is a courtesy; the API refuses regardless.
+ */
+
+export interface NavPage {
+  label: string
+  icon: string
+  route: string
+  /** Shown only to users with this permission. None: everyone signed in. */
+  permission?: string
+}
+
+export interface NavCategory {
+  label: string
+  icon: string
+  items: NavPage[]
+}
+
+/** A page on its own (the dashboard) or a category with a submenu. */
+export type NavEntry = NavPage | NavCategory
+
+export const NAVIGATION: NavEntry[] = [
+  { label: 'Dashboard', icon: 'pi pi-home', route: '/' },
+  {
+    label: 'Clients',
+    icon: 'pi pi-briefcase',
+    items: [
+      { label: 'Enquiries', icon: 'pi pi-inbox', route: '/enquiries', permission: 'intake.view' },
+      {
+        label: 'Contacts',
+        icon: 'pi pi-address-book',
+        route: '/contacts',
+        permission: 'contacts.view',
+      },
+      { label: 'Clients', icon: 'pi pi-briefcase', route: '/clients', permission: 'clients.view' },
+    ],
+  },
+  {
+    label: 'Firm',
+    icon: 'pi pi-building',
+    items: [
+      {
+        label: 'Firm details',
+        icon: 'pi pi-building',
+        route: '/admin/firm',
+        permission: 'firm.view',
+      },
+      {
+        label: 'Offices & teams',
+        icon: 'pi pi-sitemap',
+        route: '/admin/structure',
+        permission: 'firm.view',
+      },
+      { label: 'Staff', icon: 'pi pi-id-card', route: '/admin/staff', permission: 'staff.view' },
+    ],
+  },
+  {
+    label: 'Access',
+    icon: 'pi pi-shield',
+    items: [
+      { label: 'Users', icon: 'pi pi-users', route: '/admin/users', permission: 'users.view' },
+      { label: 'Roles', icon: 'pi pi-shield', route: '/admin/roles', permission: 'roles.view' },
+    ],
+  },
+  {
+    label: 'Setup',
+    icon: 'pi pi-cog',
+    items: [
+      {
+        label: 'Matter types',
+        icon: 'pi pi-tags',
+        route: '/setup/matter-types',
+        permission: 'setup.view',
+      },
+      {
+        label: 'Numbering',
+        icon: 'pi pi-hashtag',
+        route: '/setup/numbering',
+        permission: 'setup.view',
+      },
+    ],
+  },
+]
+
+const isCategory = (entry: NavEntry): entry is NavCategory => 'items' in entry
+
+/**
+ * The menu this user may see: pages they lack the permission for are left
+ * out, and so is a category left with no pages.
+ */
+export function visibleNavigation(
+  can: (permission: string) => boolean,
+  entries = NAVIGATION,
+): NavEntry[] {
+  const allowed = (page: NavPage) => !page.permission || can(page.permission)
+  const visible: NavEntry[] = []
+  for (const entry of entries) {
+    if (!isCategory(entry)) {
+      if (allowed(entry)) visible.push(entry)
+      continue
+    }
+    const items = entry.items.filter(allowed)
+    if (items.length) visible.push({ ...entry, items })
+  }
+  return visible
+}
