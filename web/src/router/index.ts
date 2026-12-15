@@ -5,6 +5,7 @@ import adminRoutes from '@/modules/admin/routes'
 import setupRoutes from '@/modules/setup/routes'
 import clientRoutes from '@/modules/clients/routes'
 import matterRoutes from '@/modules/matters/routes'
+import workflowRoutes from '@/modules/workflow/routes'
 import { useAuthStore } from '@/stores/auth'
 import { resolveNavigation } from './guards'
 
@@ -26,6 +27,7 @@ const router = createRouter({
     ...setupRoutes,
     ...clientRoutes,
     ...matterRoutes,
+    ...workflowRoutes,
     { path: '/:pathMatch(.*)*', redirect: { name: 'dashboard' } },
   ],
 })

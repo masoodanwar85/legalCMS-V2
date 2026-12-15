@@ -48,6 +48,7 @@ export const NAVIGATION: NavEntry[] = [
         route: '/matters',
         permission: 'matters.view',
       },
+      { label: 'Tasks', icon: 'pi pi-check-square', route: '/tasks', permission: 'tasks.view' },
     ],
   },
   {
@@ -98,6 +99,12 @@ export const NAVIGATION: NavEntry[] = [
         icon: 'pi pi-hashtag',
         route: '/setup/numbering',
         permission: 'setup.view',
+      },
+      {
+        label: 'Workflows',
+        icon: 'pi pi-sitemap',
+        route: '/setup/workflows',
+        permission: 'tasks.view',
       },
     ],
   },

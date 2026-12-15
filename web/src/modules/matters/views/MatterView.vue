@@ -16,6 +16,7 @@ import { listStaff, type StaffMember } from '@/modules/admin/api'
 import { listClassification, type ClassificationRecord } from '@/modules/setup/api'
 import { listClients, listContacts, type Client, type ContactSummary } from '@/modules/clients/api'
 import WallsPanel from '../components/WallsPanel.vue'
+import MatterTasksPanel from '@/modules/workflow/components/MatterTasksPanel.vue'
 import {
   PARTICIPANT_ROLES,
   STATUSES,
@@ -475,6 +476,8 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
             </form>
           </template>
         </Card>
+
+        <MatterTasksPanel v-if="auth.can('tasks.view')" :matter="matter" @changed="reload" />
 
         <Card>
           <template #title>Timeline</template>

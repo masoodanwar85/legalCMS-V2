@@ -7,16 +7,17 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 42 |
+| Built | 51 |
 | Not planned | 2 |
-| In Groups 8 to 13 | 60 |
+| In Groups 8 to 13 | 51 |
 | Not scheduled yet (later modules) | 99 |
 | **Total** | **203** |
 
 Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_log`,
 `enquiry_parties`, `contact_verification_documents`, and from group 8 `matter_stages`,
 `matter_custom_fields`, `matter_custom_values`, `matter_events` (the timeline) and
-`matter_access` (ethical walls).
+`matter_access` (ethical walls), and from group 9 `workflow_steps` (the steps
+within a workflow version's stages).
 
 Tables named only in the knowledge chapters, to settle when their group is
 specified: `contact_names` (historical names, A04, now built), `matter_type_jurisdictions`
@@ -81,15 +82,15 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B04 Matter Management | `matter_team_members` | Built |
 | B04 Matter Management | `matter_relationships` | Built |
 | B04 Matter Management | `matter_groups` | Built |
-| B05 Workflow Management | `workflow_templates` | Group 9 workflow and tasks |
-| B05 Workflow Management | `workflow_versions` | Group 9 workflow and tasks |
-| B05 Workflow Management | `workflow_instances` | Group 9 workflow and tasks |
-| B05 Workflow Management | `workflow_stages` | Group 9 workflow and tasks |
-| B05 Workflow Management | `workflow_dependencies` | Group 9 workflow and tasks |
-| B06 Task Management | `tasks` | Group 9 workflow and tasks |
-| B06 Task Management | `task_assignments` | Group 9 workflow and tasks |
-| B06 Task Management | `task_dependencies` | Group 9 workflow and tasks |
-| B06 Task Management | `task_checklists` | Group 9 workflow and tasks |
+| B05 Workflow Management | `workflow_templates` | Built |
+| B05 Workflow Management | `workflow_versions` | Built |
+| B05 Workflow Management | `workflow_instances` | Built |
+| B05 Workflow Management | `workflow_stages` | Built |
+| B05 Workflow Management | `workflow_dependencies` | Built |
+| B06 Task Management | `tasks` | Built |
+| B06 Task Management | `task_assignments` | Built |
+| B06 Task Management | `task_dependencies` | Built |
+| B06 Task Management | `task_checklists` | Built |
 | B07 Calendar and Deadlines | `calendar_events` | Group 10 calendar and court |
 | B07 Calendar and Deadlines | `deadlines` | Group 10 calendar and court |
 | B07 Calendar and Deadlines | `deadline_revisions` | Group 10 calendar and court |

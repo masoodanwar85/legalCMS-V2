@@ -16,6 +16,7 @@ deliberately not built yet.
 | [clients.md](clients.md) | `clients` | Contacts, their details, names and relationships, and clients (group 6) |
 | [intake.md](intake.md) | `clients` | Enquiries, conflict checks and decisions, consultations, identity checks and authorities to instruct (group 7) |
 | [matters.md](matters.md) | `matters` | Matters opened from cleared enquiries: clients, team, other people, linked matters, stages, groups, custom fields, the timeline and ethical walls (group 8) |
+| [workflow.md](workflow.md) | `workflow` | Workflow templates with versions, stages and steps; workflows started on matters; tasks with dependencies, checklists, approval, reminders and escalation (group 9) |
 
 The plan these follow is in [../plan/](../plan/README.md). When a new module
 is built, add its document here, and link it from the modules table in

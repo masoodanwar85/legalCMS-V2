@@ -234,6 +234,15 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		return { where : where, params : params };
 	}
 
+	/**
+	 * The walls rule for another module's query that joins matters as `m`:
+	 * `{ sql, params }`, the sql starting with AND. One copy of the rule, so
+	 * a task list cannot drift from the matter list.
+	 */
+	struct function wallFilter( required numeric viewerId ){
+		return { "sql" : wallClause(), "params" : wallParams( arguments.viewerId ) };
+	}
+
 	/** The walls rule, for a query whose matters alias is `m`. */
 	private string function wallClause(){
 		return "
