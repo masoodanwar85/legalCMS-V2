@@ -809,15 +809,21 @@ h1 {
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
-.main,
-.side {
+.main {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+/* Below the form, the side cards sit side by side. */
+.side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 1rem;
+  align-items: start;
 }
 .kind {
   margin-bottom: 1rem;

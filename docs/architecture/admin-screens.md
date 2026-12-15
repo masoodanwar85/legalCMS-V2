@@ -81,3 +81,7 @@ empty. A new module adds its pages there.
 Forms opened in a dialog use the `form-dialog` class (in
 `web/src/assets/main.css`), which makes them as wide as the list pages: the
 1200px content column, and never wider than the window.
+
+Pages that are forms (a contact, an enquiry, the firm) use the full width too:
+the form is one full-width column, and the side cards (client, relationships,
+identity, consultations) sit side by side below it.
