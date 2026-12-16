@@ -52,6 +52,19 @@ export const NAVIGATION: NavEntry[] = [
     ],
   },
   {
+    label: 'Calendar',
+    icon: 'pi pi-calendar',
+    items: [
+      {
+        label: 'Calendar',
+        icon: 'pi pi-calendar',
+        route: '/calendar',
+        permission: 'calendar.view',
+      },
+      { label: 'Deadlines', icon: 'pi pi-flag', route: '/deadlines', permission: 'calendar.view' },
+    ],
+  },
+  {
     label: 'Firm',
     icon: 'pi pi-building',
     items: [

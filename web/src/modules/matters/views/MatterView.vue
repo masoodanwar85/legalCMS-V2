@@ -17,6 +17,8 @@ import { listClassification, type ClassificationRecord } from '@/modules/setup/a
 import { listClients, listContacts, type Client, type ContactSummary } from '@/modules/clients/api'
 import WallsPanel from '../components/WallsPanel.vue'
 import MatterTasksPanel from '@/modules/workflow/components/MatterTasksPanel.vue'
+import MatterDeadlinesPanel from '@/modules/calendar/components/MatterDeadlinesPanel.vue'
+import MatterProceedingsPanel from '@/modules/calendar/components/MatterProceedingsPanel.vue'
 import {
   PARTICIPANT_ROLES,
   STATUSES,
@@ -478,6 +480,10 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
         </Card>
 
         <MatterTasksPanel v-if="auth.can('tasks.view')" :matter="matter" @changed="reload" />
+
+        <MatterDeadlinesPanel v-if="auth.can('calendar.view')" :matter="matter" />
+
+        <MatterProceedingsPanel v-if="auth.can('proceedings.view')" :matter="matter" />
 
         <Card>
           <template #title>Timeline</template>

@@ -7,9 +7,9 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 51 |
+| Built | 62 |
 | Not planned | 2 |
-| In Groups 8 to 13 | 51 |
+| In Groups 8 to 13 | 40 |
 | Not scheduled yet (later modules) | 99 |
 | **Total** | **203** |
 
@@ -22,7 +22,7 @@ within a workflow version's stages).
 Tables named only in the knowledge chapters, to settle when their group is
 specified: `contact_names` (historical names, A04, now built), `matter_type_jurisdictions`
 and `matter_type_roles` (A06), `courts` and `court_locations` (A06 or B11),
-`court_order_items` (B11), `staff_billing_rates` history (C01), and the platform
+`court_order_items` (B11, built in group 10 as `court_order_obligations`), `staff_billing_rates` history (C01), and the platform
 tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 `domain_events` and `deliveries` (Core).
 
@@ -91,9 +91,9 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B06 Task Management | `task_assignments` | Built |
 | B06 Task Management | `task_dependencies` | Built |
 | B06 Task Management | `task_checklists` | Built |
-| B07 Calendar and Deadlines | `calendar_events` | Group 10 calendar and court |
-| B07 Calendar and Deadlines | `deadlines` | Group 10 calendar and court |
-| B07 Calendar and Deadlines | `deadline_revisions` | Group 10 calendar and court |
+| B07 Calendar and Deadlines | `calendar_events` | Built |
+| B07 Calendar and Deadlines | `deadlines` | Built |
+| B07 Calendar and Deadlines | `deadline_revisions` | Built |
 | B08 Document Management | `documents` | Group 11 documents |
 | B08 Document Management | `document_versions` | Group 11 documents |
 | B08 Document Management | `document_version_files` | Group 11 documents |
@@ -108,14 +108,14 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B10 Communication Management | `communication_threads` | Not scheduled |
 | B10 Communication Management | `communication_documents` | Not scheduled |
 | B10 Communication Management | `file_notes` | Not scheduled |
-| B11 Court Proceedings | `proceedings` | Group 10 calendar and court |
-| B11 Court Proceedings | `matter_proceedings` | Group 10 calendar and court |
-| B11 Court Proceedings | `proceeding_participants` | Group 10 calendar and court |
-| B11 Court Proceedings | `hearings` | Group 10 calendar and court |
-| B11 Court Proceedings | `court_orders` | Group 10 calendar and court |
-| B11 Court Proceedings | `court_order_obligations` | Group 10 calendar and court |
-| B11 Court Proceedings | `document_filings` | Group 10 calendar and court |
-| B11 Court Proceedings | `document_services` | Group 10 calendar and court |
+| B11 Court Proceedings | `proceedings` | Built |
+| B11 Court Proceedings | `matter_proceedings` | Built |
+| B11 Court Proceedings | `proceeding_participants` | Built |
+| B11 Court Proceedings | `hearings` | Built |
+| B11 Court Proceedings | `court_orders` | Built |
+| B11 Court Proceedings | `court_order_obligations` | Built |
+| B11 Court Proceedings | `document_filings` | Built |
+| B11 Court Proceedings | `document_services` | Built |
 | B12 Matter Closure and Archiving | `closure_requests` | Group 8, held back: closure with retention and holds |
 | B12 Matter Closure and Archiving | `closure_checks` | Group 8, held back: closure with retention and holds |
 | B12 Matter Closure and Archiving | `matter_closure_cycles` | Group 8, held back: closure with retention and holds |

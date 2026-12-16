@@ -77,10 +77,10 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | --- | --- |
 | `core` | Tenancy, users, roles, permissions, auth, API boundary, audit log, offices, departments, job titles, staff, practising certificates ([staff.md](staff.md)) |
 | `clients` | People and organisations, contacts, intake, conflict check. Contacts and clients built: see [clients.md](clients.md). Intake, conflict checks and identity built: see [intake.md](intake.md) |
-| `matters` | Engagement, matters, parties, court proceedings, closure. Matters, their people, links, setup, timeline and walls built in group 8: see [matters.md](matters.md) |
+| `matters` | Engagement, matters, parties, closure. Matters, their people, links, setup, timeline and walls built in group 8: see [matters.md](matters.md) |
 | `workflow` | Workflow templates and versions, workflows on matters, tasks, dependencies, checklists, approval, reminders and escalation. Built in group 9: see [workflow.md](workflow.md) |
 | `documents` | Uploads, versions, storage, templates |
-| `calendar` | Hearings, court and statutory deadlines, reminders |
+| `calendar` | Calendar events, legal deadlines with source, verification and revisions, court proceedings, hearings, orders, filing and service. Built in group 10: see [calendar.md](calendar.md) |
 | `setup` | Jurisdictions, practice areas, matter types, numbering. Built in group 5: see [setup.md](setup.md) |
 | `billing` | Costs agreements, time entries, disbursements, invoices, payments |
 | `trust` | Trust accounts, ledgers, receipts, payments, reconciliation (regulated: see below) |
@@ -101,7 +101,8 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | 7 | Intake, conflict checks and identity. See [intake.md](intake.md) |
 | 8 | Matters, opened from cleared enquiries, with ethical walls. See [matters.md](matters.md) |
 | 9 | Workflow templates and tasks, with dependencies, approval, reminders and escalation. See [workflow.md](workflow.md) |
-| 10+ | Calendar and court, documents; engagement and closure (held back from group 8) |
+| 10 | Calendar, legal deadlines and court proceedings. See [calendar.md](calendar.md) |
+| 11+ | Documents; engagement and closure (held back from group 8) |
 | then | Wills and estate planning, probate, estate administration (plan E01 to E03) |
 | later | Billing and trust. Until then a firm's existing practice system stays authoritative for them |
 
