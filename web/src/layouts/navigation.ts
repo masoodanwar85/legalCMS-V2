@@ -65,6 +65,25 @@ export const NAVIGATION: NavEntry[] = [
     ],
   },
   {
+    label: 'Billing',
+    icon: 'pi pi-wallet',
+    items: [
+      { label: 'My time', icon: 'pi pi-clock', route: '/billing/time', permission: 'billing.view' },
+      {
+        label: 'Invoices',
+        icon: 'pi pi-file',
+        route: '/billing/invoices',
+        permission: 'billing.view',
+      },
+      {
+        label: 'Payments',
+        icon: 'pi pi-money-bill',
+        route: '/billing/payments',
+        permission: 'billing.view',
+      },
+    ],
+  },
+  {
     label: 'Firm',
     icon: 'pi pi-building',
     items: [
@@ -118,6 +137,12 @@ export const NAVIGATION: NavEntry[] = [
         icon: 'pi pi-file-edit',
         route: '/setup/templates',
         permission: 'documents.view',
+      },
+      {
+        label: 'Billing rates',
+        icon: 'pi pi-percentage',
+        route: '/setup/billing-rates',
+        permission: 'billing.view',
       },
       {
         label: 'Workflows',

@@ -16,7 +16,9 @@
  *
  * Types: `string` (empty is stored as NULL), `bool`, `date` (`yyyy-mm-dd`),
  * `datetime` (`yyyy-mm-dd HH:nn`, shown as ISO 8601), `int` (empty is NULL),
- * `id` (0 or empty is stored as NULL).
+ * `id` (0 or empty is stored as NULL), `money` (a DECIMAL column: bound as an
+ * exact decimal from its text, shown as a string with two decimals, "1234.50",
+ * so no amount ever passes through a floating-point number).
  *
  * Every read takes the firm id. There is deliberately no unscoped `findById`:
  * a lookup that forgets the firm is how one firm sees another's staff list.
@@ -259,6 +261,14 @@ component extends="core.models.persistence.BaseRepository" {
 						null      : !len( given )
 					};
 					break;
+				case "money":
+					values[ definition.column ] = {
+						value     : toString( given ),
+						cfsqltype : "cf_sql_decimal",
+						scale     : 4,
+						null      : !len( given )
+					};
+					break;
 				default:
 					// Explicit `null`: qb binds an empty string as NULL anyway,
 					// and saying so keeps that from being a surprise.
@@ -308,12 +318,23 @@ component extends="core.models.persistence.BaseRepository" {
 				case "int":
 					record[ definition.key ] = len( raw ) ? javacast( "int", raw ) : "";
 					break;
+				case "money":
+					record[ definition.key ] = len( raw ) ? moneyText( raw ) : "";
+					break;
 				default:
 					record[ definition.key ] = raw;
 			}
 		}
 
 		return record;
+	}
+
+	/** A DECIMAL as text with two places, rounded half-up: "1234.50". */
+	private string function moneyText( required any raw ){
+		return createObject( "java", "java.math.BigDecimal" )
+			.init( javacast( "string", toString( arguments.raw ) ) )
+			.setScale( javacast( "int", 2 ), createObject( "java", "java.math.RoundingMode" ).HALF_UP )
+			.toPlainString();
 	}
 
 }

@@ -7,9 +7,9 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 71 |
+| Built | 88 |
 | Not planned | 2 |
-| In Groups 8 to 13 | 31 |
+| In Groups 8 to 13 | 14 |
 | Not scheduled yet (later modules) | 99 |
 | **Total** | **203** |
 
@@ -22,7 +22,7 @@ within a workflow version's stages).
 Tables named only in the knowledge chapters, to settle when their group is
 specified: `contact_names` (historical names, A04, now built), `matter_type_jurisdictions`
 and `matter_type_roles` (A06), `courts` and `court_locations` (A06 or B11),
-`court_order_items` (B11, built in group 10 as `court_order_obligations`), `staff_billing_rates` history (C01), and the platform
+`court_order_items` (B11, built in group 10 as `court_order_obligations`), `staff_billing_rates` history (C01, built in group 12: a row per rate from a date), and the platform
 tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 `domain_events` and `deliveries` (Core).
 
@@ -119,23 +119,23 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B12 Matter Closure and Archiving | `closure_requests` | Group 8, held back: closure with retention and holds |
 | B12 Matter Closure and Archiving | `closure_checks` | Group 8, held back: closure with retention and holds |
 | B12 Matter Closure and Archiving | `matter_closure_cycles` | Group 8, held back: closure with retention and holds |
-| C01 Legal Costs and Agreements | `cost_estimates` | Group 12 billing |
-| C01 Legal Costs and Agreements | `cost_disclosures` | Group 12 billing |
-| C01 Legal Costs and Agreements | `cost_agreements` | Group 12 billing |
-| C01 Legal Costs and Agreements | `charging_rules` | Group 12 billing |
-| C01 Legal Costs and Agreements | `staff_billing_rates` | Group 12 billing |
-| C02 Time Recording | `time_entries` | Group 12 billing |
-| C02 Time Recording | `timer_sessions` | Group 12 billing |
-| C02 Time Recording | `time_adjustments` | Group 12 billing |
-| C03 Disbursement Management | `disbursements` | Group 12 billing |
-| C03 Disbursement Management | `disbursement_documents` | Group 12 billing |
-| C04 Billing and Receivables | `invoices` | Group 12 billing |
-| C04 Billing and Receivables | `invoice_lines` | Group 12 billing |
-| C04 Billing and Receivables | `invoice_time_allocations` | Group 12 billing |
-| C04 Billing and Receivables | `invoice_disbursement_allocations` | Group 12 billing |
-| C04 Billing and Receivables | `payments` | Group 12 billing |
-| C04 Billing and Receivables | `payment_allocations` | Group 12 billing |
-| C04 Billing and Receivables | `credit_notes` | Group 12 billing |
+| C01 Legal Costs and Agreements | `cost_estimates` | Built |
+| C01 Legal Costs and Agreements | `cost_disclosures` | Built |
+| C01 Legal Costs and Agreements | `cost_agreements` | Built |
+| C01 Legal Costs and Agreements | `charging_rules` | Built |
+| C01 Legal Costs and Agreements | `staff_billing_rates` | Built |
+| C02 Time Recording | `time_entries` | Built |
+| C02 Time Recording | `timer_sessions` | Built |
+| C02 Time Recording | `time_adjustments` | Built |
+| C03 Disbursement Management | `disbursements` | Built |
+| C03 Disbursement Management | `disbursement_documents` | Built |
+| C04 Billing and Receivables | `invoices` | Built |
+| C04 Billing and Receivables | `invoice_lines` | Built |
+| C04 Billing and Receivables | `invoice_time_allocations` | Built |
+| C04 Billing and Receivables | `invoice_disbursement_allocations` | Built |
+| C04 Billing and Receivables | `payments` | Built |
+| C04 Billing and Receivables | `payment_allocations` | Built |
+| C04 Billing and Receivables | `credit_notes` | Built |
 | C05 Trust Accounting | `trust_accounts` | Group 13 trust accounting |
 | C05 Trust Accounting | `trust_ledgers` | Group 13 trust accounting |
 | C05 Trust Accounting | `trust_transactions` | Group 13 trust accounting |

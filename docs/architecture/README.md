@@ -19,6 +19,7 @@ deliberately not built yet.
 | [workflow.md](workflow.md) | `workflow` | Workflow templates with versions, stages and steps; workflows started on matters; tasks with dependencies, checklists, approval, reminders and escalation (group 9) |
 | [calendar.md](calendar.md) | `calendar` | Calendar events; legal deadlines with their source, second-person verification and revision history; court proceedings with parties, listings and adjournments, orders and obligations, filing and service (group 10) |
 | [documents.md](documents.md) | `documents` | Documents of a matter in private storage, versions never changed, malware scan, approval of one exact version; templates and clauses with approved text, generation as .docx and PDF, reproducible regeneration (group 11) |
+| [billing.md](billing.md) | `billing` | Staff rates, charging rules, cost estimates, disclosures and agreements; time entries and timers, adjustments and write-offs; disbursements; draft and issued invoices, credit notes, payments and allocation, with idempotent issue and payment (group 12) |
 
 The plan these follow is in [../plan/](../plan/README.md). When a new module
 is built, add its document here, and link it from the modules table in

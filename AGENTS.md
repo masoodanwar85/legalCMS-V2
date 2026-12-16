@@ -173,6 +173,12 @@ anywhere the framework sets it) `rc.method` is the HTTP method, so a body field
 called `method` arrives as "POST". Name it for what it is: `consentMethod`,
 `verificationMethod`.
 
+**Never call `.abs()`, `.round()`, `.max()` or another CFML number member
+function on a `java.math.BigDecimal`.** ACF sends it to its own member
+function, which returns a double, so `amount.abs().compareTo( x )` throws a
+ClassCastException. Compare against the bound and its negative instead; Java
+methods with no CFML namesake (`add`, `setScale`, `compareTo`) are fine.
+
 **`thread.status` is read-only inside `cfthread` on ACF.** Use another name
 for a value a thread hands back.
 

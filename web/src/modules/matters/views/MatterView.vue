@@ -20,6 +20,8 @@ import MatterTasksPanel from '@/modules/workflow/components/MatterTasksPanel.vue
 import MatterDeadlinesPanel from '@/modules/calendar/components/MatterDeadlinesPanel.vue'
 import MatterProceedingsPanel from '@/modules/calendar/components/MatterProceedingsPanel.vue'
 import MatterDocumentsPanel from '@/modules/documents/components/MatterDocumentsPanel.vue'
+import MatterBillingPanel from '@/modules/billing/components/MatterBillingPanel.vue'
+import MatterCostsPanel from '@/modules/billing/components/MatterCostsPanel.vue'
 import {
   PARTICIPANT_ROLES,
   STATUSES,
@@ -487,6 +489,10 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
         <MatterProceedingsPanel v-if="auth.can('proceedings.view')" :matter="matter" />
 
         <MatterDocumentsPanel v-if="auth.can('documents.view')" :matter="matter" />
+
+        <MatterBillingPanel v-if="auth.can('billing.view')" :matter="matter" />
+
+        <MatterCostsPanel v-if="auth.can('billing.view')" :matter="matter" />
 
         <Card>
           <template #title>Timeline</template>

@@ -17,7 +17,12 @@ const auth = useAuthStore()
 const toast = useToast()
 const canManage = computed(() => auth.can('setup.manage'))
 
-const LABELS: Record<string, string> = { matter: 'Matter numbers', client: 'Client numbers' }
+const LABELS: Record<string, string> = {
+  matter: 'Matter numbers',
+  client: 'Client numbers',
+  invoice: 'Invoice numbers',
+  credit_note: 'Credit note numbers',
+}
 const labelOf = (key: string) => LABELS[key] ?? key
 
 const rows = ref<NumberSequence[]>([])

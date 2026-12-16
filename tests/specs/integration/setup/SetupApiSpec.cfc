@@ -205,11 +205,11 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			describe( "number sequences", function(){
 
-				it( "gives every firm matter and client sequences", function(){
+				it( "gives every firm matter, client, invoice and credit note sequences", function(){
 					var res = call( "/api/v1/number-sequences", "GET", {}, clerkToken );
 
 					expect( res.status ).toBe( 200 );
-					expect( res.body.data.map( ( s ) => s.key ) ).toBe( [ "client", "matter" ] );
+					expect( res.body.data.map( ( s ) => s.key ) ).toBe( [ "client", "credit_note", "invoice", "matter" ] );
 				} );
 
 				it( "formats numbers with the prefix and padding", function(){

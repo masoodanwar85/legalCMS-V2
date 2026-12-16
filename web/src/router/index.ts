@@ -8,6 +8,7 @@ import matterRoutes from '@/modules/matters/routes'
 import workflowRoutes from '@/modules/workflow/routes'
 import calendarRoutes from '@/modules/calendar/routes'
 import documentRoutes from '@/modules/documents/routes'
+import billingRoutes from '@/modules/billing/routes'
 import { useAuthStore } from '@/stores/auth'
 import { resolveNavigation } from './guards'
 
@@ -32,6 +33,7 @@ const router = createRouter({
     ...workflowRoutes,
     ...calendarRoutes,
     ...documentRoutes,
+    ...billingRoutes,
     { path: '/:pathMatch(.*)*', redirect: { name: 'dashboard' } },
   ],
 })

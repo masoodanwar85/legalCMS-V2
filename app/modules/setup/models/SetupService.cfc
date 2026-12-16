@@ -48,14 +48,17 @@ component singleton {
 
 	/**
 	 * The sequences every firm has, and how a new one starts. Matter numbers
-	 * are used by the matters group, client numbers by clients.
+	 * are used by the matters group, client numbers by clients, invoice and
+	 * credit note numbers by billing.
 	 *
 	 * Not `variables.SEQUENCES`: CFML names are case-insensitive, so that
 	 * would be the same variable as the injected `sequences` repository.
 	 */
 	variables.SEQUENCE_DEFAULTS = {
-		"matter" : { prefix : "M", padding : 5 },
-		"client" : { prefix : "C", padding : 5 }
+		"matter"      : { prefix : "M", padding : 5 },
+		"client"      : { prefix : "C", padding : 5 },
+		"invoice"     : { prefix : "INV", padding : 6 },
+		"credit_note" : { prefix : "CN", padding : 6 }
 	};
 
 	array function listJurisdictions(){
