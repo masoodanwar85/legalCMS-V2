@@ -114,6 +114,12 @@ export const NAVIGATION: NavEntry[] = [
         permission: 'setup.view',
       },
       {
+        label: 'Document templates',
+        icon: 'pi pi-file-edit',
+        route: '/setup/templates',
+        permission: 'documents.view',
+      },
+      {
         label: 'Workflows',
         icon: 'pi pi-sitemap',
         route: '/setup/workflows',

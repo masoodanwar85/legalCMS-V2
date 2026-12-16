@@ -19,6 +19,7 @@ import WallsPanel from '../components/WallsPanel.vue'
 import MatterTasksPanel from '@/modules/workflow/components/MatterTasksPanel.vue'
 import MatterDeadlinesPanel from '@/modules/calendar/components/MatterDeadlinesPanel.vue'
 import MatterProceedingsPanel from '@/modules/calendar/components/MatterProceedingsPanel.vue'
+import MatterDocumentsPanel from '@/modules/documents/components/MatterDocumentsPanel.vue'
 import {
   PARTICIPANT_ROLES,
   STATUSES,
@@ -484,6 +485,8 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
         <MatterDeadlinesPanel v-if="auth.can('calendar.view')" :matter="matter" />
 
         <MatterProceedingsPanel v-if="auth.can('proceedings.view')" :matter="matter" />
+
+        <MatterDocumentsPanel v-if="auth.can('documents.view')" :matter="matter" />
 
         <Card>
           <template #title>Timeline</template>

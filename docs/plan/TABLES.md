@@ -7,9 +7,9 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 62 |
+| Built | 71 |
 | Not planned | 2 |
-| In Groups 8 to 13 | 40 |
+| In Groups 8 to 13 | 31 |
 | Not scheduled yet (later modules) | 99 |
 | **Total** | **203** |
 
@@ -94,15 +94,15 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B07 Calendar and Deadlines | `calendar_events` | Built |
 | B07 Calendar and Deadlines | `deadlines` | Built |
 | B07 Calendar and Deadlines | `deadline_revisions` | Built |
-| B08 Document Management | `documents` | Group 11 documents |
-| B08 Document Management | `document_versions` | Group 11 documents |
-| B08 Document Management | `document_version_files` | Group 11 documents |
-| B08 Document Management | `stored_files` | Group 11 documents |
-| B09 Document Automation | `document_templates` | Group 11 documents |
-| B09 Document Automation | `template_versions` | Group 11 documents |
-| B09 Document Automation | `clauses` | Group 11 documents |
-| B09 Document Automation | `clause_versions` | Group 11 documents |
-| B09 Document Automation | `generation_runs` | Group 11 documents |
+| B08 Document Management | `documents` | Built |
+| B08 Document Management | `document_versions` | Built |
+| B08 Document Management | `document_version_files` | Built |
+| B08 Document Management | `stored_files` | Built |
+| B09 Document Automation | `document_templates` | Built |
+| B09 Document Automation | `template_versions` | Built |
+| B09 Document Automation | `clauses` | Built |
+| B09 Document Automation | `clause_versions` | Built |
+| B09 Document Automation | `generation_runs` | Built |
 | B10 Communication Management | `communications` | Not scheduled |
 | B10 Communication Management | `communication_participants` | Not scheduled |
 | B10 Communication Management | `communication_threads` | Not scheduled |
