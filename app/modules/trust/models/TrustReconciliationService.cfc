@@ -12,9 +12,11 @@
  * it is never edited, and one per account and month end. Another person with
  * the permission can record that they reviewed it.
  *
- * This records a reconciliation; it does not decide that one is adequate,
- * and it does not track the 15 working days (business days need a holiday
- * calendar we do not have).
+ * Each carries the day it was due, 15 working days after the month end
+ * (r 48(3)), and whether it was prepared after that. A late one is recorded,
+ * never refused. outstanding() lists the months not yet reconciled.
+ *
+ * This records a reconciliation; it does not decide that one is adequate.
  */
 component singleton {
 
@@ -26,6 +28,7 @@ component singleton {
 	property name="reader"          inject="ValueReader@clients";
 	property name="money"           inject="Money@billing";
 	property name="clock"           inject="Clock@billing";
+	property name="workingDays"     inject="WorkingDays@trust";
 
 	variables.ERROR = "Trust.InvalidInput";
 	variables.STATE = "Trust.InvalidState";
@@ -33,11 +36,65 @@ component singleton {
 	array function list( required numeric firmId, required struct input ){
 		var accountId = reader.readId( reader.valueOf( arguments.input, "trustAccountId" ), "trustAccountId", variables.ERROR );
 
-		return variables.reconciliations.search( arguments.firmId, accountId );
+		var daysOff   = variables.workingDays.daysOff( arguments.firmId );
+		var found     = [];
+
+		for ( var record in variables.reconciliations.search( arguments.firmId, accountId ) ) {
+			found.append( withDue( record, daysOff ) );
+		}
+
+		return found;
 	}
 
 	struct function get( required numeric firmId, required numeric id ){
-		return arguments.id > 0 ? variables.reconciliations.findInFirm( arguments.firmId, arguments.id ) : {};
+		var found = arguments.id > 0 ? variables.reconciliations.findInFirm( arguments.firmId, arguments.id ) : {};
+
+		return found.isEmpty() ? {} : withDue( found, variables.workingDays.daysOff( arguments.firmId ) );
+	}
+
+	/**
+	 * Month ends that have passed and are not reconciled, oldest first, each
+	 * with the day it is due. An account is followed from the month its records
+	 * start here (earlier months are in the firm's earlier system) to the
+	 * month it closed.
+	 */
+	struct function outstanding( required numeric firmId ){
+		var today   = variables.clock.today();
+		var daysOff = variables.workingDays.daysOff( arguments.firmId );
+		var starts  = variables.accounts.recordsStart( arguments.firmId );
+		var done    = {};
+		var found   = [];
+
+		for ( var record in variables.reconciliations.search( arguments.firmId ) ) {
+			done[ "#record.trustAccountId#|#record.periodEnd#" ] = true;
+		}
+
+		for ( var account in variables.accounts.listForFirm( arguments.firmId ) ) {
+			var periodEnd = monthEnd( starts[ account.id ] );
+			var lastEnd   = len( account.closedOn ) ? monthEnd( account.closedOn ) : today;
+
+			while ( compare( periodEnd, today ) < 0 && compare( periodEnd, lastEnd ) <= 0 ) {
+				if ( !structKeyExists( done, "#account.id#|#periodEnd#" ) ) {
+					var dueOn = variables.workingDays.reconcileBy( periodEnd, daysOff );
+
+					found.append( {
+						"trustAccountId" : account.id,
+						"accountName"    : account.accountName,
+						"periodEnd"      : periodEnd,
+						"dueOn"          : dueOn,
+						"overdue"        : compare( today, dueOn ) > 0
+					} );
+				}
+
+				periodEnd = monthEnd( variables.clock.addDays( periodEnd, 1 ) );
+			}
+		}
+
+		return {
+			"today"            : today,
+			"holidaysRecorded" : variables.workingDays.hasYear( left( today, 4 ), daysOff ),
+			"reconciliations"  : found
+		};
 	}
 
 	/**
@@ -110,7 +167,7 @@ component singleton {
 			} );
 		}
 
-		return made;
+		return get( arguments.firmId, made.id );
 	}
 
 	/** Someone other than the preparer records that they reviewed it. @input note? */
@@ -129,15 +186,29 @@ component singleton {
 			throw( type = variables.STATE, message = "Someone other than the person who prepared it reviews a reconciliation." );
 		}
 
-		return variables.reconciliations.updateInFirm( arguments.firmId, current.id, arguments.version, {
+		variables.reconciliations.updateInFirm( arguments.firmId, current.id, arguments.version, {
 			"reviewedAt"       : now(),
 			"reviewedByUserId" : val( arguments.user.id ),
 			"reviewedByName"   : arguments.user.name,
 			"reviewNote"       : reader.readText( reader.valueOf( arguments.input, "note" ), "note", 1000, variables.ERROR )
 		} );
+
+		return get( arguments.firmId, current.id );
 	}
 
 	/* ----------------------------------------------------------- internals */
+
+	private struct function withDue( required struct record, required struct daysOff ){
+		arguments.record[ "dueOn" ]        = variables.workingDays.reconcileBy( arguments.record.periodEnd, arguments.daysOff );
+		arguments.record[ "preparedLate" ] = compare( arguments.record.preparedOn, arguments.record.dueOn ) > 0;
+
+		return arguments.record;
+	}
+
+	/** The last day of the month a day is in. */
+	private string function monthEnd( required string day ){
+		return left( arguments.day, 8 ) & daysInMonth( parseDateTime( arguments.day ) );
+	}
 
 	private struct function requireAccount( required numeric firmId, required struct input ){
 		var id      = reader.readId( reader.valueOf( arguments.input, "trustAccountId" ), "trustAccountId", variables.ERROR );

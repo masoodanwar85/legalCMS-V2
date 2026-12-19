@@ -91,6 +91,8 @@ export interface LedgerEntry {
   counterpartyName: string
   counterpartyReference: string
   purpose: string
+  /** The other ledger is on a matter you cannot see, so the purpose is withheld. */
+  purposeHidden: boolean
   status: 'posted' | 'reversed'
   isReversal: boolean
   amount: Money
@@ -187,6 +189,10 @@ export interface TrustTransaction {
   status: 'posted' | 'reversed'
   preparedByName: string
   authorisedByName: string
+  /** The day it was entered, the last day it should have been, and whether it missed it. */
+  recordedOn: string
+  recordBy: string
+  recordedLate: boolean
   version: number
   entries?: TrustEntry[]
   /** Only on the answer to a posting: ledgers it left below nothing. */
@@ -239,8 +245,42 @@ export interface PaymentInput {
   authorityId: number
   invoiceId?: number
 }
-export const recordPayment = (input: PaymentInput, key: string) =>
-  postOnce<TrustTransaction>('/trust-payments', input, key)
+
+/** A payment one person prepared. It is posted only when someone else authorises it. */
+export interface TrustPayment extends Omit<PaymentInput, 'invoiceId'> {
+  id: number
+  ledgerNumber: number
+  personName: string
+  matterId: number
+  matterNumber: string
+  trustAccountId: number
+  invoiceId: number | ''
+  status: 'pending' | 'authorised' | 'rejected'
+  recordBy: string
+  preparedByUserId: number | ''
+  preparedByName: string
+  decidedByName: string
+  rejectedReason: string
+  transactionId: number | ''
+  version: number
+}
+
+export const preparePayment = (input: PaymentInput, key: string) =>
+  postOnce<TrustPayment>('/trust-payments', input, key)
+export async function listPayments(
+  filters: { status?: string; ledgerId?: number },
+  page = 1,
+  perPage = 25,
+): Promise<{ items: TrustPayment[]; meta: PageMeta }> {
+  const res = await api.get<TrustPayment[]>(
+    `/trust-payments${query({ ...filters, page, perPage })}`,
+  )
+  return { items: res.data, meta: res.meta as unknown as PageMeta }
+}
+export const authorisePayment = async (id: number, version: number) =>
+  (await api.post<TrustTransaction>(`/trust-payments/${id}/authorise`, { version })).data
+export const rejectPayment = async (id: number, reason: string, version: number) =>
+  (await api.post<TrustPayment>(`/trust-payments/${id}/reject`, { reason, version })).data
 
 export interface TransferInput {
   fromLedgerId: number
@@ -283,6 +323,7 @@ export interface TrustAuthority {
   ledgerId: number
   basis: AuthorityBasis
   invoiceId: number | ''
+  billGivenOn: string
   documentId: number | ''
   givenByName: string
   givenOn: string
@@ -309,6 +350,7 @@ export const createAuthority = async (input: {
   effectiveOn?: string
   payeeName?: string
   invoiceId?: number
+  billGivenOn?: string
   documentId?: number
 }) => (await api.post<TrustAuthority>('/trust-authorities', input)).data
 export const revokeAuthority = async (id: number, reason: string, version: number) =>
@@ -334,6 +376,8 @@ export interface TrustReconciliation extends TrustPosition {
   adjustedBankBalance: Money
   balanced: boolean
   preparedOn: string
+  dueOn: string
+  preparedLate: boolean
   preparedByUserId: number
   preparedByName: string
   reviewedAt: string
@@ -358,6 +402,36 @@ export const createReconciliation = async (input: {
 export const reviewReconciliation = async (id: number, version: number, note?: string) =>
   (await api.post<TrustReconciliation>(`/trust-reconciliations/${id}/review`, { version, note }))
     .data
+
+// ---- deadlines -----------------------------------------------------------------------
+
+export interface TrustDeadlines {
+  today: string
+  /** Whether the firm has listed any holiday this year: with none, due dates fall early. */
+  holidaysRecorded: boolean
+  reconciliations: {
+    trustAccountId: number
+    accountName: string
+    periodEnd: string
+    dueOn: string
+    overdue: boolean
+  }[]
+}
+
+export const trustDeadlines = async () => (await api.get<TrustDeadlines>('/trust-deadlines')).data
+
+export interface TrustHoliday {
+  id: number
+  holidayOn: string
+  name: string
+}
+
+export const listHolidays = async () => (await api.get<TrustHoliday[]>('/trust-holidays')).data
+export const addHoliday = async (holidayOn: string, name: string) =>
+  (await api.post<TrustHoliday>('/trust-holidays', { holidayOn, name })).data
+export const removeHoliday = async (id: number) => {
+  await api.delete<null>(`/trust-holidays/${id}`)
+}
 
 // ---- statements ----------------------------------------------------------------------
 

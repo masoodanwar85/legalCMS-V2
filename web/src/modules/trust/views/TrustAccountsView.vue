@@ -9,6 +9,7 @@ import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import { useAuthStore } from '@/stores/auth'
 import { fieldErrorsOf, isStale, messageOf } from '@/modules/admin/errors'
+import TrustHolidays from '../components/TrustHolidays.vue'
 import {
   closeAccount,
   createAccount,
@@ -212,6 +213,8 @@ const close = (account: TrustAccount) => attempt(() => closeAccount(account.id, 
         </template>
       </Column>
     </DataTable>
+
+    <TrustHolidays />
   </div>
 </template>
 

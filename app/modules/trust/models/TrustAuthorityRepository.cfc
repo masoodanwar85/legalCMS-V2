@@ -10,6 +10,7 @@ component singleton extends="trust.models.TrustRepository" {
 		{ column : "ledger_id",          key : "ledgerId",        type : "id" },
 		{ column : "basis",              key : "basis",           type : "string" },
 		{ column : "invoice_id",         key : "invoiceId",       type : "id" },
+		{ column : "bill_given_on",      key : "billGivenOn",     type : "date" },
 		{ column : "document_id",        key : "documentId",      type : "id" },
 		{ column : "given_by_name",      key : "givenByName",     type : "string" },
 		{ column : "given_on",           key : "givenOn",         type : "date" },

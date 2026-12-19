@@ -15,11 +15,13 @@ import {
   type TrustAccount,
   type TrustTransaction,
 } from '../api'
+import PreparedPayments from '../components/PreparedPayments.vue'
 
 /**
  * The trust cash books: receipts, payments and transfers in the order they
  * were numbered. Nothing here is edited or deleted; a mistake is put right
  * by a reversal on the ledger's page, which shows here as its own line.
+ * Payments waiting for a second person are listed above, not in the book.
  */
 const rows = ref<TrustTransaction[]>([])
 const accounts = ref<TrustAccount[]>([])
@@ -96,6 +98,8 @@ function onPage(event: DataTablePageEvent) {
 
     <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
 
+    <PreparedPayments @posted="load" />
+
     <div class="filters">
       <Select
         v-model="filters.trustAccountId"
@@ -157,6 +161,12 @@ function onPage(event: DataTablePageEvent) {
         <template #body="{ data }">
           <Tag v-if="data.reversesId" value="Reversal" severity="warn" />
           <Tag v-else-if="data.status === 'reversed'" value="Reversed" severity="secondary" />
+          <Tag
+            v-if="data.recordedLate"
+            :value="`Recorded late, ${data.recordedOn}`"
+            :title="`Should have been recorded by ${data.recordBy}`"
+            severity="danger"
+          />
         </template>
       </Column>
     </DataTable>

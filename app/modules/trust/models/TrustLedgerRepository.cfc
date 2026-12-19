@@ -104,18 +104,37 @@ component singleton extends="trust.models.TrustRepository" {
 	/**
 	 * The ledger's entries between two dates (either may be ""), oldest
 	 * first, each with its transaction and the running balance after it.
+	 *
+	 * @viewerId  For showing to a user: the purpose of a transfer whose other
+	 *            ledger is on a matter they are walled off from is withheld,
+	 *            because it can name that matter. 0 to read for our own sums.
 	 */
-	array function entries( required numeric firmId, required numeric id, string fromDate = "", string toDate = "" ){
+	array function entries(
+		required numeric firmId,
+		required numeric id,
+		string fromDate  = "",
+		string toDate    = "",
+		numeric viewerId = 0
+	){
 		var running = len( arguments.fromDate ) ? balanceBefore( arguments.firmId, arguments.id, arguments.fromDate ) : "0.00";
 		var found   = [];
-		var sql     = "
-			SELECT e.id AS entry_id, e.amount AS entry_amount, x.id AS transaction_id, x.kind, x.transaction_number,
+		var params  = { firmId : idParam( arguments.firmId ), id : idParam( arguments.id ) };
+		var hidden  = "0";
+
+		if ( arguments.viewerId > 0 ) {
+			var walls = variables.matters.wallFilter( arguments.viewerId );
+
+			hidden = touchesWalledMatter( walls.sql );
+			params.append( walls.params );
+		}
+
+		var sql = "
+			SELECT #hidden# AS purpose_hidden, e.id AS entry_id, e.amount AS entry_amount, x.id AS transaction_id, x.kind, x.transaction_number,
 			       x.transaction_date, x.payment_form, x.counterparty_name, x.counterparty_reference, x.purpose,
 			       x.status, x.reverses_id
 			FROM trust_entries e
 			JOIN trust_transactions x ON x.id = e.transaction_id AND x.firm_id = e.firm_id
 			WHERE e.ledger_id = :id AND e.firm_id = :firmId";
-		var params = { firmId : idParam( arguments.firmId ), id : idParam( arguments.id ) };
 
 		if ( len( arguments.fromDate ) ) {
 			sql &= " AND x.transaction_date >= :fromDate";
@@ -138,7 +157,8 @@ component singleton extends="trust.models.TrustRepository" {
 				"paymentForm"           : textOf( row, "payment_form" ),
 				"counterpartyName"      : textOf( row, "counterparty_name" ),
 				"counterpartyReference" : textOf( row, "counterparty_reference" ),
-				"purpose"               : row.purpose,
+				"purpose"               : row.purpose_hidden ? "Transfer with a ledger you cannot see" : row.purpose,
+				"purposeHidden"         : row.purpose_hidden ? true : false,
 				"status"                : row.status,
 				"isReversal"            : len( textOf( row, "reverses_id" ) ) > 0,
 				"amount"                : variables.money.add( row.entry_amount, 0 ),

@@ -49,7 +49,13 @@ component {
 				memberActions = "close"
 			)
 			.resource( name = "trust-receipts", module = "trust", handler = "TrustReceiptsApi", only = "create" )
-			.resource( name = "trust-payments", module = "trust", handler = "TrustPaymentsApi", only = "create" )
+			.resource(
+				name          = "trust-payments",
+				module        = "trust",
+				handler       = "TrustPaymentsApi",
+				only          = "index,show,create",
+				memberActions = "authorise,reject"
+			)
 			.resource( name = "trust-transfers", module = "trust", handler = "TrustTransfersApi", only = "create" )
 			.resource(
 				name          = "trust-transactions",
@@ -72,6 +78,8 @@ component {
 				only          = "index,show,create",
 				memberActions = "review"
 			)
+			.resource( name = "trust-holidays", module = "trust", handler = "TrustHolidaysApi", only = "index,create,remove" )
+			.resource( name = "trust-deadlines", module = "trust", handler = "TrustDeadlinesApi", only = "index" )
 			.resource( name = "trust-positions", module = "trust", handler = "TrustPositionsApi", only = "index" )
 			.resource( name = "trust-statements", module = "trust", handler = "TrustStatementsApi", only = "index,create" )
 			.resource( name = "matter-trust", module = "trust", handler = "MatterTrustApi", only = "show" );

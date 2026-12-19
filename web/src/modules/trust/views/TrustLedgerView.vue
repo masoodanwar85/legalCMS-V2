@@ -27,7 +27,7 @@ import {
   labelOf,
   listLedgers,
   newIdempotencyKey,
-  recordPayment,
+  preparePayment,
   recordReceipt,
   recordStatement,
   recordTransfer,
@@ -39,13 +39,15 @@ import {
   type TrustAuthority,
   type TrustLedger,
 } from '../api'
+import PreparedPayments from '../components/PreparedPayments.vue'
 
 /**
  * One trust ledger: the person and matter it is for, every entry with the
  * running balance, the written authorities money can be withdrawn on, and
  * the statements given. Receipts, payments, transfers and reversals are
  * posted from here. A payment or transfer needs an authority on this
- * ledger and can never take it below nothing.
+ * ledger and can never take it below nothing. A payment is only prepared
+ * here: it is posted when someone else authorises it.
  */
 const props = defineProps<{ id: string }>()
 
@@ -59,6 +61,7 @@ const ledger = ref<TrustLedger | null>(null)
 const failure = ref<string | null>(null)
 const notice = ref<string | null>(null)
 const period = reactive({ from: '', to: '' })
+const prepared = ref<InstanceType<typeof PreparedPayments> | null>(null)
 const open = computed(() => ledger.value?.status === 'open')
 const activeAuthorities = computed(() =>
   (ledger.value?.authorities ?? []).filter((a) => a.status === 'active' && a.remaining !== '0.00'),
@@ -151,6 +154,7 @@ const authority = reactive({
   payeeName: '',
   description: '',
   invoiceId: null as number | null,
+  billGivenOn: '',
 })
 const statement = reactive({
   periodFrom: '',
@@ -227,6 +231,7 @@ async function start(next: Mode) {
       payeeName: '',
       description: '',
       invoiceId: null,
+      billGivenOn: '',
     })
     await loadInvoices()
   } else if (next === 'statement') {
@@ -307,7 +312,7 @@ const saveReceipt = () =>
   )
 const savePayment = () =>
   attempt(() =>
-    recordPayment(
+    preparePayment(
       {
         ledgerId: ledgerId(),
         amount: payment.amount,
@@ -320,7 +325,7 @@ const savePayment = () =>
         invoiceId: payment.invoiceId ?? undefined,
       },
       postingKey,
-    ),
+    ).then(() => prepared.value?.load()),
   )
 const saveTransfer = () =>
   attempt(() =>
@@ -348,6 +353,7 @@ const saveAuthority = () =>
       payeeName: opt(authority.payeeName),
       description: authority.description,
       invoiceId: authority.invoiceId ?? undefined,
+      billGivenOn: opt(authority.billGivenOn),
     }),
   )
 const saveStatement = () =>
@@ -444,7 +450,7 @@ const close = () => attempt(() => closeLedger(ledgerId(), ledger.value?.version 
         {{
           {
             receipt: 'Record a receipt',
-            payment: 'Pay out of trust',
+            payment: 'Prepare a payment out of trust',
             transfer: 'Transfer to another ledger',
             authority: 'Add a written authority',
             statement: 'Record a statement given',
@@ -580,7 +586,7 @@ const close = () => attempt(() => closeLedger(ledgerId(), ledger.value?.version 
             <small v-if="errors.purpose" class="error">{{ errors.purpose }}</small>
           </label>
           <div class="wide row">
-            <Button type="submit" label="Pay" :loading="busy" />
+            <Button type="submit" label="Send to be authorised" :loading="busy" />
             <Button label="Cancel" text severity="secondary" @click="mode = 'none'" />
           </div>
         </form>
@@ -694,9 +700,19 @@ const close = () => attempt(() => closeLedger(ledgerId(), ledger.value?.version 
             <InputText v-model="authority.description" :invalid="!!errors.description" />
             <small v-if="errors.description" class="error">{{ errors.description }}</small>
           </label>
+          <label v-if="authority.basis === 'costs_bill'">
+            Bill given to the person on
+            <InputText
+              v-model="authority.billGivenOn"
+              type="date"
+              :invalid="!!errors.billGivenOn"
+            />
+            <small v-if="errors.billGivenOn" class="error">{{ errors.billGivenOn }}</small>
+          </label>
           <p v-if="authority.basis === 'costs_bill'" class="wide hint">
-            Legal costs can be withdrawn on a bill once the person has had it and has not objected
-            in time. Check the period before you record this authority.
+            Costs can be withdrawn once 7 business days have passed since then without an objection.
+            Leave "Takes effect on" empty to have that day worked out. If the person objects, revoke
+            this authority.
           </p>
           <div class="wide row">
             <Button type="submit" label="Add authority" :loading="busy" />
@@ -770,6 +786,8 @@ const close = () => attempt(() => closeLedger(ledgerId(), ledger.value?.version 
       </template>
     </Card>
 
+    <PreparedPayments ref="prepared" :ledger-id="ledger.id" @posted="load" />
+
     <Card class="block">
       <template #title>Entries</template>
       <template #content>
@@ -810,7 +828,7 @@ const close = () => attempt(() => closeLedger(ledgerId(), ledger.value?.version 
               <Tag v-if="data.isReversal" value="Reversal" severity="warn" />
               <Tag v-else-if="data.status === 'reversed'" value="Reversed" severity="secondary" />
               <Button
-                v-else-if="canWithdraw"
+                v-else-if="canWithdraw && !data.purposeHidden"
                 label="Reverse"
                 text
                 size="small"
@@ -833,6 +851,7 @@ const close = () => attempt(() => closeLedger(ledgerId(), ledger.value?.version 
           </Column>
           <Column field="givenByName" header="Given by" />
           <Column field="givenOn" header="On" />
+          <Column field="effectiveOn" header="Usable from" />
           <Column header="Up to">
             <template #body="{ data }">{{ formatMoney(data.amountLimit) }}</template>
           </Column>

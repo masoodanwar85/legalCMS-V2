@@ -17,11 +17,18 @@
  * once, and the repeat gets the first one back.
  *
  * Money goes out only by cheque or EFT (Uniform Law s 144(1)), against a
- * written authority recorded first (see TrustAuthorityService), and the
- * person posting it is recorded as authorising it: the trust.withdraw
- * permission should be held only by those the practice names as
- * authorised (r 43(2)). A withdrawal for legal costs can settle an issued
+ * written authority recorded first (see TrustAuthorityService). A payment is
+ * prepared by one person and posted when another authorises it (see
+ * TrustPaymentService); a transfer or a reversal is authorised by the person
+ * posting it. The trust.withdraw permission should be held only by those the
+ * practice names as authorised (r 43(2)). A withdrawal for legal costs can settle an issued
  * invoice: the office payment is recorded in the same transaction.
+ *
+ * Each transaction shows the day it should have been recorded by, 5 working
+ * days after its date (rr 44, 45 and 47), and whether it was recorded later.
+ * A late entry is never refused: the record has to show what happened. For a
+ * receipt the rules count from the day the receipt was made out; we count
+ * from the day the money was received, which is never later.
  *
  * Nothing is edited or deleted. A mistake is reversed by a new, numbered
  * transaction with the opposite entries (r 40(2)(e)); the original is marked
@@ -46,6 +53,8 @@ component singleton {
 	property name="reader"       inject="ValueReader@clients";
 	property name="money"        inject="Money@billing";
 	property name="clock"        inject="Clock@billing";
+	property name="paymentRequests" inject="TrustPaymentRepository@trust";
+	property name="workingDays"  inject="WorkingDays@trust";
 
 	variables.ERROR         = "Trust.InvalidInput";
 	variables.STATE         = "Trust.InvalidState";
@@ -62,13 +71,20 @@ component singleton {
 
 	/** @input trustAccountId, ledgerId, kind, from, to */
 	array function list( required numeric firmId, required struct user, required struct input, numeric limit = 25, numeric offset = 0 ){
-		return variables.transactions.search(
+		var daysOff = variables.workingDays.daysOff( arguments.firmId );
+		var found   = [];
+
+		for ( var record in variables.transactions.search(
 			arguments.firmId,
 			val( arguments.user.id ),
 			cleanFilters( arguments.firmId, arguments.user, arguments.input ),
 			arguments.limit,
 			arguments.offset
-		);
+		) ) {
+			found.append( withDeadline( record, daysOff ) );
+		}
+
+		return found;
 	}
 
 	/** The transaction with its entries; {} when missing or touching a matter behind a wall. */
@@ -87,7 +103,7 @@ component singleton {
 
 		found.delete( "idempotencyKey" );
 
-		return found;
+		return withDeadline( found, variables.workingDays.daysOff( arguments.firmId ) );
 	}
 
 	/* ----------------------------------------------------------- receipt */
@@ -147,22 +163,18 @@ component singleton {
 	/* ----------------------------------------------------------- payment */
 
 	/**
-	 * Trust money paid out of one ledger, by cheque or EFT, against a written
-	 * authority on that ledger.
+	 * Check a payment out of one ledger, by cheque or EFT, against a written
+	 * authority on that ledger. Posts nothing. Checked when it is prepared,
+	 * and again when it is authorised; what must not race is checked a third
+	 * time under the account's lock, in post().
 	 *
 	 * @input ledgerId, amount, paidOn, paymentForm (cheque, eft), payeeName,
 	 *        reference (the cheque number or EFT reference), purpose,
 	 *        authorityId, and optionally invoiceId (an issued invoice of the
 	 *        same matter that this payment of legal costs settles)
+	 * @return `{ ledger, data }`, the data as a transaction's
 	 */
-	struct function payment( required numeric firmId, required struct user, required struct input, required string idempotencyKey ){
-		var key     = readKey( arguments.idempotencyKey );
-		var earlier = repeatOf( arguments.firmId, arguments.user, key, "payment" );
-
-		if ( !earlier.isEmpty() ) {
-			return earlier;
-		}
-
+	struct function checkPayment( required numeric firmId, required struct user, required struct input ){
 		var ledger    = requireLedger( arguments.firmId, arguments.user, arguments.input, "ledgerId" );
 		var amount    = variables.money.read( reader.valueOf( arguments.input, "amount" ), "amount", variables.ERROR );
 		var paidOn    = readPastDate( arguments.input, "paidOn" );
@@ -206,7 +218,31 @@ component singleton {
 			"invoiceId"             : invoiceId
 		};
 
-		return post( arguments.firmId, arguments.user, ledger.trustAccountId, data, [ { "ledger" : ledger, "amount" : variables.money.subtract( 0, amount ) } ], key, true );
+		refuseReconciled( arguments.firmId, ledger.trustAccountId, paidOn, "paidOn" );
+		refuseOverdraw( arguments.firmId, ledger, variables.money.subtract( 0, amount ), paidOn );
+		refuseBeyondAuthority( authority, amount );
+
+		return { "ledger" : ledger, "data" : data };
+	}
+
+	/**
+	 * Post a prepared payment. Only TrustPaymentService calls this, once it has
+	 * checked that the user is not the person who prepared it.
+	 */
+	struct function payment( required numeric firmId, required struct user, required numeric requestId, required numeric version ){
+		var waiting = variables.paymentRequests.findInFirm( arguments.firmId, arguments.requestId );
+		var checked = checkPayment( arguments.firmId, arguments.user, waiting );
+
+		return post(
+			firmId     = arguments.firmId,
+			user       = arguments.user,
+			accountId  = checked.ledger.trustAccountId,
+			data       = checked.data,
+			moves      = [ { "ledger" : checked.ledger, "amount" : variables.money.subtract( 0, checked.data.amount ) } ],
+			key        = waiting.idempotencyKey,
+			guardDebit = true,
+			prepared   = { "request" : waiting, "version" : arguments.version }
+		);
 	}
 
 	/* ----------------------------------------------------------- transfer */
@@ -358,6 +394,7 @@ component singleton {
 	 * @moves       [ { ledger, amount (signed) } ]
 	 * @guardDebit  Refuse a move that would leave its ledger below nothing.
 	 * @reversing   For a reversal: { original, version, reason }.
+	 * @prepared    For a payment: { request, version }, marked authorised with the posting.
 	 */
 	private struct function post(
 		required numeric firmId,
@@ -367,7 +404,8 @@ component singleton {
 		required array moves,
 		required string key,
 		required boolean guardDebit,
-		struct reversing = {}
+		struct reversing = {},
+		struct prepared  = {}
 	){
 		var made       = {};
 		var inDebit    = [];
@@ -389,14 +427,12 @@ component singleton {
 				}
 
 				// A reconciled month is closed: a posting dated in it would change figures already agreed to the bank.
-				var reconciledTo = variables.reconciliations.latestPeriodEnd( arguments.firmId, arguments.accountId );
+				refuseReconciled( arguments.firmId, arguments.accountId, arguments.data.transactionDate, dateField( arguments.data.kind, isReversal ) );
 
-				if ( len( reconciledTo ) && compare( arguments.data.transactionDate, reconciledTo ) <= 0 ) {
-					throw(
-						type         = variables.ERROR,
-						message      = "This account is reconciled to #reconciledTo#. Date the transaction after that.",
-						extendedInfo = dateField( arguments.data.kind, isReversal )
-					);
+				// Re-read under the lock: a payment authorised twice at once posts once.
+				if ( !arguments.prepared.isEmpty()
+					&& variables.paymentRequests.findInFirm( arguments.firmId, arguments.prepared.request.id ).status != "pending" ) {
+					throw( type = variables.STATE, message = "This payment has already been decided." );
 				}
 
 				if ( isReversal ) {
@@ -417,19 +453,8 @@ component singleton {
 
 					var after = variables.money.add( variables.ledgers.balanceOf( arguments.firmId, ledger.id ), move.amount );
 
-					// Money out lowers the balance on its date and every day after it, so
-					// the lowest balance from that date on is what must stay above nothing:
-					// a back-dated payment cannot overdraw the ledger as it stood then.
 					if ( arguments.guardDebit && variables.money.compareAmounts( move.amount, 0 ) < 0 ) {
-						var lowest = variables.ledgers.lowestFrom( arguments.firmId, ledger.id, arguments.data.transactionDate );
-
-						if ( variables.money.compareAmounts( variables.money.add( lowest, move.amount ), 0 ) < 0 ) {
-							throw(
-								type         = variables.ERROR,
-								message      = "Trust ledger #ledger.ledgerNumber# holds only $#lowest# from that date on. A ledger cannot be overdrawn.",
-								extendedInfo = "amount"
-							);
-						}
+						refuseOverdraw( arguments.firmId, ledger, move.amount, arguments.data.transactionDate );
 					}
 
 					if ( variables.money.compareAmounts( after, 0 ) < 0 ) {
@@ -453,9 +478,7 @@ component singleton {
 						throw( type = variables.ERROR, message = "This authority has been revoked.", extendedInfo = "authorityId" );
 					}
 
-					if ( variables.money.compareAmounts( arguments.data.amount, authority.remaining ) > 0 ) {
-						throw( type = variables.ERROR, message = "The authority has only $#authority.remaining# left to use.", extendedInfo = "amount" );
-					}
+					refuseBeyondAuthority( authority, arguments.data.amount );
 				}
 
 				arguments.data[ "trustAccountId" ]     = arguments.accountId;
@@ -464,6 +487,11 @@ component singleton {
 				arguments.data[ "idempotencyKey" ]     = arguments.key;
 				arguments.data[ "preparedByUserId" ]   = val( arguments.user.id );
 				arguments.data[ "preparedByName" ]     = arguments.user.name;
+
+				if ( !arguments.prepared.isEmpty() ) {
+					arguments.data[ "preparedByUserId" ] = val( arguments.prepared.request.preparedByUserId );
+					arguments.data[ "preparedByName" ]   = arguments.prepared.request.preparedByName;
+				}
 
 				if ( arguments.data.kind != "receipt" ) {
 					arguments.data[ "authorisedByUserId" ] = val( arguments.user.id );
@@ -505,6 +533,18 @@ component singleton {
 					changes.append( { "action" : "update", "resourceType" : "trust_transaction", "id" : marked.id, "before" : arguments.reversing.original, "after" : marked } );
 				}
 
+				if ( !arguments.prepared.isEmpty() ) {
+					var decided = variables.paymentRequests.updateInFirm( arguments.firmId, arguments.prepared.request.id, arguments.prepared.version, {
+						"status"          : "authorised",
+						"decidedAt"       : now(),
+						"decidedByUserId" : val( arguments.user.id ),
+						"decidedByName"   : arguments.user.name,
+						"transactionId"   : made.id
+					} );
+
+					changes.append( { "action" : "update", "resourceType" : "trust_payment_request", "id" : decided.id, "before" : arguments.prepared.request, "after" : decided } );
+				}
+
 				for ( move in arguments.moves ) {
 					note( arguments.firmId, arguments.user, move.ledger.matterId, summaryOf( made, move ) );
 				}
@@ -525,6 +565,49 @@ component singleton {
 		return { "transaction" : get( arguments.firmId, arguments.user, made.id ), "repeated" : false, "ledgersInDebit" : inDebit, "changes" : changes };
 	}
 
+	/** With the day it should have been recorded by, and whether it was recorded after that. */
+	private struct function withDeadline( required struct record, required struct daysOff ){
+		arguments.record[ "recordBy" ]     = variables.workingDays.recordBy( arguments.record.transactionDate, arguments.daysOff );
+		arguments.record[ "recordedLate" ] = compare( arguments.record.recordedOn, arguments.record.recordBy ) > 0;
+
+		return arguments.record;
+	}
+
+	private function refuseReconciled( required numeric firmId, required numeric accountId, required string onDate, required string field ){
+		var reconciledTo = variables.reconciliations.latestPeriodEnd( arguments.firmId, arguments.accountId );
+
+		if ( len( reconciledTo ) && compare( arguments.onDate, reconciledTo ) <= 0 ) {
+			throw(
+				type         = variables.ERROR,
+				message      = "This account is reconciled to #reconciledTo#. Date the transaction after that.",
+				extendedInfo = arguments.field
+			);
+		}
+	}
+
+	/**
+	 * Money out lowers the balance on its date and every day after it, so the
+	 * lowest balance from that date on is what must stay above nothing: a
+	 * back-dated payment cannot overdraw the ledger as it stood then.
+	 */
+	private function refuseOverdraw( required numeric firmId, required struct ledger, required string amount, required string onDate ){
+		var lowest = variables.ledgers.lowestFrom( arguments.firmId, arguments.ledger.id, arguments.onDate );
+
+		if ( variables.money.compareAmounts( variables.money.add( lowest, arguments.amount ), 0 ) < 0 ) {
+			throw(
+				type         = variables.ERROR,
+				message      = "Trust ledger #arguments.ledger.ledgerNumber# holds only $#lowest# from that date on. A ledger cannot be overdrawn.",
+				extendedInfo = "amount"
+			);
+		}
+	}
+
+	private function refuseBeyondAuthority( required struct authority, required string amount ){
+		if ( variables.money.compareAmounts( arguments.amount, arguments.authority.remaining ) > 0 ) {
+			throw( type = variables.ERROR, message = "The authority has only $#arguments.authority.remaining# left to use.", extendedInfo = "amount" );
+		}
+	}
+
 	private string function summaryOf( required struct made, required struct move ){
 		var label = arguments.made.kind == "receipt" ? "Trust receipt" : ( arguments.made.kind == "payment" ? "Trust payment" : "Trust transfer" );
 
@@ -542,7 +625,7 @@ component singleton {
 		return fields[ arguments.kind ];
 	}
 
-	private string function readKey( required string given ){
+	string function readKey( required string given ){
 		var key = trim( arguments.given );
 
 		if ( !len( key ) ) {
@@ -575,6 +658,10 @@ component singleton {
 		var found = variables.transactions.findByKey( arguments.firmId, arguments.key );
 
 		if ( found.isEmpty() ) {
+			if ( !variables.paymentRequests.findByKey( arguments.firmId, arguments.key ).isEmpty() ) {
+				throw( type = "Trust.KeyInUse", message = "This Idempotency-Key was already used for a different posting. Send a new key." );
+			}
+
 			return {};
 		}
 
@@ -631,6 +718,17 @@ component singleton {
 
 		if ( compare( arguments.onDate, authority.effectiveOn ) < 0 ) {
 			throw( type = variables.ERROR, message = "This authority takes effect on #authority.effectiveOn#.", extendedInfo = "authorityId" );
+		}
+
+		// Counted again here: a holiday recorded since, or an authority from
+		// before bills had a day given, can move the first day allowed.
+		if ( authority.basis == "costs_bill" ) {
+			var billGivenOn = len( authority.billGivenOn ) ? authority.billGivenOn : authority.givenOn;
+			var firstDay    = variables.workingDays.firstCostsDay( billGivenOn, variables.workingDays.daysOff( arguments.firmId ) );
+
+			if ( compare( arguments.onDate, firstDay ) < 0 ) {
+				throw( type = variables.ERROR, message = "The person has 7 business days to object to the bill. Costs can be withdrawn on it from #firstDay#.", extendedInfo = "authorityId" );
+			}
 		}
 
 		if ( len( authority.payeeName ) && len( arguments.payee ) && compareNoCase( trim( authority.payeeName ), trim( arguments.payee ) ) != 0 ) {

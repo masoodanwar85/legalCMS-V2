@@ -24,13 +24,18 @@ It holds:
   (s 144, r 43) and transfers between ledgers (r 46), each numbered in
   order within the account and its kind, and each split into ledger
   entries. Reversals, never edits (r 40(2)(e)).
+- **Payment requests**: a payment one person prepared, waiting for another
+  to authorise it.
+- **Holidays**: the days the firm does not count as working days.
 - **Authorities**: the written authority a payment or transfer relies on
   (rr 42 and 46), with an amount it cannot go past.
 - **Reconciliations**: the monthly reconciliation of bank, cash book and
   ledgers (r 48), reviewed by a second person.
 - **Statements**: a record of each trust statement given (r 52).
 
-    receipt / payment / transfer (Idempotency-Key) ─> posted ─reverse─> reversed
+    payment request: pending ─authorise (someone else)─> authorised (and a payment posted)
+                     pending ─reject─> rejected
+    receipt / authorised payment / transfer ─> posted ─reverse─> reversed
                                                          (plus a reversing transaction)
     authority: active ─revoke─> revoked
     ledger and account: open ─close (only at nothing)─> closed
@@ -44,7 +49,9 @@ It holds:
 | `trust_ledgers` | The account, a ledger number unique in the account, the matter, the client (optional, SET NULL), the person's name and address, the matter's description, status |
 | `trust_transactions` | Kind (`receipt`, `payment`, `transfer`), number, date, amount, form (`cash`, `cheque`, `eft`, `direct_deposit`, `other`), who it was from or to and their reference, a cheque's drawer, bank and branch, the date deposited, purpose, the authority, the invoice and office payment it settled, the transaction it reverses, status, the Idempotency-Key, who prepared and who authorised it |
 | `trust_entries` | The signed amount of a transaction on each ledger: one entry for a receipt or payment, two for a transfer |
-| `trust_authorities` | The ledger, the basis (`costs_bill`, `costs_instruction`, `client_direction`, `reimbursement`, `other_written`), who gave it and when, when it takes effect, the most it allows, who it may be paid to, the bill or document it rests on, and a revocation |
+| `trust_payment_requests` | A prepared payment: the ledger, authority, invoice, amount, date, form, payee, reference and purpose, its Idempotency-Key, status (`pending`, `authorised`, `rejected`), who prepared and who decided it, a rejection's reason, and the transaction it became |
+| `trust_holidays` | A day and its name, unique in the firm |
+| `trust_authorities` | The ledger, the basis (`costs_bill`, `costs_instruction`, `client_direction`, `reimbursement`, `other_written`), who gave it and when, when it takes effect, the most it allows, who it may be paid to, the bill or document it rests on, the day the person was given the bill, and a revocation |
 | `trust_reconciliations` | The account and month end, the bank statement balance, deposits not yet credited, payments not yet presented, any other adjustment with its explanation, the adjusted bank balance, cash book balance, ledger total, ledgers in debit, whether it balanced, who prepared and who reviewed it |
 | `trust_statements` | The ledger, the period, why it was given (`completion`, `request`, `annual`, `other`), when and to whom, the opening and closing balance and how many entries it showed |
 
@@ -84,8 +91,44 @@ says how much may be taken, from when, and optionally to whom. Its remaining
 amount and status are checked again under the lock. A bill-based authority
 must name an issued invoice of the same matter, cannot be dated before the
 bill, and pays that invoice only.
-Whether the person has had the bill and the time to object (r 42(3)) is for
-the person recording the authority: the system does not count business days.
+
+**Costs on a bill wait for the time to object.** A bill-based authority
+records the day the person was given the bill. It takes effect the day after
+7 business days have passed since then (r 42(3)(b)), cannot be given an
+earlier start, and the days are counted again when a payment is prepared and
+when it is authorised. If the person objects, the practice revokes the
+authority: the system does not follow what comes after an objection, nor
+money that becomes payable some other way (r 42(3)(c) and (d)).
+
+**A payment takes two people.** One person with `trust.withdraw` prepares it
+and another authorises it. Preparing checks everything a posting checks but
+posts nothing: it takes no number, changes no balance and reserves no money.
+Authorising checks it all again under the account's lock, then posts it. The
+preparer can withdraw their own payment (a rejection) but never authorise it,
+and there is no exception. This is our control: r 43(2) lets one authorised
+principal direct a payment alone, so a sole practitioner needs a second
+person with `trust.withdraw` to pay money out here. Transfers and reversals
+are still authorised by the person who posts them.
+
+**Deadlines for records are shown, not enforced.** A transaction shows the
+day it should have been recorded by, 5 working days after its date (rr 44,
+45 and 47), and whether it was entered later. A reconciliation shows the day
+it was due, 15 working days after the month end (r 48(3)), and whether it was
+late, and every month not yet reconciled is listed with its due day. A late
+record is still accepted, because the record has to show what happened. For a
+receipt the rules count from the day it was made out; we count from the day
+the money was received, so ours is never the later of the two. An account is
+followed from the month its records start here.
+
+**The firm lists its holidays.** A working day, or business day, is taken to
+be Monday to Friday less the days the firm lists under Setup. We found no
+definition in the material we had, and public holidays are declared year by
+year, so none is built in. A holiday that is not listed makes a deadline
+fall early, and lets costs be withdrawn on a bill too soon.
+
+The day counts come from the Law Society of NSW Legal Accounting Handbook
+(9th edition, 2024), which sets out the rules; check them against the rules
+in force before relying on them.
 
 **Paying our own bill from trust settles the invoice.** A payment that names
 an invoice records an office payment of method `trust`, allocated to that
@@ -102,7 +145,8 @@ same kind, with its own number, opposite entries and "Reversal of …" as its
 purpose; the original is marked reversed. A reversal cannot itself be
 reversed: record the transaction again.
 
-**Idempotency-Key on every posting.** Required; a repeat answers 200 with
+**Idempotency-Key on every posting.** Required (a payment is posted under the
+key it was prepared with, so it posts once); a repeat answers 200 with
 the first posting, so a double click or a retry posts once. A key used by
 someone else, for another kind of posting or to reverse another
 transaction is refused with 409. The body itself is not compared.
@@ -115,7 +159,9 @@ of them; staff get `trust.view` only. Who in the firm is an authorised
 signatory (r 43(2)) is decided by who the owner gives `trust.withdraw` to.
 
 **Walls apply.** A ledger on a matter the user is walled off from is not
-found; neither is a transaction that touches one.
+found; neither is a transaction that touches one. A ledger the user can
+see still shows every entry, so its balance adds up, but the purpose of a
+transfer to or from a ledger behind a wall (and of its reversal) is withheld.
 
 ## Endpoints
 
@@ -130,13 +176,19 @@ found; neither is a transaction that touches one.
 | `POST /api/v1/trust-ledgers` | `trust.receipt` | |
 | `POST /api/v1/trust-ledgers/:id/close` | `trust.manage` | Only at nothing |
 | `POST /api/v1/trust-receipts` | `trust.receipt` | Idempotency-Key; a cheque needs its drawer |
-| `POST /api/v1/trust-payments` | `trust.withdraw` | Idempotency-Key; cheque or EFT; `authorityId`; optional `invoiceId` |
+| `GET /api/v1/trust-payments`, `GET /:id` | `trust.view` | Prepared payments; `status`, `ledgerId`; paged |
+| `POST /api/v1/trust-payments` | `trust.withdraw` | Prepares, does not post. Idempotency-Key; cheque or EFT; `authorityId`; optional `invoiceId` |
+| `POST /api/v1/trust-payments/:id/authorise` | `trust.withdraw` | Not by the preparer; `version`; posts, and answers with the transaction |
+| `POST /api/v1/trust-payments/:id/reject` | `trust.withdraw` | `reason`, `version` |
 | `POST /api/v1/trust-transfers` | `trust.withdraw` | Idempotency-Key; same account; authority on the source ledger |
 | `GET /api/v1/trust-transactions`, `GET /:id` | `trust.view` | The cash books; `trustAccountId`, `ledgerId`, `kind`, `from`, `to` |
 | `POST /api/v1/trust-transactions/:id/reverse` | `trust.withdraw` | Idempotency-Key; `reason`, `version` |
 | `GET /api/v1/trust-authorities?ledgerId=`, `GET /:id` | `trust.view` | With `used` and `remaining` |
-| `POST /api/v1/trust-authorities` | `trust.withdraw` | |
+| `POST /api/v1/trust-authorities` | `trust.withdraw` | `billGivenOn` is required on a bill |
 | `POST /api/v1/trust-authorities/:id/revoke` | `trust.withdraw` | `reason`, `version` |
+| `GET /api/v1/trust-deadlines` | `trust.view` | Months still to be reconciled, with due days |
+| `GET /api/v1/trust-holidays` | `trust.view` | |
+| `POST /api/v1/trust-holidays`, `DELETE /:id` | `trust.manage` | `holidayOn`, `name` |
 | `GET /api/v1/trust-positions` | `trust.reconcile` | `trustAccountId`, `periodEnd`: the figures, not saved |
 | `GET /api/v1/trust-reconciliations`, `GET /:id` | `trust.view` | Newest first |
 | `POST /api/v1/trust-reconciliations` | `trust.reconcile` | A month end that has passed; once per month |
@@ -156,12 +208,16 @@ walled record is 404 (or 422 when named in a body).
 - **Trust › Ledgers**: every ledger with its balance; filter by account,
   status, holding money, in debit.
 - **Trust ledger page**: the person and matter, entries with a running
-  balance for any period, and buttons to receipt, pay, transfer, add or
-  revoke an authority, record a statement, reverse an entry and close.
-- **Trust › Cash book**: receipts, payments and transfers in number order.
+  balance for any period, payments waiting to be authorised, and buttons to
+  receipt, prepare a payment, transfer, add or revoke an authority, record a
+  statement, reverse an entry and close.
+- **Trust › Cash book**: receipts, payments and transfers in number order,
+  late entries marked, and every payment waiting to be authorised.
 - **Trust › Reconciliations**: the month's cash book and ledger totals,
-  the bank figures, balanced or not, and review by someone else.
-- **Setup › Trust accounts**: add, edit and close accounts.
+  the bank figures, balanced or not, and review by someone else; the months
+  still to be reconciled and when each is due.
+- **Setup › Trust accounts**: add, edit and close accounts, and list the
+  firm's holidays.
 - **Matter page**: a Trust money card with the matter's ledgers and a
   button to open one.
 
@@ -171,12 +227,16 @@ walled record is 404 (or 422 when named in a body).
 rules; ledger numbering; closing a ledger or account only at nothing;
 receipt numbering and a repeated key; a cheque's drawer; payments only on an
 authority, by cheque or EFT, within its amount, to its payee, never
-overdrawing; a revoked authority; transfers and their reversal; a
+overdrawing; a payment authorised by someone other than its preparer, once,
+checked again when authorised, and never after a rejection; a revoked
+authority; transfers and their reversal; a
 dishonoured receipt leaving a ledger in debit, a repeated reversal and a
 reversal of a reversal; a costs payment settling an invoice and its
-reversal reopening it; reconciliations balanced and not, month-end and
+reversal reopening it, only after the time to object; working days counted
+past weekends and holidays; late entries and reconciliations, and months
+still due; reconciliations balanced and not, month-end and
 duplicate checks, review by someone else; statements; staff permissions;
-walls; and another firm reaching none of it. Web: `modules/trust/__tests__`.
+walls, including a transfer's purpose; and another firm reaching none of it. Web: `modules/trust/__tests__`.
 
 ## Not built
 
@@ -187,11 +247,6 @@ the practice:
   under a power, and the statutory deposit.
 - Monthly printouts and backups of the trust records (rr 38 and 41), and
   keeping them for 7 years (s 147) beyond the database itself.
-- Tracking that cash book entries are made within 5 working days (r 44) and
-  that each reconciliation is done within 15 working days of month end
-  (r 48): the dates are recorded, the deadlines are not checked.
-- Counting the business days a person has to object to a bill before costs
-  are withdrawn on it (r 42(3)).
 - Reporting irregularities and deficiencies to the Law Society (s 154), and
   the notifications about trust accounts (rr 50 and 51).
 - External examiner reports and the examiner's access.
@@ -199,10 +254,9 @@ the practice:
   automatic matching: unpresented payments and outstanding deposits are
   entered as totals.
 - Printable receipts, cheque printing, EFT files, and statements as PDF.
-- A ledger's entries show a transfer's purpose even when the other ledger
-  is on a matter the viewer is walled off from; the cash book hides that
-  transaction. Write transfer purposes without naming the other matter.
-- Joint signatories or a second authoriser for a payment; the preparer
-  authorises it.
+- A second authoriser for a transfer or a reversal, and r 43(2)'s order of
+  who may sign when a principal is not available.
+- What follows when a person objects to a bill (r 42(3)(c)), and reminders
+  about a deadline before it passes.
 - More than one general trust account per firm is allowed but not managed
   specially; the investment of trust money is not modelled.

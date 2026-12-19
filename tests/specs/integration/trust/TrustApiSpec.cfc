@@ -2,6 +2,7 @@
  * Trust accounting (plan module C05): accounts named as the rules require,
  * a ledger for each person for each matter, numbered receipts, payments and
  * transfers only on a written authority and never overdrawing a ledger,
+ * payments authorised by someone other than their preparer, deadlines,
  * reversals instead of edits, a costs withdrawal that settles an invoice,
  * monthly reconciliations reviewed by someone else, statements, and every
  * read and write kept inside the firm and behind the matter's walls.
@@ -293,10 +294,11 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( "/api/v1/trust-payments", "POST", base, clerkToken, "#PREFIX#one.test", createUUID() ).status ).toBe( 403 );
 
 					var paymentKey = createUUID();
-					var paid       = call( "/api/v1/trust-payments", "POST", base, ownerToken, "#PREFIX#one.test", paymentKey );
+					var paid       = pay( base, paymentKey );
 
 					expect( paid.status ).toBe( 201, serializeJSON( paid.body ) );
-					expect( paid.body.data.authorisedByName ).toBe( "Owner" );
+					expect( paid.body.data.preparedByName ).toBe( "Owner" );
+					expect( paid.body.data.authorisedByName ).toBe( "Partner" );
 
 					// A key belongs to one request: not to a receipt, nor to someone else.
 					expect( call(
@@ -395,14 +397,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					).body.data;
 					var authority = authorise( ledger.id, "client_direction", "300.00", "" );
 
-					expect( call(
-						"/api/v1/trust-payments",
-						"POST",
-						{ ledgerId : ledger.id, amount : "300.00", paidOn : "2021-05-04", paymentForm : "cheque", payeeName : "Vendor", reference : "000123", purpose : "Settlement", authorityId : authority.id },
-						ownerToken,
-						"#PREFIX#one.test",
-						createUUID()
-					).status ).toBe( 201 );
+					expect( pay( { ledgerId : ledger.id, amount : "300.00", paidOn : "2021-05-04", paymentForm : "cheque", payeeName : "Vendor", reference : "000123", purpose : "Settlement", authorityId : authority.id } ).status ).toBe( 201 );
 
 					// Without a version, or with a stale one, nothing happens.
 					expect( call( "/api/v1/trust-transactions/#cheque.id#/reverse", "POST", { reason : "Dishonoured" }, ownerToken, "#PREFIX#one.test", createUUID() ).status ).toBe( 422 );
@@ -430,6 +425,101 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 					// Bring the ledger back to nothing for the account's later checks.
 					receive( ledger.id, "300.00", "2021-05-10" );
+				} );
+
+				it( "posts a payment only when someone other than its preparer authorises it", function(){
+					var ledger = openLedger( openMatter( "Tess Twoperson", "Two person test" ).id, "Tess Twoperson" );
+
+					receive( ledger.id, "500.00", "2021-09-01" );
+
+					var authority = authorise( ledger.id, "client_direction", "500.00", "" );
+					var input     = { ledgerId : ledger.id, amount : "200.00", paidOn : "2021-09-02", paymentForm : "eft", payeeName : "Vendor", reference : "EFT-9", purpose : "Settlement", authorityId : authority.id };
+					var key       = createUUID();
+					var prepared  = call( "/api/v1/trust-payments", "POST", input, ownerToken, "#PREFIX#one.test", key );
+
+					expect( prepared.status ).toBe( 201, serializeJSON( prepared.body ) );
+					expect( prepared.body.data.status ).toBe( "pending" );
+					expect( prepared.body.data.recordBy ).toBe( "2021-09-09" );
+					expect( prepared.body.data ).notToHaveKey( "idempotencyKey" );
+
+					// Nothing has been paid, and the same key prepares it once.
+					expect( balanceOf( ledger.id ) ).toBe( "500.00" );
+					expect( call( "/api/v1/trust-authorities/#authority.id#", "GET", {}, ownerToken ).body.data.remaining ).toBe( "500.00" );
+					expect( call( "/api/v1/trust-transactions", "GET", { ledgerId : ledger.id, kind : "payment" }, ownerToken ).body.data.len() ).toBe( 0 );
+
+					var repeat = call( "/api/v1/trust-payments", "POST", input, ownerToken, "#PREFIX#one.test", key );
+
+					expect( repeat.status ).toBe( 200 );
+					expect( repeat.body.data.id ).toBe( prepared.body.data.id );
+					expect( call(
+						"/api/v1/trust-receipts",
+						"POST",
+						{ ledgerId : ledger.id, amount : "1", receivedOn : "2021-09-02", paymentForm : "eft", payerName : "x", purpose : "x" },
+						ownerToken,
+						"#PREFIX#one.test",
+						key
+					).status ).toBe( 409 );
+
+					var route = "/api/v1/trust-payments/#prepared.body.data.id#";
+					var sent  = { version : prepared.body.data.version };
+
+					var own = call( route & "/authorise", "POST", sent, ownerToken );
+
+					expect( own.status ).toBe( 422, serializeJSON( own.body ) );
+					expect( call( route & "/authorise", "POST", sent, clerkToken ).status ).toBe( 403 );
+					expect( call( route & "/authorise", "POST", {}, partnerToken ).status ).toBe( 422 );
+					expect( call( route & "/authorise", "POST", { version : 99 }, partnerToken ).status ).toBe( 409 );
+					expect( balanceOf( ledger.id ) ).toBe( "500.00" );
+
+					var listed = call( "/api/v1/trust-payments", "GET", { status : "pending", ledgerId : ledger.id }, clerkToken );
+
+					expect( listed.status ).toBe( 200, serializeJSON( listed.body ) );
+					expect( listed.body.data.len() ).toBe( 1 );
+
+					var done = call( route & "/authorise", "POST", sent, partnerToken );
+
+					expect( done.status ).toBe( 201, serializeJSON( done.body ) );
+					expect( done.body.data.preparedByName ).toBe( "Owner" );
+					expect( done.body.data.authorisedByName ).toBe( "Partner" );
+					expect( balanceOf( ledger.id ) ).toBe( "300.00" );
+
+					// Authorised again it answers with the same posting; nobody can reject it now.
+					var again = call( route & "/authorise", "POST", sent, partnerToken );
+
+					expect( again.status ).toBe( 200, serializeJSON( again.body ) );
+					expect( again.body.data.id ).toBe( done.body.data.id );
+					expect( balanceOf( ledger.id ) ).toBe( "300.00" );
+					expect( call( route & "/reject", "POST", { reason : "x", version : call( route, "GET", {}, ownerToken ).body.data.version }, partnerToken ).status ).toBe( 422 );
+				} );
+
+				it( "checks a payment again when it is authorised, and never pays a rejected one", function(){
+					var ledger = openLedger( openMatter( "Rhea Recheck", "Recheck test" ).id, "Rhea Recheck" );
+
+					receive( ledger.id, "300.00", "2021-09-01" );
+
+					var authority = authorise( ledger.id, "client_direction", "900.00", "" );
+					var input     = { ledgerId : ledger.id, amount : "200.00", paidOn : "2021-09-02", paymentForm : "eft", payeeName : "Vendor", reference : "EFT-10", purpose : "Settlement", authorityId : authority.id };
+					var first     = call( "/api/v1/trust-payments", "POST", input, ownerToken, "#PREFIX#one.test", createUUID() ).body.data;
+					var second    = call( "/api/v1/trust-payments", "POST", input, ownerToken, "#PREFIX#one.test", createUUID() ).body.data;
+
+					expect( call( "/api/v1/trust-payments/#first.id#/authorise", "POST", { version : first.version }, partnerToken ).status ).toBe( 201 );
+
+					// Both passed when prepared; the money is there for one.
+					var short = call( "/api/v1/trust-payments/#second.id#/authorise", "POST", { version : second.version }, partnerToken );
+
+					expect( short.status ).toBe( 422 );
+					expect( short.body.error.fieldErrors ).toHaveKey( "amount" );
+					expect( balanceOf( ledger.id ) ).toBe( "100.00" );
+
+					expect( call( "/api/v1/trust-payments/#second.id#/reject", "POST", { version : second.version }, partnerToken ).status ).toBe( 422 );
+
+					var rejected = call( "/api/v1/trust-payments/#second.id#/reject", "POST", { reason : "Paid already", version : second.version }, ownerToken );
+
+					expect( rejected.status ).toBe( 200, serializeJSON( rejected.body ) );
+					expect( rejected.body.data.status ).toBe( "rejected" );
+					receive( ledger.id, "500.00", "2021-09-01" );
+					expect( call( "/api/v1/trust-payments/#second.id#/authorise", "POST", { version : rejected.body.data.version }, partnerToken ).status ).toBe( 422 );
+					expect( balanceOf( ledger.id ) ).toBe( "600.00" );
 				} );
 
 				it( "settles an invoice from trust, and reversing the trust payment reopens it", function(){
@@ -465,12 +555,37 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( early.status ).toBe( 422 );
 					expect( early.body.error.fieldErrors ).toHaveKey( "givenOn" );
 
-					var costs = call(
-						"/api/v1/trust-authorities",
-						"POST",
-						{ ledgerId : ledger.id, basis : "costs_bill", givenByName : "Owner", givenOn : today, amountLimit : invoice.total, description : "Bill given, no objection", invoiceId : invoice.id },
-						ownerToken
-					);
+					// The day the person was given the bill is what the time to object runs from.
+					var undated = { ledgerId : ledger.id, basis : "costs_bill", givenByName : "Owner", givenOn : today, amountLimit : invoice.total, description : "Bill given, no objection", invoiceId : invoice.id };
+
+					expect( call( "/api/v1/trust-authorities", "POST", undated, ownerToken ).body.error.fieldErrors ).toHaveKey( "billGivenOn" );
+
+					var justGiven = duplicate( undated );
+
+					justGiven[ "billGivenOn" ] = today;
+
+					var waiting = call( "/api/v1/trust-authorities", "POST", justGiven, ownerToken );
+
+					expect( waiting.status ).toBe( 201, serializeJSON( waiting.body ) );
+					expect( waiting.body.data.effectiveOn ).toBeGT( today );
+					input[ "authorityId" ] = waiting.body.data.id;
+
+					var tooSoon = call( "/api/v1/trust-payments", "POST", input, ownerToken, "#PREFIX#one.test", createUUID() );
+
+					expect( tooSoon.status ).toBe( 422 );
+					expect( tooSoon.body.error.fieldErrors ).toHaveKey( "authorityId" );
+
+					// Nor can the authority be said to start sooner.
+					justGiven[ "effectiveOn" ] = today;
+					expect( call( "/api/v1/trust-authorities", "POST", justGiven, ownerToken ).body.error.fieldErrors ).toHaveKey( "effectiveOn" );
+
+					// A bill issued and given a month ago, and not objected to.
+					var monthAgo = getInstance( "Clock@billing" ).addDays( today, -30 );
+
+					queryExecute( "UPDATE invoices SET issued_on = :day WHERE id = :id", { day : { value : monthAgo, cfsqltype : "cf_sql_date" }, id : invoice.id } );
+					undated[ "billGivenOn" ] = monthAgo;
+
+					var costs = call( "/api/v1/trust-authorities", "POST", undated, ownerToken );
 
 					expect( costs.status ).toBe( 201, serializeJSON( costs.body ) );
 					input[ "authorityId" ] = costs.body.data.id;
@@ -481,7 +596,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					structDelete( noBill, "invoiceId" );
 					expect( call( "/api/v1/trust-payments", "POST", noBill, ownerToken, "#PREFIX#one.test", createUUID() ).status ).toBe( 422 );
 
-					var paid = call( "/api/v1/trust-payments", "POST", input, ownerToken, "#PREFIX#one.test", createUUID() );
+					var paid = pay( input );
 
 					expect( paid.status ).toBe( 201, serializeJSON( paid.body ) );
 					expect( paid.body.data.officePaymentId ).toBeGT( 0 );
@@ -530,14 +645,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 					var authority = authorise( ledger.id, "client_direction", "200.00", "" );
 
-					expect( call(
-						"/api/v1/trust-payments",
-						"POST",
-						{ ledgerId : ledger.id, amount : "200.00", paidOn : "2021-03-10", paymentForm : "cheque", payeeName : "Supplier", reference : "000777", purpose : "Search fees", authorityId : authority.id },
-						ownerToken,
-						"#PREFIX#one.test",
-						createUUID()
-					).status ).toBe( 201 );
+					expect( pay( { ledgerId : ledger.id, amount : "200.00", paidOn : "2021-03-10", paymentForm : "cheque", payeeName : "Supplier", reference : "000777", purpose : "Search fees", authorityId : authority.id } ).status ).toBe( 201 );
 
 					// After the month: not in March's figures.
 					receive( ledger.id, "50.00", "2021-04-02" );
@@ -638,6 +746,83 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "deadlines", function(){
+
+				it( "counts working days past weekends and the firm's holidays", function(){
+					var days = getInstance( "WorkingDays@trust" );
+					var off  = { "2026-12-25" : true, "2026-12-28" : true, "2027-01-01" : true };
+
+					// Friday 18 December 2026.
+					expect( days.recordBy( "2026-12-18", {} ) ).toBe( "2026-12-25" );
+					expect( days.recordBy( "2026-12-18", off ) ).toBe( "2026-12-29" );
+					// A Saturday: Monday is the first day counted.
+					expect( days.recordBy( "2026-12-05", {} ) ).toBe( "2026-12-11" );
+					expect( days.reconcileBy( "2026-11-30", {} ) ).toBe( "2026-12-21" );
+					// The seventh business day is Tuesday 29 December, or Thursday the 31st with the two holidays.
+					expect( days.firstCostsDay( "2026-12-18", {} ) ).toBe( "2026-12-30" );
+					expect( days.firstCostsDay( "2026-12-18", off ) ).toBe( "2027-01-01" );
+				} );
+
+				it( "keeps the firm's holidays and uses them, and only its own", function(){
+					var host  = "#PREFIX#two.test";
+					var added = call( "/api/v1/trust-holidays", "POST", { holidayOn : "2021-10-04", name : "Labour Day" }, ownerToken );
+
+					expect( added.status ).toBe( 201, serializeJSON( added.body ) );
+					expect( call( "/api/v1/trust-holidays", "POST", { holidayOn : "2021-10-04", name : "Again" }, ownerToken ).status ).toBe( 409 );
+					expect( call( "/api/v1/trust-holidays", "POST", { holidayOn : "2021-10-05", name : "x" }, clerkToken ).status ).toBe( 403 );
+					expect( call( "/api/v1/trust-holidays", "GET", {}, otherOwnerToken, host ).body.data.len() ).toBe( 0 );
+					expect( call( "/api/v1/trust-holidays/#added.body.data.id#", "DELETE", {}, otherOwnerToken, host ).status ).toBe( 404 );
+
+					var ledger  = openLedger( openMatter( "Dee Deadline", "Deadline test" ).id, "Dee Deadline" );
+					var receipt = receive( ledger.id, "10.00", "2021-10-01" );
+
+					// Friday 1 October 2021, with Monday the 4th off: entered years later.
+					expect( receipt.recordBy ).toBe( "2021-10-11" );
+					expect( receipt.recordedOn ).toBe( getInstance( "Clock@billing" ).today() );
+					expect( receipt.recordedLate ).toBeTrue();
+					expect( receive( ledger.id, "10.00", today ).recordedLate ).toBeFalse();
+
+					expect( call( "/api/v1/trust-holidays/#added.body.data.id#", "DELETE", {}, ownerToken ).status ).toBe( 204 );
+					expect( call( "/api/v1/trust-transactions/#receipt.id#", "GET", {}, clerkToken ).body.data.recordBy ).toBe( "2021-10-08" );
+				} );
+
+				it( "lists the months still to be reconciled, and marks one prepared late", function(){
+					var own    = newAccount();
+					var ledger = openLedger( openMatter( "Mona Month", "Month test" ).id, "Mona Month", own.id );
+					var mine   = ( row ) => row.trustAccountId == own.id;
+
+					// Nothing recorded before this month: nothing is due yet.
+					expect( call( "/api/v1/trust-deadlines", "GET", {}, clerkToken ).body.data.reconciliations.filter( mine ).len() ).toBe( 0 );
+
+					receive( ledger.id, "10.00", "2021-05-20" );
+
+					var due = call( "/api/v1/trust-deadlines", "GET", {}, clerkToken );
+
+					expect( due.status ).toBe( 200, serializeJSON( due.body ) );
+
+					var months = due.body.data.reconciliations.filter( mine );
+
+					expect( months[ 1 ].periodEnd ).toBe( "2021-05-31" );
+					expect( months[ 1 ].dueOn ).toBe( "2021-06-21" );
+					expect( months[ 1 ].overdue ).toBeTrue();
+					expect( months[ 2 ].periodEnd ).toBe( "2021-06-30" );
+
+					var made = call( "/api/v1/trust-reconciliations", "POST", { trustAccountId : own.id, periodEnd : "2021-05-31", statementBalance : "10.00" }, ownerToken );
+
+					expect( made.status ).toBe( 201, serializeJSON( made.body ) );
+					expect( made.body.data.dueOn ).toBe( "2021-06-21" );
+					expect( made.body.data.preparedLate ).toBeTrue();
+
+					var left = call( "/api/v1/trust-deadlines", "GET", {}, clerkToken ).body.data.reconciliations.filter( mine );
+
+					expect( left.len() ).toBe( months.len() - 1 );
+					expect( left[ 1 ].periodEnd ).toBe( "2021-06-30" );
+					expect( call( "/api/v1/trust-deadlines", "GET", {}, nobodyToken ).status ).toBe( 403 );
+					expect( call( "/api/v1/trust-deadlines", "GET", {}, otherOwnerToken, "#PREFIX#two.test" ).body.data.reconciliations.len() ).toBe( 0 );
+				} );
+
+			} );
+
 			describe( "permissions, walls and firm separation", function(){
 
 				it( "lets staff look but not move money, and refuses anyone without a role", function(){
@@ -656,6 +841,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					var matter  = openMatter( "Wanda Walled", "Wall test" );
 					var ledger  = openLedger( matter.id, "Wanda Walled" );
 					var receipt = receive( ledger.id, "75.00", "2021-08-02" );
+					var waiting = preparedPayment( ledger.id );
 
 					expect( call( "/api/v1/trust-ledgers/#ledger.id#", "GET", {}, clerkToken ).status ).toBe( 200 );
 					expect( call( "/api/v1/matter-access", "POST", { matterId : matter.id, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
@@ -663,6 +849,9 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( "/api/v1/trust-ledgers/#ledger.id#", "GET", {}, clerkToken ).status ).toBe( 404 );
 					expect( call( "/api/v1/trust-ledgers", "GET", { trustAccountId : account.id, perPage : 100 }, clerkToken ).body.data.filter( ( row ) => row.id == ledger.id ).len() ).toBe( 0 );
 					expect( call( "/api/v1/trust-transactions/#receipt.id#", "GET", {}, clerkToken ).status ).toBe( 404 );
+					expect( call( "/api/v1/trust-payments/#waiting.id#", "GET", {}, clerkToken ).status ).toBe( 404 );
+					expect( call( "/api/v1/trust-payments", "GET", { ledgerId : ledger.id }, clerkToken ).status ).toBe( 404 );
+					expect( call( "/api/v1/trust-payments", "GET", { perPage : 100 }, clerkToken ).body.data.filter( ( row ) => row.id == waiting.id ).len() ).toBe( 0 );
 					expect( call( "/api/v1/trust-transactions", "GET", { kind : "receipt", from : "2021-08-02", to : "2021-08-02", perPage : 100 }, clerkToken ).body.data.filter( ( row ) => row.id == receipt.id ).len() ).toBe( 0 );
 					expect( call( "/api/v1/trust-transactions", "GET", { ledgerId : ledger.id }, clerkToken ).status ).toBe( 404 );
 					expect( call( "/api/v1/trust-authorities", "GET", { ledgerId : ledger.id }, clerkToken ).status ).toBe( 404 );
@@ -673,12 +862,52 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( "/api/v1/trust-transactions/#receipt.id#", "GET", {}, ownerToken ).status ).toBe( 200 );
 				} );
 
+				it( "withholds a transfer's purpose from someone walled off from the other matter", function(){
+					var secret = openMatter( "Sue Secret", "Secret matter" );
+					var seen   = openLedger( openMatter( "Owen Open", "Open matter" ).id, "Owen Open" );
+					var hidden = openLedger( secret.id, "Sue Secret" );
+
+					receive( seen.id, "100.00", "2021-08-04" );
+
+					var authority = authorise( seen.id, "client_direction", "100.00", "" );
+					var moved     = call(
+						"/api/v1/trust-transfers",
+						"POST",
+						{ fromLedgerId : seen.id, toLedgerId : hidden.id, amount : "40.00", transferredOn : "2021-08-05", purpose : "For Sue Secret", authorityId : authority.id },
+						ownerToken,
+						"#PREFIX#one.test",
+						createUUID()
+					);
+
+					expect( moved.status ).toBe( 201, serializeJSON( moved.body ) );
+					expect( call( "/api/v1/trust-ledgers/#seen.id#", "GET", {}, clerkToken ).body.data.entries[ 2 ].purpose ).toBe( "For Sue Secret" );
+					expect( call( "/api/v1/matter-access", "POST", { matterId : secret.id, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
+
+					// The reversal's purpose carries a typed reason, so it is withheld too.
+					expect( call( "/api/v1/trust-transactions/#moved.body.data.id#/reverse", "POST", { reason : "Sue Secret objected", version : moved.body.data.version }, ownerToken, "#PREFIX#one.test", createUUID() ).status ).toBe( 201 );
+
+					var shown = call( "/api/v1/trust-ledgers/#seen.id#", "GET", {}, clerkToken );
+
+					expect( shown.status ).toBe( 200 );
+					expect( serializeJSON( shown.body ) ).notToInclude( "Sue Secret" );
+					expect( shown.body.data.entries[ 1 ].purposeHidden ).toBeFalse();
+					expect( shown.body.data.entries[ 1 ].purpose ).toBe( "Funds held" );
+					expect( shown.body.data.entries[ 2 ].purposeHidden ).toBeTrue();
+					expect( shown.body.data.entries[ 3 ].purposeHidden ).toBeTrue();
+					// The money still adds up.
+					expect( shown.body.data.entries[ 2 ].amount ).toBe( "-40.00" );
+					expect( shown.body.data.balance ).toBe( "100.00" );
+
+					expect( call( "/api/v1/trust-ledgers/#seen.id#", "GET", {}, ownerToken ).body.data.entries[ 2 ].purpose ).toBe( "For Sue Secret" );
+				} );
+
 				it( "keeps one firm's trust records out of another's reads and writes", function(){
 					var matter    = openMatter( "Sam Separate", "Separation test" );
 					var ledger    = openLedger( matter.id, "Sam Separate" );
 					var receipt   = receive( ledger.id, "60.00", "2021-08-03" );
 					var authority = authorise( ledger.id, "client_direction", "10.00", "" );
 					var host      = "#PREFIX#two.test";
+					var waiting   = preparedPayment( ledger.id );
 					var recon     = call( "/api/v1/trust-reconciliations", "GET", { trustAccountId : account.id }, ownerToken ).body.data;
 
 					expect( call( "/api/v1/trust-accounts", "GET", {}, otherOwnerToken, host ).body.data.filter( ( row ) => row.id == account.id ).len() ).toBe( 0 );
@@ -708,6 +937,11 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 						host,
 						createUUID()
 					).status ).toBe( 422 );
+					expect( call( "/api/v1/trust-payments/#waiting.id#", "GET", {}, otherOwnerToken, host ).status ).toBe( 404 );
+					expect( call( "/api/v1/trust-payments/#waiting.id#/authorise", "POST", { version : waiting.version }, otherOwnerToken, host ).status ).toBe( 404 );
+					expect( call( "/api/v1/trust-payments/#waiting.id#/reject", "POST", { reason : "x", version : waiting.version }, otherOwnerToken, host ).status ).toBe( 404 );
+					expect( call( "/api/v1/trust-payments", "GET", {}, otherOwnerToken, host ).body.data.len() ).toBe( 0 );
+					expect( call( "/api/v1/trust-payments/#waiting.id#", "GET", {}, ownerToken ).body.data.status ).toBe( "pending" );
 					expect( call( "/api/v1/trust-authorities/#authority.id#", "GET", {}, otherOwnerToken, host ).status ).toBe( 404 );
 					expect( call( "/api/v1/trust-authorities/#authority.id#/revoke", "POST", { reason : "x", version : authority.version }, otherOwnerToken, host ).status ).toBe( 404 );
 					expect( call( "/api/v1/trust-authorities", "GET", { ledgerId : ledger.id }, otherOwnerToken, host ).status ).toBe( 404 );
@@ -820,6 +1054,33 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		return res.body.data;
 	}
 
+	/** A payment the owner prepares and the partner authorises: the answer to the last call that was made. */
+	private struct function pay( required struct input, string key = createUUID() ){
+		var prepared = call( "/api/v1/trust-payments", "POST", arguments.input, ownerToken, "#PREFIX#one.test", arguments.key );
+
+		if ( prepared.status != 201 ) {
+			return prepared;
+		}
+
+		return call( "/api/v1/trust-payments/#prepared.body.data.id#/authorise", "POST", { version : prepared.body.data.version }, partnerToken );
+	}
+
+	/** A $5 payment from this ledger, waiting for someone to authorise it. */
+	private struct function preparedPayment( required numeric ledgerId ){
+		var res = call(
+			"/api/v1/trust-payments",
+			"POST",
+			{ ledgerId : arguments.ledgerId, amount : "5.00", paidOn : "2021-08-10", paymentForm : "eft", payeeName : "Payee", reference : "R1", purpose : "Waiting", authorityId : authorise( arguments.ledgerId, "client_direction", "5.00", "" ).id },
+			ownerToken,
+			"#PREFIX#one.test",
+			createUUID()
+		);
+
+		expect( res.status ).toBe( 201, serializeJSON( res.body ) );
+
+		return res.body.data;
+	}
+
 	private string function balanceOf( required numeric ledgerId ){
 		return call( "/api/v1/trust-ledgers/#arguments.ledgerId#", "GET", {}, ownerToken ).body.data.balance;
 	}
@@ -901,6 +1162,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 			"trust_statements",
 			"trust_reconciliations",
 			"trust_entries",
+			"trust_payment_requests",
 			"trust_transactions",
 			"trust_authorities",
 			"trust_ledgers",

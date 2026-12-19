@@ -10,9 +10,11 @@
  * we do not decide whether a basis is met:
  *
  *   costs_bill         legal costs on a bill given, once the client's time to
- *                      object has passed (r 42(3)): set `effectiveOn` to the
- *                      first day withdrawal is allowed; we do not work out
- *                      business days
+ *                      object has passed (r 42(3)(b)). `billGivenOn` is the day
+ *                      the person was given the bill; the authority takes effect
+ *                      the day after 7 business days have passed since. If the
+ *                      person objects, revoke it: we do not follow what happens
+ *                      after an objection (r 42(3)(c))
  *   costs_instruction  legal costs under the client's written instructions (r 42(4))
  *   client_direction   payment to a third party on the person's written direction
  *   reimbursement      reimbursing money the practice paid out for the client (r 42(5))
@@ -30,6 +32,7 @@ component singleton {
 	property name="reader"         inject="ValueReader@clients";
 	property name="money"          inject="Money@billing";
 	property name="clock"          inject="Clock@billing";
+	property name="workingDays"    inject="WorkingDays@trust";
 
 	variables.ERROR  = "Trust.InvalidInput";
 	variables.STATE  = "Trust.InvalidState";
@@ -60,6 +63,7 @@ component singleton {
 	 * @input ledgerId, basis, givenByName, givenOn, amountLimit, description,
 	 *        and optionally effectiveOn (givenOn), payeeName, invoiceId (an
 	 *        issued invoice of the ledger's matter; required for costs_bill),
+	 *        billGivenOn (required for costs_bill, and ignored otherwise),
 	 *        documentId (the written authority, a document of the matter)
 	 */
 	struct function create( required numeric firmId, required struct user, required struct input ){
@@ -76,14 +80,6 @@ component singleton {
 
 		if ( compare( givenOn, variables.clock.today() ) > 0 ) {
 			throw( type = variables.ERROR, message = "An authority cannot be given on a day that has not happened.", extendedInfo = "givenOn" );
-		}
-
-		if ( !len( effective ) ) {
-			effective = givenOn;
-		}
-
-		if ( compare( effective, givenOn ) < 0 ) {
-			throw( type = variables.ERROR, message = "An authority cannot take effect before it was given.", extendedInfo = "effectiveOn" );
 		}
 
 		var invoiceId  = reader.readId( reader.valueOf( arguments.input, "invoiceId" ), "invoiceId", variables.ERROR );
@@ -106,6 +102,31 @@ component singleton {
 			}
 		}
 
+		var billGivenOn = "";
+		var earliest    = givenOn;
+
+		if ( basis == "costs_bill" ) {
+			billGivenOn = readBillGivenOn( arguments.input, invoice );
+
+			var firstDay = variables.workingDays.firstCostsDay( billGivenOn, variables.workingDays.daysOff( arguments.firmId ) );
+
+			if ( compare( firstDay, earliest ) > 0 ) {
+				earliest = firstDay;
+			}
+		}
+
+		if ( !len( effective ) ) {
+			effective = earliest;
+		}
+
+		if ( compare( effective, givenOn ) < 0 ) {
+			throw( type = variables.ERROR, message = "An authority cannot take effect before it was given.", extendedInfo = "effectiveOn" );
+		}
+
+		if ( compare( effective, earliest ) < 0 ) {
+			throw( type = variables.ERROR, message = "The person has 7 business days to object to the bill. Costs can be withdrawn on it from #earliest#.", extendedInfo = "effectiveOn" );
+		}
+
 		if ( documentId > 0 ) {
 			var document = variables.documents.findInFirm( arguments.firmId, documentId );
 
@@ -118,6 +139,7 @@ component singleton {
 			"ledgerId"        : ledger.id,
 			"basis"           : basis,
 			"invoiceId"       : invoiceId,
+			"billGivenOn"     : billGivenOn,
 			"documentId"      : documentId,
 			"givenByName"     : reader.readText( reader.valueOf( arguments.input, "givenByName" ), "givenByName", 255, variables.ERROR, true ),
 			"givenOn"         : givenOn,
@@ -152,6 +174,21 @@ component singleton {
 		} );
 
 		return variables.authorities.findDetailed( arguments.firmId, current.id );
+	}
+
+	/** The day the person was given the bill: on or after it was issued, and not in the future. */
+	private string function readBillGivenOn( required struct input, required struct invoice ){
+		var given = reader.readDate( reader.valueOf( arguments.input, "billGivenOn" ), "billGivenOn", variables.ERROR, true );
+
+		if ( compare( given, arguments.invoice.issuedOn ) < 0 ) {
+			throw( type = variables.ERROR, message = "This bill was issued on #arguments.invoice.issuedOn#. It cannot have been given before that.", extendedInfo = "billGivenOn" );
+		}
+
+		if ( compare( given, variables.clock.today() ) > 0 ) {
+			throw( type = variables.ERROR, message = "This date has not happened yet.", extendedInfo = "billGivenOn" );
+		}
+
+		return given;
 	}
 
 }

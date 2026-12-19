@@ -22,6 +22,21 @@ component extends="core.models.persistence.FirmRecordRepository" {
 		return found.recordCount > 0;
 	}
 
+	/**
+	 * SQL that is true when transaction `x` touches a ledger on a matter the
+	 * viewer is walled off from. One copy, so the cash book and a ledger's
+	 * entries cannot differ on what is hidden.
+	 *
+	 * @wallSql From MatterRepository.wallFilter(); bind its params too.
+	 */
+	private string function touchesWalledMatter( required string wallSql ){
+		return "EXISTS ( SELECT 1 FROM trust_entries we
+		                 JOIN trust_ledgers wl ON wl.id = we.ledger_id AND wl.firm_id = we.firm_id
+		                 JOIN matters m ON m.id = wl.matter_id AND m.firm_id = wl.firm_id
+		                 WHERE we.transaction_id = x.id AND we.firm_id = x.firm_id
+		                   AND NOT ( 1 = 1 #arguments.wallSql# ) )";
+	}
+
 	/** A column of a raw row as text, "" when missing or NULL. */
 	private string function textOf( required struct row, required string column ){
 		if ( !structKeyExists( arguments.row, arguments.column ) ) {

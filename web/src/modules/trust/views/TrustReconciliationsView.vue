@@ -17,8 +17,10 @@ import {
   listAccounts,
   listReconciliations,
   reviewReconciliation,
+  trustDeadlines,
   trustPosition,
   type TrustAccount,
+  type TrustDeadlines,
   type TrustPosition,
   type TrustReconciliation,
 } from '../api'
@@ -35,6 +37,7 @@ const canReconcile = computed(() => auth.can('trust.reconcile'))
 const accounts = ref<TrustAccount[]>([])
 const accountId = ref<number | null>(null)
 const rows = ref<TrustReconciliation[]>([])
+const deadlines = ref<TrustDeadlines | null>(null)
 const loading = ref(false)
 const failure = ref<string | null>(null)
 const preparing = ref(false)
@@ -57,11 +60,19 @@ const accountOptions = computed(() =>
   })),
 )
 
+const outstanding = computed(
+  () =>
+    deadlines.value?.reconciliations.filter(
+      (d) => !accountId.value || d.trustAccountId === accountId.value,
+    ) ?? [],
+)
+
 async function load() {
   loading.value = true
   failure.value = null
   try {
     rows.value = await listReconciliations(accountId.value ?? undefined)
+    deadlines.value = await trustDeadlines()
   } catch (e) {
     failure.value = messageOf(e)
   } finally {
@@ -91,9 +102,9 @@ async function preview() {
   }
 }
 
-async function startPrepare() {
+async function startPrepare(periodEnd = lastMonthEnd()) {
   Object.assign(form, {
-    periodEnd: lastMonthEnd(),
+    periodEnd,
     statementBalance: '',
     outstandingDeposits: '',
     unpresentedPayments: '',
@@ -158,12 +169,46 @@ const review = (row: TrustReconciliation) =>
           v-if="canReconcile && accountId"
           label="Reconcile a month"
           icon="pi pi-plus"
-          @click="startPrepare"
+          @click="startPrepare()"
         />
       </div>
     </div>
 
     <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
+
+    <Message v-if="deadlines && !deadlines.holidaysRecorded" severity="warn">
+      No holidays are listed for {{ deadlines.today.slice(0, 4) }}, so due dates count weekends
+      only. Add them under Setup, Trust accounts.
+    </Message>
+
+    <Card v-if="outstanding.length" class="block">
+      <template #title>Still to reconcile</template>
+      <template #content>
+        <DataTable
+          :value="outstanding"
+          size="small"
+          paginator
+          :rows="5"
+          :always-show-paginator="false"
+        >
+          <Column field="accountName" header="Account" />
+          <Column field="periodEnd" header="Month ending" />
+          <Column field="dueOn" header="Due" />
+          <Column header="">
+            <template #body="{ data }">
+              <Tag v-if="data.overdue" value="Overdue" severity="danger" />
+              <Button
+                v-if="canReconcile && accountId"
+                label="Reconcile"
+                text
+                size="small"
+                @click="startPrepare(data.periodEnd)"
+              />
+            </template>
+          </Column>
+        </DataTable>
+      </template>
+    </Card>
 
     <Card v-if="preparing" class="block">
       <template #title>Reconcile a month</template>
@@ -258,6 +303,12 @@ const review = (row: TrustReconciliation) =>
         <template #body="{ data }">
           <Tag v-if="data.balanced" value="Balanced" severity="success" />
           <Tag v-else value="Does not balance" severity="danger" />
+          <Tag
+            v-if="data.preparedLate"
+            :value="`Late, due ${data.dueOn}`"
+            severity="warn"
+            class="late"
+          />
         </template>
       </Column>
       <Column field="preparedByName" header="Prepared by" />
@@ -317,5 +368,8 @@ h1 {
 }
 .error {
   color: var(--p-red-500);
+}
+.late {
+  margin-left: 0.5rem;
 }
 </style>

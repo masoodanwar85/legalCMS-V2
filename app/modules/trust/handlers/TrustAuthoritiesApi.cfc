@@ -5,6 +5,7 @@
  *     GET  /api/v1/trust-authorities/:id           trust.view
  *     POST /api/v1/trust-authorities               trust.withdraw  { ledgerId, basis, givenByName, givenOn, amountLimit,
  *                                                                     description, effectiveOn?, payeeName?, invoiceId?,
+ *                                                                     billGivenOn? (required on a bill),
  *                                                                     documentId? }
  *     POST /api/v1/trust-authorities/:id/revoke    trust.withdraw  { reason, version }
  */

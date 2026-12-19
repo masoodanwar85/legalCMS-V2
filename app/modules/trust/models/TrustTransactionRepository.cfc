@@ -161,11 +161,7 @@ component singleton extends="trust.models.TrustRepository" {
 	private struct function whereFor( required numeric firmId, required numeric viewerId, required struct filters ){
 		var walls  = variables.matters.wallFilter( arguments.viewerId );
 		var sql    = "WHERE x.firm_id = :firmId
-			AND NOT EXISTS ( SELECT 1 FROM trust_entries we
-			                 JOIN trust_ledgers wl ON wl.id = we.ledger_id AND wl.firm_id = we.firm_id
-			                 JOIN matters m ON m.id = wl.matter_id AND m.firm_id = wl.firm_id
-			                 WHERE we.transaction_id = x.id AND we.firm_id = x.firm_id
-			                   AND NOT ( 1 = 1 #walls.sql# ) )";
+			AND NOT #touchesWalledMatter( walls.sql )#";
 		var params = walls.params;
 
 		params[ "firmId" ] = idParam( arguments.firmId );
@@ -205,6 +201,8 @@ component singleton extends="trust.models.TrustRepository" {
 			var record = toRecord( row );
 
 			record[ "reversedById" ] = len( textOf( row, "reversed_by_id" ) ) ? javacast( "long", row.reversed_by_id ) : "";
+			// The Sydney day it was entered, whenever it is dated.
+			record[ "recordedOn" ]   = dateTimeFormat( row.created_at, "yyyy-mm-dd", "Australia/Sydney" );
 			record.delete( "idempotencyKey" );
 			found.append( record );
 		}

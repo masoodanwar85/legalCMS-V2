@@ -140,7 +140,7 @@ component singleton {
 		}
 
 		found[ "openingBalance" ] = len( fromDate ) ? variables.ledgers.balanceBefore( arguments.firmId, found.id, fromDate ) : "0.00";
-		found[ "entries" ]        = variables.ledgers.entries( arguments.firmId, found.id, fromDate, toDate );
+		found[ "entries" ]        = variables.ledgers.entries( arguments.firmId, found.id, fromDate, toDate, val( arguments.user.id ) );
 		found[ "closingBalance" ] = found.entries.isEmpty() ? found.openingBalance : found.entries[ found.entries.len() ].balance;
 		found[ "authorities" ]    = variables.authorities.forLedger( arguments.firmId, found.id );
 		found[ "statements" ]     = variables.statements.listForFirm( arguments.firmId, 0, 0, { "ledger_id" : found.id } );
