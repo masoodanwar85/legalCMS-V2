@@ -51,6 +51,29 @@ CFML tests run over HTTP, not from the CLI:
 the group or item that was asked for. When something outside it looks necessary,
 say so and leave it. Speculative code has to be unpicked.
 
+**Stop after each task.** When the requested group or item is done, report what
+changed, which tests ran and their actual results (including failures and
+skips), and stop. Do not start the next group, module or follow-up on your own;
+wait for it to be asked for.
+
+**Financial postings are atomic, balanced, immutable and idempotent.** A posting
+(invoice issue, payment, trust receipt, transfer or journal) is written in one
+transaction with its audit entry, its debits equal its credits, and posting the
+same request twice records it once. A posted entry is never edited or deleted:
+a correction is a separate reversing or adjusting entry that references it.
+Balances are derived from postings, never stored as an editable figure.
+
+**AI output is a proposal, never a decision.** Anything an AI feature produces
+(extracted data, a draft, a suggested task or time entry) is saved as a proposal
+that a person reviews and accepts. AI never clears a conflict, approves a
+document, posts to a ledger or disposes of a record.
+
+**Never invent a legal requirement.** Where behaviour depends on a statute,
+court rule or conduct rule (NSW or otherwise) that has not been given, ask, or
+leave it configurable and say so. Do not encode a guessed deadline, form,
+threshold or obligation as if it were law. Keep real client data out of code,
+seeds and test fixtures.
+
 **Every firm-owned row carries `firm_id`, and the firm comes from one place.**
 `TenantContext` is the only answer to "which firm is this request for?". A
 repository never takes a firm id from the request body or query string.
