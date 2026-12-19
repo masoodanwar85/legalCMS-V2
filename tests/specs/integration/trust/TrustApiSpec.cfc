@@ -492,6 +492,42 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( route & "/reject", "POST", { reason : "x", version : call( route, "GET", {}, ownerToken ).body.data.version }, partnerToken ).status ).toBe( 422 );
 				} );
 
+				it( "lets one person do both only while their own firm allows it", function(){
+					var ledger = openLedger( openMatter( "Solly Sole", "Sole test" ).id, "Solly Sole" );
+					var host   = "#PREFIX#two.test";
+
+					receive( ledger.id, "100.00", "2021-07-01" );
+
+					var first  = preparedPayment( ledger.id );
+					var second = preparedPayment( ledger.id );
+
+					// Off to begin with, and another firm's choice changes nothing here.
+					expect( call( "/api/v1/trust-settings", "GET", {}, clerkToken ).body.data.soleAuthoriser ).toBeFalse();
+					expect( call( "/api/v1/trust-settings", "PUT", { soleAuthoriser : true }, otherOwnerToken, host ).status ).toBe( 200 );
+					expect( call( "/api/v1/trust-settings", "GET", {}, ownerToken ).body.data.soleAuthoriser ).toBeFalse();
+					expect( call( "/api/v1/trust-payments/#first.id#/authorise", "POST", { version : first.version }, ownerToken ).status ).toBe( 422 );
+
+					expect( call( "/api/v1/trust-settings", "PUT", { soleAuthoriser : true }, clerkToken ).status ).toBe( 403 );
+					expect( call( "/api/v1/trust-settings", "PUT", { soleAuthoriser : "maybe" }, ownerToken ).status ).toBe( 422 );
+
+					var allowed = call( "/api/v1/trust-settings", "PUT", { soleAuthoriser : true }, ownerToken );
+
+					expect( allowed.status ).toBe( 200, serializeJSON( allowed.body ) );
+					expect( allowed.body.data.soleAuthoriser ).toBeTrue();
+
+					var done = call( "/api/v1/trust-payments/#first.id#/authorise", "POST", { version : first.version }, ownerToken );
+
+					expect( done.status ).toBe( 201, serializeJSON( done.body ) );
+					expect( done.body.data.preparedByName ).toBe( "Owner" );
+					expect( done.body.data.authorisedByName ).toBe( "Owner" );
+					expect( balanceOf( ledger.id ) ).toBe( "95.00" );
+
+					// Turned off, the rule is back.
+					expect( call( "/api/v1/trust-settings", "PUT", { soleAuthoriser : false }, ownerToken ).body.data.soleAuthoriser ).toBeFalse();
+					expect( call( "/api/v1/trust-payments/#second.id#/authorise", "POST", { version : second.version }, ownerToken ).status ).toBe( 422 );
+					expect( balanceOf( ledger.id ) ).toBe( "95.00" );
+				} );
+
 				it( "checks a payment again when it is authorised, and never pays a rejected one", function(){
 					var ledger = openLedger( openMatter( "Rhea Recheck", "Recheck test" ).id, "Rhea Recheck" );
 

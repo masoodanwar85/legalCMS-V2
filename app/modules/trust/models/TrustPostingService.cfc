@@ -227,7 +227,7 @@ component singleton {
 
 	/**
 	 * Post a prepared payment. Only TrustPaymentService calls this, once it has
-	 * checked that the user is not the person who prepared it.
+	 * checked that the user may authorise it.
 	 */
 	struct function payment( required numeric firmId, required struct user, required numeric requestId, required numeric version ){
 		var waiting = variables.paymentRequests.findInFirm( arguments.firmId, arguments.requestId );

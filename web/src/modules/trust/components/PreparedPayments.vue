@@ -16,12 +16,14 @@ import {
   listPayments,
   rejectPayment,
   sydneyToday,
+  trustSettings,
   type TrustPayment,
 } from '../api'
 
 /**
  * Payments out of trust waiting for a second person: one ledger's, or every
- * ledger's. Whoever prepared a payment can withdraw it but not authorise it.
+ * ledger's. Whoever prepared a payment can withdraw it but not authorise it,
+ * unless the firm lets one person do both.
  */
 const props = defineProps<{ ledgerId?: number }>()
 const emit = defineEmits<{ posted: [] }>()
@@ -30,6 +32,7 @@ const auth = useAuthStore()
 const rows = ref<TrustPayment[]>([])
 const failure = ref<string | null>(null)
 const busy = ref(false)
+const soleAuthoriser = ref(false)
 const rejecting = ref<TrustPayment | null>(null)
 const reason = ref('')
 
@@ -38,6 +41,7 @@ const isMine = (payment: TrustPayment) => payment.preparedByUserId === auth.user
 async function load() {
   try {
     // The server's largest page: a firm with more than this waiting sees the newest.
+    soleAuthoriser.value = (await trustSettings()).soleAuthoriser
     rows.value = (await listPayments({ status: 'pending', ledgerId: props.ledgerId }, 1, 100)).items
   } catch (e) {
     failure.value = messageOf(e)
@@ -121,7 +125,7 @@ const reject = (payment: TrustPayment) =>
         <Column v-if="auth.can('trust.withdraw')" header="">
           <template #body="{ data }">
             <Button
-              v-if="!isMine(data)"
+              v-if="soleAuthoriser || !isMine(data)"
               label="Authorise"
               size="small"
               :disabled="busy"

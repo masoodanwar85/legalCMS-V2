@@ -403,6 +403,17 @@ export const reviewReconciliation = async (id: number, version: number, note?: s
   (await api.post<TrustReconciliation>(`/trust-reconciliations/${id}/review`, { version, note }))
     .data
 
+// ---- settings ------------------------------------------------------------------------
+
+export interface TrustSettings {
+  /** The person who prepared a payment may authorise it too. */
+  soleAuthoriser: boolean
+}
+
+export const trustSettings = async () => (await api.get<TrustSettings>('/trust-settings')).data
+export const saveTrustSettings = async (soleAuthoriser: boolean) =>
+  (await api.put<TrustSettings>('/trust-settings', { soleAuthoriser })).data
+
 // ---- deadlines -----------------------------------------------------------------------
 
 export interface TrustDeadlines {

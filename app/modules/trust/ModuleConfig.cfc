@@ -78,6 +78,7 @@ component {
 				only          = "index,show,create",
 				memberActions = "review"
 			)
+			.resource( name = "trust-settings", module = "trust", handler = "TrustSettingsApi", singular = true )
 			.resource( name = "trust-holidays", module = "trust", handler = "TrustHolidaysApi", only = "index,create,remove" )
 			.resource( name = "trust-deadlines", module = "trust", handler = "TrustDeadlinesApi", only = "index" )
 			.resource( name = "trust-positions", module = "trust", handler = "TrustPositionsApi", only = "index" )

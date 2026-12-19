@@ -7,7 +7,8 @@
  *     POST /api/v1/trust-payments                 trust.withdraw  { ledgerId, amount, paidOn, paymentForm (cheque|eft), payeeName,
  *                                                                   reference, purpose, authorityId, invoiceId? }
  *                                                                   header Idempotency-Key: a repeat answers 200 with the first
- *     POST /api/v1/trust-payments/:id/authorise   trust.withdraw  { version }  not by the preparer; answers with the transaction
+ *     POST /api/v1/trust-payments/:id/authorise   trust.withdraw  { version }  not by the preparer, unless the firm allows it
+ *                                                                   (trust-settings); answers with the transaction
  *     POST /api/v1/trust-payments/:id/reject      trust.withdraw  { reason, version }
  *
  * With invoiceId the payment settles that invoice: an office payment is

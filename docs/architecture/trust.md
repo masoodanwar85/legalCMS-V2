@@ -104,11 +104,18 @@ money that becomes payable some other way (r 42(3)(c) and (d)).
 and another authorises it. Preparing checks everything a posting checks but
 posts nothing: it takes no number, changes no balance and reserves no money.
 Authorising checks it all again under the account's lock, then posts it. The
-preparer can withdraw their own payment (a rejection) but never authorise it,
-and there is no exception. This is our control: r 43(2) lets one authorised
-principal direct a payment alone, so a sole practitioner needs a second
-person with `trust.withdraw` to pay money out here. Transfers and reversals
-are still authorised by the person who posts them.
+preparer can withdraw their own payment (a rejection) but not authorise it.
+Transfers and reversals are still authorised by the person who posts them.
+
+**A sole practitioner can turn that off.** The two-person rule is our
+control: r 43(2) lets one authorised principal direct a payment alone. Under
+Setup › Trust accounts, someone with `trust.manage` can let one person
+prepare and authorise the same payment. It is off for every firm until then
+and is kept in `firm_settings` as `trust.sole_authoriser`; turning it on or
+off is in the change log. The payment is still prepared and then authorised,
+with every other check, and the record names the same person as both. The
+system does not check that the firm has only one such person: a firm with
+two should leave it off.
 
 **Deadlines for records are shown, not enforced.** A transaction shows the
 day it should have been recorded by, 5 working days after its date (rr 44,
@@ -178,7 +185,7 @@ transfer to or from a ledger behind a wall (and of its reversal) is withheld.
 | `POST /api/v1/trust-receipts` | `trust.receipt` | Idempotency-Key; a cheque needs its drawer |
 | `GET /api/v1/trust-payments`, `GET /:id` | `trust.view` | Prepared payments; `status`, `ledgerId`; paged |
 | `POST /api/v1/trust-payments` | `trust.withdraw` | Prepares, does not post. Idempotency-Key; cheque or EFT; `authorityId`; optional `invoiceId` |
-| `POST /api/v1/trust-payments/:id/authorise` | `trust.withdraw` | Not by the preparer; `version`; posts, and answers with the transaction |
+| `POST /api/v1/trust-payments/:id/authorise` | `trust.withdraw` | Not by the preparer, unless the firm allows it; `version`; posts, and answers with the transaction |
 | `POST /api/v1/trust-payments/:id/reject` | `trust.withdraw` | `reason`, `version` |
 | `POST /api/v1/trust-transfers` | `trust.withdraw` | Idempotency-Key; same account; authority on the source ledger |
 | `GET /api/v1/trust-transactions`, `GET /:id` | `trust.view` | The cash books; `trustAccountId`, `ledgerId`, `kind`, `from`, `to` |
@@ -187,6 +194,8 @@ transfer to or from a ledger behind a wall (and of its reversal) is withheld.
 | `POST /api/v1/trust-authorities` | `trust.withdraw` | `billGivenOn` is required on a bill |
 | `POST /api/v1/trust-authorities/:id/revoke` | `trust.withdraw` | `reason`, `version` |
 | `GET /api/v1/trust-deadlines` | `trust.view` | Months still to be reconciled, with due days |
+| `GET /api/v1/trust-settings` | `trust.view` | |
+| `PUT /api/v1/trust-settings` | `trust.manage` | `soleAuthoriser`: true or false |
 | `GET /api/v1/trust-holidays` | `trust.view` | |
 | `POST /api/v1/trust-holidays`, `DELETE /:id` | `trust.manage` | `holidayOn`, `name` |
 | `GET /api/v1/trust-positions` | `trust.reconcile` | `trustAccountId`, `periodEnd`: the figures, not saved |
@@ -216,8 +225,8 @@ walled record is 404 (or 422 when named in a body).
 - **Trust › Reconciliations**: the month's cash book and ledger totals,
   the bank figures, balanced or not, and review by someone else; the months
   still to be reconciled and when each is due.
-- **Setup › Trust accounts**: add, edit and close accounts, and list the
-  firm's holidays.
+- **Setup › Trust accounts**: add, edit and close accounts, let one person
+  authorise payments alone, and list the firm's holidays.
 - **Matter page**: a Trust money card with the matter's ledgers and a
   button to open one.
 
@@ -228,7 +237,8 @@ rules; ledger numbering; closing a ledger or account only at nothing;
 receipt numbering and a repeated key; a cheque's drawer; payments only on an
 authority, by cheque or EFT, within its amount, to its payee, never
 overdrawing; a payment authorised by someone other than its preparer, once,
-checked again when authorised, and never after a rejection; a revoked
+checked again when authorised, and never after a rejection; one person doing
+both only while their firm allows it; a revoked
 authority; transfers and their reversal; a
 dishonoured receipt leaving a ledger in debit, a repeated reversal and a
 reversal of a reversal; a costs payment settling an invoice and its

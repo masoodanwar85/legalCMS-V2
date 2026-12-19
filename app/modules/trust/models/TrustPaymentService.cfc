@@ -9,8 +9,9 @@
  * reject their own, to withdraw it, but never authorise it.
  *
  * The two-person rule is this system's control, not the rules': r 43(2) lets
- * one authorised principal direct a payment alone. It has no exception, so a
- * firm needs two people holding trust.withdraw to pay money out.
+ * one authorised principal direct a payment alone. So a firm with one such
+ * person can turn it off (soleAuthoriser): they still prepare a payment and
+ * then authorise it, and the record names them as both.
  */
 component singleton {
 
@@ -19,12 +20,32 @@ component singleton {
 	property name="postingService" inject="TrustPostingService@trust";
 	property name="accountService" inject="TrustAccountService@trust";
 	property name="workingDays"    inject="WorkingDays@trust";
+	property name="firms"          inject="FirmService@core";
 	property name="walls"          inject="MatterAccessService@matters";
 	property name="reader"         inject="ValueReader@clients";
 
 	variables.ERROR    = "Trust.InvalidInput";
 	variables.STATE    = "Trust.InvalidState";
+	variables.SOLE     = "trust.sole_authoriser";
 	variables.STATUSES = [ "pending", "authorised", "rejected" ];
+
+	/** @return `{ soleAuthoriser }` */
+	struct function getSettings( required numeric firmId ){
+		return { "soleAuthoriser" : variables.firms.getSetting( arguments.firmId, variables.SOLE ) == "true" };
+	}
+
+	/** @input soleAuthoriser (true or false) */
+	struct function saveSettings( required numeric firmId, required struct input ){
+		var given = reader.valueOf( arguments.input, "soleAuthoriser" );
+
+		if ( !isSimpleValue( given ) || !isBoolean( given ) ) {
+			throw( type = variables.ERROR, message = "Must be true or false.", extendedInfo = "soleAuthoriser" );
+		}
+
+		variables.firms.setSetting( arguments.firmId, variables.SOLE, given ? "true" : "false" );
+
+		return getSettings( arguments.firmId );
+	}
 
 	numeric function count( required numeric firmId, required struct user, required struct input ){
 		return variables.requests.countSearch( arguments.firmId, val( arguments.user.id ), cleanFilters( arguments.firmId, arguments.user, arguments.input ) );
@@ -120,7 +141,7 @@ component singleton {
 
 		refuseDecided( current );
 
-		if ( val( current.preparedByUserId ) == val( arguments.user.id ) ) {
+		if ( val( current.preparedByUserId ) == val( arguments.user.id ) && !getSettings( arguments.firmId ).soleAuthoriser ) {
 			throw( type = variables.STATE, message = "Someone other than the person who prepared it authorises a payment." );
 		}
 
