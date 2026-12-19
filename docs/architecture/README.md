@@ -1,5 +1,9 @@
 # Architecture documents
 
+For developers. To learn to use the software, read the
+[user guide](../user-guide/README.md). What is built and what is not is in
+[FEATURES.md](../FEATURES.md).
+
 Start with [overview.md](overview.md). Each module, and each group that built
 part of Core, has its own document. It covers the tables, the decisions behind
 them, the endpoints and permissions, the screens, the tests, and what is

@@ -1,0 +1,399 @@
+# Feature checklist
+
+Every point of the product plan, and where it stands. One list, so nothing is
+lost. How to use what is built: the [user guide](user-guide/README.md). How it
+is built: [docs/architecture/](architecture/README.md).
+
+| Mark | Meaning |
+| :---: | --- |
+| ✅ | Built, and usable on screen |
+| 🟡 | Partly built. The note says what is missing |
+| ⬜ | Not built |
+| ⏸ | Held back on purpose until a legal or product question is answered |
+| 🚫 | Decided against |
+
+"No screen" means the server can do it but there is no button for it yet.
+
+**Keeping this in step.** Any change that adds, removes or changes a feature
+updates this file (the item and the [changelog](#changelog)) and its user guide
+page in the same commit. Item numbers never change or get reused; add new ones
+at the end of their table. Database tables are tracked separately in
+[plan/TABLES.md](plan/TABLES.md).
+
+## At a glance
+
+| Module | Stands at | Guide |
+| --- | :---: | --- |
+| [A01 Firm management](#a01-firm-management) | 🟡 | [Firm, staff and access](user-guide/firm-staff-and-access.md) |
+| [A02 Staff management](#a02-staff-management) | 🟡 | [Firm, staff and access](user-guide/firm-staff-and-access.md) |
+| [A03 Users and access](#a03-users-and-access) | 🟡 | [Firm, staff and access](user-guide/firm-staff-and-access.md) |
+| [A04 Contacts and identity](#a04-contacts-and-identity) | 🟡 | [Contacts and clients](user-guide/contacts-and-clients.md) |
+| [A05 Clients](#a05-clients) | ✅ | [Contacts and clients](user-guide/contacts-and-clients.md) |
+| [A06 Setup](#a06-setup) | 🟡 | [Setup](user-guide/setup.md) |
+| [B01 Client intake](#b01-client-intake) | 🟡 | [Enquiries](user-guide/enquiries-and-conflicts.md) |
+| [B02 Conflict checks](#b02-conflict-checks) | ✅ | [Enquiries](user-guide/enquiries-and-conflicts.md) |
+| [B03 Engagement](#b03-engagement) | ⏸ | |
+| [B04 Matters](#b04-matters) | 🟡 | [Matters](user-guide/matters.md) |
+| [B05 Workflows](#b05-workflows) | ✅ | [Tasks and workflows](user-guide/tasks-and-workflows.md) |
+| [B06 Tasks](#b06-tasks) | 🟡 | [Tasks and workflows](user-guide/tasks-and-workflows.md) |
+| [B07 Calendar and deadlines](#b07-calendar-and-deadlines) | 🟡 | [Calendar](user-guide/calendar-and-deadlines.md) |
+| [B08 Documents](#b08-documents) | 🟡 | [Documents](user-guide/documents-and-templates.md) |
+| [B09 Document automation](#b09-document-automation) | 🟡 | [Documents](user-guide/documents-and-templates.md) |
+| [B11 Court proceedings](#b11-court-proceedings) | 🟡 | [Court proceedings](user-guide/court-proceedings.md) |
+| [B12 Matter closure](#b12-matter-closure) | ⏸ | |
+| [C01 Costs and agreements](#c01-costs-and-agreements) | 🟡 | [Billing](user-guide/billing.md) |
+| [C02 Time recording](#c02-time-recording) | 🟡 | [Billing](user-guide/billing.md) |
+| [C03 Disbursements](#c03-disbursements) | 🟡 | [Billing](user-guide/billing.md) |
+| [C04 Invoices and payments](#c04-invoices-and-payments) | 🟡 | [Billing](user-guide/billing.md) |
+| [C05 Trust accounting](#c05-trust-accounting) | 🟡 | [Trust money](user-guide/trust.md). **Not for real trust money yet** |
+| [D03 Audit](#d03-audit) | 🟡 | |
+| [Everything else in the plan](#modules-not-started) | ⬜ | |
+
+## Foundation
+
+### A01 Firm management
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| A01.1 | Many firms on one system, each seeing only its own data | ✅ | Tested for every module |
+| A01.2 | Each firm on its own web address | ✅ | |
+| A01.3 | Change the firm's name, time zone and locale | ✅ | |
+| A01.4 | Offices, departments and job titles | ✅ | |
+| A01.5 | Manage the firm's web addresses | 🟡 | Shown only. No way to change them |
+| A01.6 | Firm settings | 🟡 | Stored, but only the trust setting (C05.22) has a screen |
+| A01.7 | Create a new firm from a screen | ⬜ | Done by a script |
+| A01.8 | Delete a firm | ⬜ | Needs each module to remove its own records first |
+| A01.9 | Use the firm's own time zone for "today" | ⬜ | "Today" is Sydney's; escalation uses the server's |
+
+### A02 Staff management
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| A02.1 | Staff records, with or without a login | ✅ | |
+| A02.2 | Staff in several offices and departments | ✅ | |
+| A02.3 | Practising certificates kept as history | ✅ | |
+| A02.4 | Inactive staff keep their past work | ✅ | |
+| A02.5 | Reminders before a certificate expires | ⬜ | Needs A07 |
+| A02.6 | Dated history of office and department moves | ⬜ | |
+
+### A03 Users and access
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| A03.1 | Sign in and sign out; 12-hour sessions | ✅ | |
+| A03.2 | Add, change and deactivate users; reset passwords | ✅ | |
+| A03.3 | Roles with chosen permissions | ✅ | |
+| A03.4 | A firm cannot lock itself out (always one active owner) | ✅ | |
+| A03.5 | Two people editing the same record cannot overwrite each other | ✅ | |
+| A03.6 | Multi-factor sign-in | ⬜ | Needed before real client data |
+| A03.7 | Sign out after a short time idle | ⬜ | Needed before real client data |
+| A03.8 | "Forgot password" and changing your own password | ⬜ | |
+| A03.9 | One login for several firms | 🚫 | One account per firm |
+
+### A04 Contacts and identity
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| A04.1 | People and organisations, with addresses, emails and phones | ✅ | |
+| A04.2 | Former names and aliases kept and searched | ✅ | |
+| A04.3 | ABN and ACN checked | ✅ | |
+| A04.4 | Relationships between contacts | ✅ | |
+| A04.5 | Archive; delete only if never a client | ✅ | |
+| A04.6 | Identity checks, keeping only the last four characters | ✅ | |
+| A04.7 | Who may instruct for an organisation | ✅ | |
+| A04.8 | Merge duplicate contacts | ⬜ | |
+| A04.9 | Reminders when an identity check is due for review | ⬜ | Needs A07 |
+
+### A05 Clients
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| A05.1 | Make a contact a client, with a unique number | ✅ | |
+| A05.2 | Former clients kept for conflict checks | ✅ | |
+| A05.3 | Joint clients stay separate people | ✅ | |
+
+### A06 Setup
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| A06.1 | Practice areas, matter types and subtypes | ✅ | |
+| A06.2 | Numbers that never repeat, with prefix and digits | ✅ | |
+| A06.3 | List of Australian states and territories | 🟡 | No screen uses it yet |
+| A06.4 | Refuse deleting a matter type that is in use | ⬜ | Today it also deletes that type's custom fields and their values |
+| A06.5 | Settings that differ by state, with versions | ⏸ | Waits for the first checked rule that needs it |
+| A06.6 | Which states and parties a matter type needs | ⬜ | |
+| A06.7 | Year or office in numbers, such as 2026/00042 | ⬜ | When a firm asks |
+| A06.8 | Ready-made practice areas for a new firm | ⬜ | |
+| A06.9 | List of courts | ⬜ | Court names are typed |
+
+## Legal work
+
+### B01 Client intake
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B01.1 | Take an enquiry with its parties | ✅ | |
+| B01.2 | Accept, decline or withdraw | ✅ | |
+| B01.3 | Convert once into clients, never twice | ✅ | |
+| B01.4 | Open the matter from the enquiry | ✅ | |
+| B01.5 | Consultations | ✅ | |
+| B01.6 | Practice area, matter type and assigned person on an enquiry | 🟡 | No screen |
+| B01.7 | Link a party to an existing contact | 🟡 | No screen |
+| B01.8 | Questions for each matter type | ⬜ | |
+| B01.9 | Web enquiry form for the public | ⬜ | |
+| B01.10 | Reminders for urgent dates | ⬜ | Needs A07 |
+
+### B02 Conflict checks
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B02.1 | Search clients, former clients, aliases, related people and other enquiries | ✅ | |
+| B02.2 | A lawyer decides every check, even with no match | ✅ | |
+| B02.3 | Consents recorded where needed | ✅ | |
+| B02.4 | Changing the parties means checking again | ✅ | |
+
+### B03 Engagement
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B03.1 | Engagement scope and acceptance | ⏸ | What must be recorded needs legal checking |
+| B03.2 | Client instructions, with earlier ones kept | ⏸ | Same |
+
+### B04 Matters
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B04.1 | Open only from a cleared enquiry | ✅ | |
+| B04.2 | Several clients, a team and other people | ✅ | |
+| B04.3 | Status kept separate from stage | ✅ | |
+| B04.4 | Parent, sub-matter and related matters | ✅ | |
+| B04.5 | Groups for reporting | ✅ | The reports themselves are F03 |
+| B04.6 | Custom fields per matter type | ✅ | |
+| B04.7 | Timeline with notes | ✅ | |
+| B04.8 | Ethical walls and restricted matters | ✅ | |
+| B04.9 | Practice area, subtype and state on a matter | 🟡 | No screen |
+| B04.10 | Choose a different primary client | ⬜ | |
+| B04.11 | Require a new type's custom fields when the type changes | ⬜ | Asked for at the next save |
+| B04.12 | Anti-money-laundering step when opening | ⏸ | Needs legal checking. See D01 |
+
+### B05 Workflows
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B05.1 | Templates with stages, steps, timing and roles | ✅ | |
+| B05.2 | Versions: running workflows keep theirs | ✅ | |
+| B05.3 | Steps that depend on others or on a custom field | ✅ | |
+| B05.4 | Start and cancel a workflow on a matter | ✅ | |
+
+### B06 Tasks
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B06.1 | Tasks with assignees, priority and dates | ✅ | |
+| B06.2 | Checklists, and tasks that wait for others | ✅ | |
+| B06.3 | Approval by a second person | ✅ | |
+| B06.4 | Escalation of late tasks to the supervisor | ✅ | |
+| B06.5 | Reminders | 🟡 | On screen only. Email needs A07 |
+| B06.6 | Only the named approver may approve | ⬜ | Anyone with the permission can |
+
+### B07 Calendar and deadlines
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B07.1 | Calendar of appointments, deadlines and hearings | ✅ | |
+| B07.2 | Deadlines with a source and a second person's check | ✅ | |
+| B07.3 | Every past date kept, with the reason | ✅ | |
+| B07.4 | Australian time zones shown as set | ✅ | |
+| B07.5 | Reminders | 🟡 | On screen only. Email needs A07 |
+| B07.6 | Appointments on a matter or for a person | 🟡 | No screen |
+| B07.7 | Outlook, Google or iCal sharing | ⬜ | Needs A08 |
+| B07.8 | Work out legal dates from rules | 🚫 | A person enters and a second checks |
+
+### B08 Documents
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B08.1 | Private upload and download, by matter | ✅ | |
+| B08.2 | Every version kept, with restore | ✅ | |
+| B08.3 | Approval of one exact version by a second person | ✅ | |
+| B08.4 | Dangerous file types refused | ✅ | |
+| B08.5 | Virus scanning | 🟡 | Built. **A scanner must be installed before going live** |
+| B08.6 | Link a document to a related one | 🟡 | No screen |
+| B08.7 | Encrypted storage and cloud storage (S3) | ⬜ | |
+| B08.8 | Record of who downloaded what | ⬜ | |
+| B08.9 | Search inside documents | ⬜ | |
+
+### B09 Document automation
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B09.1 | Templates and clauses, drafted then approved | ✅ | |
+| B09.2 | Fields, conditions, repeats and typed answers | ✅ | |
+| B09.3 | Word and PDF output | ✅ | |
+| B09.4 | Generate again with the same result | ✅ | |
+| B09.5 | Bold, tables and numbering in templates | ⬜ | |
+
+### B11 Court proceedings
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B11.1 | Proceedings with parties and representatives | ✅ | |
+| B11.2 | Listings; adjournments keep the old date | ✅ | |
+| B11.3 | Orders, with each requirement checked then made a deadline | ✅ | |
+| B11.4 | Filing and service as separate records | ✅ | |
+| B11.5 | One proceeding for several matters | 🟡 | No screen to link a second matter. The page says there is |
+| B11.6 | Correct an order, obligation or service record | 🟡 | No screen. Remove and add again |
+| B11.7 | Attach the document to a filing or service record | ⬜ | |
+
+### B12 Matter closure
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B12.1 | Close and reopen a matter | ✅ | |
+| B12.2 | Closing checks: tasks, deadlines, trust, unpaid bills | ⏸ | Depends on retention rules being checked |
+| B12.3 | History of each closing and reopening | 🟡 | On the timeline only |
+
+## Money
+
+### C01 Costs and agreements
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| C01.1 | Hourly rates with history | ✅ | |
+| C01.2 | Charging rules: hourly or fixed fee | ✅ | "No charge" has no screen |
+| C01.3 | Estimates, with a warning when passed | ✅ | |
+| C01.4 | Records of costs disclosure | ✅ | Does not judge whether it was adequate |
+| C01.5 | Costs agreements, signed and superseded | ✅ | |
+| C01.6 | Link the document to a disclosure or agreement | 🟡 | No screen |
+
+### C02 Time recording
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| C02.1 | Record time by hand or with a timer | ✅ | |
+| C02.2 | Rate fixed when recorded, rounded to the unit | ✅ | |
+| C02.3 | Change, adjust or write off time | 🟡 | No screen |
+| C02.4 | Record time for someone else | 🟡 | No screen |
+| C02.5 | Split one entry over several invoices | ⬜ | |
+
+### C03 Disbursements
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| C03.1 | Disbursements with GST and who paid | ✅ | |
+| C03.2 | Ones paid by trust or the client are never billed | ✅ | |
+| C03.3 | Change or write off a disbursement | 🟡 | No screen |
+| C03.4 | Attach receipts | 🟡 | No screen |
+
+### C04 Invoices and payments
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| C04.1 | Draft from unbilled work; the same item cannot be billed twice | ✅ | |
+| C04.2 | Issue once, then fixed | ✅ | |
+| C04.3 | Credit notes | ✅ | |
+| C04.4 | Payments, split over invoices, and reversed | ✅ | |
+| C04.5 | Choose which unbilled items to draft | 🟡 | No screen |
+| C04.6 | Invoice as a PDF, and emailing it | ⬜ | |
+| C04.7 | Bill and tax invoice content checked against the law | ⏸ | A lawyer must check until then |
+| C04.8 | Refunds, interest and statements of account | ⬜ | |
+| C04.9 | Protect credit notes against a double click | ⬜ | Invoices and payments have it |
+
+### C05 Trust accounting
+
+**Not for real trust money** until C05.23 and C05.24 are done.
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| C05.1 | General trust accounts | ✅ | |
+| C05.2 | A ledger per person per matter | ✅ | |
+| C05.3 | Numbered receipts, payments and transfers | ✅ | |
+| C05.4 | A ledger can never be overspent | ✅ | |
+| C05.5 | Written authority needed to take money out | ✅ | |
+| C05.6 | Wait 7 business days before taking costs on a bill | ✅ | Day count to be checked against current rules |
+| C05.7 | A second person authorises each payment | ✅ | |
+| C05.8 | Pay the firm's invoice from trust | ✅ | |
+| C05.9 | Corrections by reversal only | ✅ | |
+| C05.10 | Monthly three-way reconciliation, reviewed by a second person | ✅ | |
+| C05.11 | Late entries and late reconciliations shown | ✅ | |
+| C05.12 | Public holidays list | ✅ | Entered by the firm each year |
+| C05.13 | Record that a statement was given | 🟡 | Does not produce the statement |
+| C05.14 | Link a document to an authority | 🟡 | No screen |
+| C05.15 | Second person for transfers and reversals | ⬜ | |
+| C05.16 | What follows a client's objection to a bill | ⬜ | Revoke the authority by hand |
+| C05.17 | Printed receipts, cheques, EFT files and statements | ⬜ | |
+| C05.18 | Bank import and tracking each unpresented cheque | ⬜ | Entered as totals |
+| C05.19 | Monthly printouts, backups and keeping records 7 years | ⬜ | |
+| C05.20 | Controlled money, transit money, statutory deposit | ⬜ | |
+| C05.21 | Law Society reports and external examiner access | ⬜ | |
+| C05.22 | Sole practitioner may authorise their own payments | ✅ | Off until the firm turns it on |
+| C05.23 | Law Society assessment of the software | ⬜ | Outside the code. Needed before live use |
+| C05.24 | Review by a trust accounting specialist | ⬜ | Outside the code. Needed before live use |
+| C05.25 | Reminders before a trust deadline | ⬜ | Needs A07 |
+
+## Governance
+
+### D03 Audit
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| D03.1 | Every change logged: who, when, before and after | ✅ | |
+| D03.2 | Screen to read the log | ⬜ | |
+| D03.3 | Log entry saved in the same step as a money posting | ⬜ | Required by `AGENTS.md`. Today it is written just after, so a crash between the two would lose the log entry (not the posting) |
+
+## Modules not started
+
+| Module | What it will do | |
+| --- | --- | :---: |
+| A07 Notifications | Reminders in the app and by email, sent once | ⬜ |
+| A08 Integrations | Connections to other systems | ⬜ |
+| B10 Communications | Emails, calls and file notes on a matter | ⬜ |
+| C06 Office accounting | Link to Xero or MYOB; no ledger of our own | ⬜ |
+| D01 Legal compliance | Required controls and evidence, including anti-money-laundering | ⬜ |
+| D02 Risk | Risks, incidents and undertakings | ⬜ |
+| D04 Records governance | How long to keep files, legal holds, approved disposal | ⏸ |
+| E01 Wills and estate planning | Will instructions, executors, gifts, custody | ⬜ |
+| E02 Probate | Applications, grants and requisitions | ⬜ |
+| E03 Estate administration | Assets, debts and distributions | ⬜ |
+| E04 Conveyancing | Purchase, sale and settlement | ⬜ |
+| E05 Family law | Parenting and property workflows | ⬜ |
+| E06 Litigation | Evidence, chronology and offers | ⬜ |
+| E07 Commercial | Transactions, due diligence, completion | ⬜ |
+| E08 Employment | Agreements and disputes | ⬜ |
+| E09 Immigration | Applications and evidence | ⬜ |
+| F01 Client portal | Clients see what the firm publishes to them | ⬜ |
+| F02 Business development | Leads and referrers, before intake | ⬜ |
+| F03 Reports | Reports and exports | ⬜ |
+| F04 Research and knowledge | Internal know-how and citations | ⬜ |
+| F05 Management dashboard | Key figures on the dashboard, which is only a welcome page today | ⬜ |
+| G01 AI foundation | Providers, cost, audit and redaction | ⬜ |
+| G02 Document intelligence | Read documents into data a person reviews | ⬜ |
+| G03 Legal AI assistant | Answers from what the user may see | ⬜ |
+| G04 Knowledge retrieval | Search with sources | ⬜ |
+| G05 AI agents | Proposed actions a person approves | ⬜ |
+| G06 AI communication | Calls and notes, with consent | ⬜ |
+
+Decided order: engagement and closure, then wills, probate and estate
+administration. See
+[architecture/overview.md](architecture/overview.md#6-delivery-groups).
+
+## Changelog
+
+Newest first.
+
+| Date | What changed | Items |
+| --- | --- | --- |
+| 20 Dec 2026 | User guide and this checklist added | |
+| 20 Dec 2026 | Trust: a sole practitioner may authorise their own payments, if the firm allows it | C05.22 |
+| 20 Dec 2026 | Trust: second person for payments, the wait before costs, holidays, late records | C05.6, C05.7, C05.11, C05.12 |
+| 19 Dec 2026 | Group 13: trust accounting | C05 |
+| 16 Dec 2026 | Group 12: costs, time, disbursements, invoices and payments | C01 to C04 |
+| 16 Dec 2026 | Group 11: documents and document automation | B08, B09 |
+| 16 Dec 2026 | Group 10: calendar, deadlines and court proceedings | B07, B11 |
+| 16 Dec 2026 | Group 9: workflows and tasks | B05, B06 |
+| 15 Dec 2026 | Group 8: matters and ethical walls | B04 |
+| 15 Dec 2026 | Group 7: enquiries, conflict checks and identity | B01, B02, A04 |
+| 15 Dec 2026 | Groups 5 and 6: setup, staff, contacts and clients | A02, A04 to A06 |
+| 13 Dec 2026 | Group 4: sign-in and admin screens | A01, A03 |
+| 13 Dec 2026 | Group 3: users, roles, sign-in and the change log | A03, D03 |
+| 13 Dec 2026 | Groups 1 and 2: project skeleton, many firms on one system | A01 |

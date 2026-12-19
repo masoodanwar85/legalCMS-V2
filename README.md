@@ -29,6 +29,8 @@ plain `localhost` is no firm.
 
 | | |
 | --- | --- |
+| [docs/user-guide/](docs/user-guide/README.md) | How to use the software: every screen and common task, for anyone in a firm |
+| [docs/FEATURES.md](docs/FEATURES.md) | What is built, what is not, and the changelog |
 | [AGENTS.md](AGENTS.md) | Rules, commands and CFML traps for anyone changing the code |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | Stack, tenancy, auth and module decisions, and the delivery groups |
 | [docs/architecture/admin-screens.md](docs/architecture/admin-screens.md) | Sign-in, the admin screens and the endpoints behind them |

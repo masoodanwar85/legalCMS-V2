@@ -101,6 +101,10 @@ relies on it.
 records a before/after snapshot. A legal system has to be able to say who
 changed what, and when.
 
+**The user guide and feature checklist stay in step.** A change that adds,
+removes or changes a feature or a screen updates, in the same commit, its page
+in `docs/user-guide/` and its item and the changelog in `docs/FEATURES.md`.
+
 ## Testing
 
 - Integration specs write real rows. **Migrations must have run.**

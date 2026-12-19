@@ -41,6 +41,9 @@ Then build it in this order, one step at a time:
    permissions, and anything deliberately postponed. Start from the plan's
    module specs in `docs/plan/modules/` (see `docs/plan/README.md` for which
    ones this module covers) and its chapter in `docs/plan/knowledge/`.
+9. A page in `docs/user-guide/` (linked from its README) written for people who
+   use the software, and the module's items and a changelog row in
+   `docs/FEATURES.md`.
 
 Before finishing: run the `tenant-isolation-reviewer` and `cfml-reviewer`
 agents, `npm run build`, `npx vitest run` and `npm run lint` in `web/`, and the
