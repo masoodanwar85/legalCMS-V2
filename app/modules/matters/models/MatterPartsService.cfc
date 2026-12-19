@@ -10,6 +10,7 @@ component singleton {
 	property name="timeline"       inject="MatterEventRepository@matters";
 	property name="walls"          inject="MatterAccessService@matters";
 	property name="matterService"  inject="MatterService@matters";
+	property name="engagements"    inject="EngagementService@matters";
 	property name="clientRecords"  inject="ClientRepository@clients";
 	property name="contactRecords" inject="ContactRepository@clients";
 	property name="staffRecords"   inject="StaffRepository@core";
@@ -81,6 +82,7 @@ component singleton {
 			}
 
 			note( arguments.firmId, arguments.user, link.matterId, "client", "A client was removed" );
+			variables.engagements.clientRemoved( arguments.firmId, arguments.user, link.matterId );
 		}
 
 		return this;

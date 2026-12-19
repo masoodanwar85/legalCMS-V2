@@ -119,6 +119,52 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		return found;
 	}
 
+	/**
+	 * Of these matter ids, the ones with no wall of any kind. For a count
+	 * shown to everyone on another matter: a walled matter must not be given
+	 * away by being counted.
+	 */
+	array function unwalledIds( required numeric firmId, required array ids ){
+		if ( arguments.ids.isEmpty() ) {
+			return [];
+		}
+
+		var found = [];
+
+		for ( var row in queryExecute(
+			"SELECT m.id FROM matters m
+			 WHERE m.firm_id = :firmId AND m.id IN ( :ids ) AND m.restricted = 0
+			   AND NOT EXISTS ( SELECT 1 FROM matter_access a
+			                    WHERE a.matter_id = m.id AND a.firm_id = m.firm_id AND a.access = 'deny' )",
+			{
+				firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
+				ids    : { value : arguments.ids.toList(), cfsqltype : "cf_sql_bigint", list : true }
+			},
+			{ returntype : "array" }
+		) ) {
+			found.append( javacast( "long", row.id ) );
+		}
+
+		return found;
+	}
+
+	/**
+	 * Lock the matter's row until the transaction ends, so two people closing
+	 * or reopening it take turns. Call first inside a `transaction`: what is
+	 * read after it is then as committed now.
+	 *
+	 * @return its status as committed now, or "" when there is no such matter
+	 */
+	string function lockRow( required numeric firmId, required numeric id ){
+		return queryExecute(
+			"SELECT status FROM matters WHERE id = :id AND firm_id = :firmId FOR UPDATE",
+			{
+				id     : { value : arguments.id, cfsqltype : "cf_sql_bigint" },
+				firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" }
+			}
+		).status;
+	}
+
 	boolean function isVisible( required numeric firmId, required numeric viewerId, required numeric id ){
 		return !visibleIds( arguments.firmId, arguments.viewerId, [ arguments.id ] ).isEmpty();
 	}

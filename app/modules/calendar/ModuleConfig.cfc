@@ -28,6 +28,8 @@ component {
 	}
 
 	function onLoad(){
+		wirebox.getInstance( "ClosureCheckRegistry@matters" ).register( "DeadlineClosureCheck@calendar" );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "calendar", module = "calendar", handler = "CalendarApi", only = "index" )

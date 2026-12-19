@@ -7,9 +7,8 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 95 |
+| Built | 102 |
 | Not planned | 2 |
-| In Groups 8 to 13 | 7 |
 | Not scheduled yet (later modules) | 99 |
 | **Total** | **203** |
 
@@ -71,10 +70,10 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B02 Conflict Management | `conflict_matches` | Built |
 | B02 Conflict Management | `conflict_decisions` | Built |
 | B02 Conflict Management | `conflict_consents` | Built |
-| B03 Engagement Management | `engagements` | Group 8, held back: engagement and costs disclosure |
-| B03 Engagement Management | `engagement_matters` | Group 8, held back: engagement and costs disclosure |
-| B03 Engagement Management | `instructions` | Group 8, held back: engagement and costs disclosure |
-| B03 Engagement Management | `engagement_acceptances` | Group 8, held back: engagement and costs disclosure |
+| B03 Engagement Management | `engagements` | Built |
+| B03 Engagement Management | `engagement_matters` | Built |
+| B03 Engagement Management | `instructions` | Built |
+| B03 Engagement Management | `engagement_acceptances` | Built |
 | B04 Matter Management | `matters` | Built |
 | B04 Matter Management | `matter_clients` | Built |
 | B04 Matter Management | `matter_participants` | Built |
@@ -116,9 +115,9 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B11 Court Proceedings | `court_order_obligations` | Built |
 | B11 Court Proceedings | `document_filings` | Built |
 | B11 Court Proceedings | `document_services` | Built |
-| B12 Matter Closure and Archiving | `closure_requests` | Group 8, held back: closure with retention and holds |
-| B12 Matter Closure and Archiving | `closure_checks` | Group 8, held back: closure with retention and holds |
-| B12 Matter Closure and Archiving | `matter_closure_cycles` | Group 8, held back: closure with retention and holds |
+| B12 Matter Closure and Archiving | `closure_requests` | Built |
+| B12 Matter Closure and Archiving | `closure_checks` | Built |
+| B12 Matter Closure and Archiving | `matter_closure_cycles` | Built |
 | C01 Legal Costs and Agreements | `cost_estimates` | Built |
 | C01 Legal Costs and Agreements | `cost_disclosures` | Built |
 | C01 Legal Costs and Agreements | `cost_agreements` | Built |

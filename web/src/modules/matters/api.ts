@@ -276,6 +276,197 @@ export const removeAccess = async (id: number) => {
   await api.delete<null>(`/matter-access/${id}`)
 }
 
+// ---- engagements and instructions -------------------------------------------------------
+
+export type EngagementStatus = 'draft' | 'partly_accepted' | 'accepted' | 'superseded' | 'ended'
+
+export type AcceptanceMethod =
+  'signed' | 'electronic_signature' | 'email' | 'in_person' | 'phone' | 'other'
+export const ACCEPTANCE_METHODS: AcceptanceMethod[] = [
+  'signed',
+  'electronic_signature',
+  'email',
+  'in_person',
+  'phone',
+  'other',
+]
+
+export interface EngagementAcceptance {
+  id: number
+  clientId: number
+  clientName: string
+  acceptedOn: string
+  acceptanceMethod: AcceptanceMethod
+  acceptedByName: string
+  authorityNote: string
+  evidenceNote: string
+  recordedByName: string
+}
+
+export interface Engagement {
+  id: number
+  version: number
+  title: string
+  scope: string
+  exclusions: string
+  status: EngagementStatus
+  replacesEngagementId: number | ''
+  endedOn: string
+  endedReason: string
+  createdByName: string
+  createdAt: string
+  matters: MatterHeadline[]
+  acceptances: EngagementAcceptance[]
+  outstanding: { clientId: number; name: string }[]
+}
+
+export interface EngagementInput {
+  matterIds: number[]
+  title: string
+  scope: string
+  exclusions: string
+}
+
+export const listEngagements = async (matterId: number) =>
+  (await api.get<Engagement[]>(`/engagements?matterId=${matterId}`)).data
+export const createEngagement = async (
+  input: EngagementInput & { replacesEngagementId?: number },
+) => (await api.post<Engagement>('/engagements', input)).data
+export const updateEngagement = async (id: number, input: EngagementInput & { version: number }) =>
+  (await api.patch<Engagement>(`/engagements/${id}`, input)).data
+export const acceptEngagement = async (
+  id: number,
+  input: {
+    clientId: number
+    acceptedOn: string
+    acceptanceMethod: AcceptanceMethod
+    acceptedByName: string
+    authorityNote: string
+    evidenceNote: string
+    version: number
+  },
+) => (await api.post<Engagement>(`/engagements/${id}/accept`, input)).data
+export const finishEngagement = async (id: number, reason: string, version: number) =>
+  (await api.post<Engagement>(`/engagements/${id}/finish`, { reason, version })).data
+
+export type GivenHow = 'in_person' | 'phone' | 'video' | 'email' | 'letter' | 'other'
+export const GIVEN_HOW: GivenHow[] = ['in_person', 'phone', 'video', 'email', 'letter', 'other']
+
+export interface Instruction {
+  id: number
+  clientId: number
+  clientName: string
+  givenOn: string
+  givenHow: GivenHow
+  instruction: string
+  givenByName: string
+  authorityNote: string
+  supersedesInstructionId: number | ''
+  supersededById: number | ''
+  recordedByName: string
+  createdAt: string
+}
+
+export const listInstructions = async (matterId: number) =>
+  (await api.get<Instruction[]>(`/instructions?matterId=${matterId}`)).data
+export const recordInstruction = async (input: {
+  matterId: number
+  clientId: number
+  givenOn: string
+  givenHow: GivenHow
+  instruction: string
+  givenByName: string
+  authorityNote: string
+  supersedesInstructionId?: number
+}) => (await api.post<Instruction>('/instructions', input)).data
+
+// ---- closing and reopening ----------------------------------------------------------
+
+export interface ClosureCheck {
+  checkKey: string
+  label: string
+  result: 'clear' | 'attention' | 'confirm'
+  detail: string
+  note: string
+  notedByName: string
+}
+
+export interface ClosureRequest {
+  id: number
+  version: number
+  matterId: number
+  status: 'open' | 'closed' | 'cancelled'
+  outcome: string
+  requestedByName: string
+  createdAt: string
+  decidedAt: string
+  decidedByName: string
+  cancelledReason: string
+  canClose: boolean
+  checks: ClosureCheck[]
+}
+
+export interface ClosureCycle {
+  cycleNumber: number
+  closedOn: string
+  closedByName: string
+  reopenedOn: string
+  reopenedByName: string
+  reopenedReason: string
+  /** Empty for a matter closed before closings were recorded. */
+  request: ClosureRequest | Record<string, never>
+}
+
+export interface MatterClosures {
+  /** The closing under way, or empty. */
+  current: ClosureRequest | Record<string, never>
+  cycles: ClosureCycle[]
+}
+
+export const getClosures = async (matterId: number) =>
+  (await api.get<MatterClosures>(`/matter-closures?matterId=${matterId}`)).data
+export const startClosing = async (matterId: number, outcome: string) =>
+  (await api.post<ClosureRequest>('/matter-closures', { matterId, outcome })).data
+export const recheckClosing = async (id: number) =>
+  (await api.post<ClosureRequest>(`/matter-closures/${id}/recheck`, {})).data
+export const explainCheck = async (id: number, checkKey: string, note: string, version: number) =>
+  (await api.post<ClosureRequest>(`/matter-closures/${id}/explain`, { checkKey, note, version }))
+    .data
+export const cancelClosing = async (id: number, reason: string) =>
+  (await api.post<ClosureRequest>(`/matter-closures/${id}/cancel`, { reason })).data
+export const closeMatter = async (id: number, version: number) =>
+  (await api.post<ClosureRequest>(`/matter-closures/${id}/close`, { version })).data
+export const reopenMatter = async (matterId: number, reason: string, version: number) =>
+  (await api.post<Matter>(`/matters/${matterId}/reopen`, { reason, version })).data
+
+/** The closing in a reply that uses {} for "none". */
+export const closingOf = (found: ClosureRequest | Record<string, never>): ClosureRequest | null =>
+  'id' in found ? (found as ClosureRequest) : null
+
+/**
+ * The note shown beside each check after a reload: what the person was typing
+ * is kept, unless the finding it explained has changed.
+ */
+export function notesAfterReload(
+  before: ClosureCheck[],
+  typed: Record<string, string>,
+  fresh: ClosureCheck[],
+): Record<string, string> {
+  return Object.fromEntries(
+    fresh.map((check) => {
+      const was = before.find((b) => b.checkKey === check.checkKey)
+      const draft = typed[check.checkKey]
+      const keep =
+        was !== undefined &&
+        draft !== undefined &&
+        draft !== was.note &&
+        was.result === check.result &&
+        was.detail === check.detail
+      return [check.checkKey, keep ? draft : check.note]
+    }),
+  )
+}
+
 // ---- setup: stages, groups, custom fields ---------------------------------------------
 
 export interface Stage {

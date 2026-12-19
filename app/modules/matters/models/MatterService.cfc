@@ -245,7 +245,9 @@ component singleton {
 	}
 
 	/**
-	 * Change what is sent. Closing sets the closed date; reopening clears it.
+	 * Change what is sent. The status moves only between open and on hold:
+	 * closing and reopening are ClosureService's, which keeps their checks and
+	 * history. Sending the status a matter already has changes nothing.
 	 *
 	 * @throws Matters.NotFound, Matters.InvalidMatter, Persistence.Stale
 	 */
@@ -264,13 +266,17 @@ component singleton {
 			data[ "status" ] = reader.readChoice( arguments.input.status, variables.STATUS_LIST, "status", variables.ERROR );
 
 			if ( data.status != current.status ) {
-				changes.append( { kind : "status", summary : "Status changed from #labelOf( current.status )# to #labelOf( data.status )#" } );
-
-				if ( data.status == "closed" ) {
-					data[ "closedOn" ] = dateFormat( now(), "yyyy-mm-dd" );
-				} else if ( current.status == "closed" ) {
-					data[ "closedOn" ] = "";
+				if ( data.status == "closed" || current.status == "closed" ) {
+					throw(
+						type         = variables.ERROR,
+						message      = data.status == "closed"
+							? "Close a matter through its closing checks."
+							: "This matter is closed. Reopen it, giving a reason.",
+						extendedInfo = "status"
+					);
 				}
+
+				changes.append( { kind : "status", summary : "Status changed from #labelOf( current.status )# to #labelOf( data.status )#" } );
 			}
 		}
 

@@ -118,21 +118,19 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			describe( "changing a matter", function(){
 
-				it( "closes and reopens, and keeps both on the timeline", function(){
-					var made   = openMatter( "Casey Closer", "Closing test" );
-					var closed = call( "/api/v1/matters/#made.id#", "PATCH", { status : "closed", version : made.version }, clerkToken );
+				it( "moves between open and on hold, but is not closed by changing its status", function(){
+					var made = openMatter( "Casey Closer", "Status test" );
+					var held = call( "/api/v1/matters/#made.id#", "PATCH", { status : "on_hold", version : made.version }, clerkToken );
 
-					expect( closed.status ).toBe( 200 );
-					expect( closed.body.data.closedOn ).toBe( dateFormat( now(), "yyyy-mm-dd" ) );
+					expect( held.status ).toBe( 200 );
+					expect( held.body.data.timeline.map( ( e ) => e.kind ) ).toInclude( "status" );
 					expect( call( "/api/v1/matters/#made.id#", "PATCH", { status : "open", version : made.version }, clerkToken ).status ).toBe( 409 );
 
-					var reopened = call( "/api/v1/matters/#made.id#", "PATCH", { status : "open", version : closed.body.data.version }, clerkToken );
+					var refused = call( "/api/v1/matters/#made.id#", "PATCH", { status : "closed" }, ownerToken );
 
-					expect( reopened.body.data.closedOn ).toBe( "" );
-
-					var kinds = reopened.body.data.timeline.map( ( e ) => e.kind );
-
-					expect( kinds.filter( ( k ) => k == "status" ).len() ).toBe( 2 );
+					expect( refused.status ).toBe( 422 );
+					expect( refused.body.error.fieldErrors ).toHaveKey( "status" );
+					expect( call( "/api/v1/matters/#made.id#", "GET", {}, ownerToken ).body.data.status ).toBe( "on_hold" );
 				} );
 
 				it( "puts a matter under a parent, but never in a loop", function(){

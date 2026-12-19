@@ -5,8 +5,10 @@ import {
   headlineOf,
   keyFromLabel,
   labelOf,
+  notesAfterReload,
   splitChoices,
   stagesFor,
+  type ClosureCheck,
   type Stage,
 } from '../api'
 
@@ -70,5 +72,29 @@ describe('matters helpers', () => {
     expect(keyFromLabel('Settlement date')).toBe('settlement_date')
     expect(keyFromLabel('  2nd Vendor (name) ')).toBe('nd_vendor_name')
     expect(keyFromLabel('Title reference #')).toBe('title_reference')
+  })
+
+  it('keeps a half-written closing note only while its finding stands', () => {
+    const check = (checkKey: string, detail: string, note = ''): ClosureCheck => ({
+      checkKey,
+      detail,
+      note,
+      label: checkKey,
+      result: 'attention',
+      notedByName: '',
+    })
+    const before = [check('tasks', '1 open'), check('invoices', '1 unpaid'), check('custody', 'x')]
+    const fresh = [
+      check('tasks', '1 open'),
+      check('invoices', '2 unpaid'),
+      check('custody', 'x', 'Returned'),
+    ]
+    const typed = { tasks: 'Not needed', invoices: 'Paid by plan', custody: '' }
+    expect(notesAfterReload(before, typed, fresh)).toEqual({
+      tasks: 'Not needed',
+      invoices: '',
+      custody: 'Returned',
+    })
+    expect(notesAfterReload([], {}, fresh).custody).toBe('Returned')
   })
 })

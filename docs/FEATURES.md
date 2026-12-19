@@ -32,7 +32,7 @@ at the end of their table. Database tables are tracked separately in
 | [A06 Setup](#a06-setup) | 🟡 | [Setup](user-guide/setup.md) |
 | [B01 Client intake](#b01-client-intake) | 🟡 | [Enquiries](user-guide/enquiries-and-conflicts.md) |
 | [B02 Conflict checks](#b02-conflict-checks) | ✅ | [Enquiries](user-guide/enquiries-and-conflicts.md) |
-| [B03 Engagement](#b03-engagement) | ⏸ | |
+| [B03 Engagement](#b03-engagement) | 🟡 | [Matters](user-guide/matters.md#record-the-engagement) |
 | [B04 Matters](#b04-matters) | 🟡 | [Matters](user-guide/matters.md) |
 | [B05 Workflows](#b05-workflows) | ✅ | [Tasks and workflows](user-guide/tasks-and-workflows.md) |
 | [B06 Tasks](#b06-tasks) | 🟡 | [Tasks and workflows](user-guide/tasks-and-workflows.md) |
@@ -40,7 +40,7 @@ at the end of their table. Database tables are tracked separately in
 | [B08 Documents](#b08-documents) | 🟡 | [Documents](user-guide/documents-and-templates.md) |
 | [B09 Document automation](#b09-document-automation) | 🟡 | [Documents](user-guide/documents-and-templates.md) |
 | [B11 Court proceedings](#b11-court-proceedings) | 🟡 | [Court proceedings](user-guide/court-proceedings.md) |
-| [B12 Matter closure](#b12-matter-closure) | ⏸ | |
+| [B12 Matter closure](#b12-matter-closure) | 🟡 | [Matters](user-guide/matters.md#close-a-matter) |
 | [C01 Costs and agreements](#c01-costs-and-agreements) | 🟡 | [Billing](user-guide/billing.md) |
 | [C02 Time recording](#c02-time-recording) | 🟡 | [Billing](user-guide/billing.md) |
 | [C03 Disbursements](#c03-disbursements) | 🟡 | [Billing](user-guide/billing.md) |
@@ -156,8 +156,11 @@ at the end of their table. Database tables are tracked separately in
 
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
-| B03.1 | Engagement scope and acceptance | ⏸ | What must be recorded needs legal checking |
-| B03.2 | Client instructions, with earlier ones kept | ⏸ | Same |
+| B03.1 | Engagement scope and acceptance | ✅ | Each client accepts separately. Does not judge whether it is adequate |
+| B03.2 | Client instructions, with earlier ones kept | ✅ | |
+| B03.3 | A change of scope replaces the engagement and keeps the old one | ✅ | |
+| B03.4 | One engagement for several matters of the same clients | ✅ | Linked matters only, on screen |
+| B03.5 | Attach the document to an engagement or acceptance | ⬜ | A note says where it is |
 
 ### B04 Matters
 
@@ -249,9 +252,11 @@ at the end of their table. Database tables are tracked separately in
 
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
-| B12.1 | Close and reopen a matter | ✅ | |
-| B12.2 | Closing checks: tasks, deadlines, trust, unpaid bills | ⏸ | Depends on retention rules being checked |
-| B12.3 | History of each closing and reopening | 🟡 | On the timeline only |
+| B12.1 | Close and reopen a matter | ✅ | Needs the Close matters permission |
+| B12.2 | Closing checks: tasks, deadlines, trust, unpaid bills | ✅ | Also proceedings, unbilled work, sub-matters and original documents |
+| B12.3 | History of each closing and reopening | ✅ | |
+| B12.4 | Closing checks the firm defines itself | ⬜ | |
+| B12.5 | How long to keep a closed file, legal holds and disposal | ⏸ | Retention rules need legal checking |
 
 ## Money
 
@@ -373,8 +378,7 @@ at the end of their table. Database tables are tracked separately in
 | G05 AI agents | Proposed actions a person approves | ⬜ |
 | G06 AI communication | Calls and notes, with consent | ⬜ |
 
-Decided order: engagement and closure, then wills, probate and estate
-administration. See
+Decided order: wills, then probate and estate administration. See
 [architecture/overview.md](architecture/overview.md#6-delivery-groups).
 
 ## Changelog
@@ -383,6 +387,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 20 Dec 2026 | Group 14: engagement, client instructions, and closing with checks. Closing now needs its own permission | B03, B12 |
 | 20 Dec 2026 | Invoices, credits, payments and trust postings are saved together with their log entry | D03.3 |
 | 20 Dec 2026 | User guide and this checklist added | |
 | 20 Dec 2026 | Trust: a sole practitioner may authorise their own payments, if the firm allows it | C05.22 |

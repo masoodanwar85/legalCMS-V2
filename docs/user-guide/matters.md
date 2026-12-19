@@ -3,8 +3,9 @@
 A matter is one piece of work for one or more clients. Its page is where most
 of the day's work happens.
 
-**Permissions:** View matters and Manage matters. Ethical walls need **Manage
-ethical walls**. Each card on the page also needs its own area's permission,
+**Permissions:** View matters and Manage matters. Closing and reopening need
+**Close matters**, which only the owner role has at first. Ethical walls need
+**Manage ethical walls**. Each card on the page also needs its own area's permission,
 such as View billing.
 
 ## Screens
@@ -20,6 +21,8 @@ The cards on a matter's page:
 | Card | What it holds | Guide |
 | --- | --- | --- |
 | Details | Title, status, type, stage, group, custom fields | This page |
+| Engagement | What the firm agreed to do, and who accepted it | This page |
+| Client instructions | What the clients told the firm to do | This page |
 | Tasks | Workflows and tasks | [Tasks and workflows](tasks-and-workflows.md) |
 | Deadlines | Legal deadlines | [Calendar and deadlines](calendar-and-deadlines.md) |
 | Court proceedings | Court cases | [Court proceedings](court-proceedings.md) |
@@ -27,6 +30,7 @@ The cards on a matter's page:
 | Billing | Time, disbursements and invoices | [Billing](billing.md) |
 | Costs | How it is charged, estimates, disclosures, agreements | [Billing](billing.md#set-up-costs-on-a-matter) |
 | Trust money | Trust ledgers and what they hold | [Trust money](trust.md) |
+| Closing | The checks before closing, and every earlier closing | This page |
 | Timeline | What happened and when, and your notes | This page |
 | Clients, Team, Other people, Linked matters | Who and what is connected | This page |
 | Ethical wall | Who may not, or who alone may, see it | This page |
@@ -50,21 +54,65 @@ It gets the next matter number, and the prospective clients become its clients.
 
 Change the fields on the **Details** card and choose **Save**.
 
-- **Status**: Open, On hold or Closed.
+- **Status**: Open or On hold. To close it, see
+  [Close a matter](#close-a-matter).
 - **Stage**: where the work is up to. The choices come from
   [Setup](setup.md#add-stages). Changing the matter type clears a stage that
   does not belong to the new type.
 
-## Close or reopen a matter
+## Record the engagement
 
-Set **Status** to Closed and choose **Save**. The closing date is recorded. A
-closed matter takes no new tasks, deadlines, time or disbursements. To reopen
-it, set the status back to Open.
+> The software records what was agreed. It does not tell you whether an
+> engagement is needed, or whether its wording is good enough.
 
-> Closing does not check anything for you. Before closing, look for open tasks
-> and deadlines, unbilled time, unpaid invoices and money still in trust.
+1. On the **Engagement** card, choose **New engagement**.
+2. Type what the firm will do, and what is not included. If the same clients
+   have linked matters, you can choose those it also covers.
+3. Choose **Save draft**. You can still **Edit** it.
+4. When a client accepts, choose **Record acceptance**. Choose the client, the
+   date and how, and say where the signed copy or message is. If someone else
+   accepted for them, record who and on what authority.
 
-A matter is never deleted.
+Each client accepts separately. It shows as Accepted once all of them have.
+After the first acceptance the text cannot change.
+
+**If the work changes**, choose **Replace** and write the new engagement. The
+old one stays in force until every client has accepted the new one, and is kept.
+The new one must cover every open matter the old one did.
+**End** finishes an engagement that no longer applies.
+
+## Record an instruction
+
+On the **Client instructions** card, choose **Record instruction**. Choose the
+client, when and how they told you, and type what they said.
+
+Instructions cannot be edited. If the client changes their mind, choose
+**Replace** beside the old one. Both stay on the record.
+
+## Close a matter
+
+1. On the **Closing** card, choose **Start closing**, type how the matter ended,
+   and choose **Run the checks**. It looks for open sub-matters, tasks,
+   deadlines and proceedings, unbilled work, unpaid invoices and trust money.
+   It does not count matters behind an ethical wall, so check those yourself.
+2. Finish what is still open, then choose **Check again**. If something may stay
+   open, type a note saying why. You must always say what happened to original
+   documents, because the software does not track them, and on a fixed-fee
+   matter whether the fee has been billed.
+3. Choose **Save notes**.
+4. Someone with the **Close matters** permission chooses **Close matter**.
+
+The checks run once more at that moment. If something has changed, the matter
+stays open and that point needs a new note. **Stop closing** abandons it.
+
+A closed matter takes no new tasks, deadlines, time, disbursements, engagements
+or instructions. A matter is never deleted, and closing does not say when its
+file may be destroyed.
+
+## Reopen a matter
+
+On the **Closed** card, choose **Reopen matter** and say why. Each earlier
+closing stays listed there, with its checks and notes.
 
 ## Add people
 
@@ -107,5 +155,7 @@ You cannot deny yourself, and a restricted matter must keep at least one person.
 
 - Choosing a practice area, subtype or state on the screen, or choosing a
   different existing client as primary.
-- Letters of engagement, a closing checklist, file retention and legal holds.
+- Printing a letter of engagement, or attaching the signed copy to the
+  engagement. Keep it under Documents.
+- Adding your own closing checks, file retention and legal holds.
 - File notes and emails. Use timeline notes for now.

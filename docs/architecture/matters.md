@@ -55,7 +55,9 @@ Permissions come from `2026_12_17_100100_seed_matter_permissions`.
   clients (the first is primary), the responsible person, the opener's access
   if restricted, custom values, and an "opened" timeline entry.
 - **A matter is closed, never deleted.** Closing sets the closed date;
-  reopening clears it. Both go on the timeline.
+  reopening clears it. Both go on the timeline, and both go through the closing
+  checks and history in [engagement-and-closure.md](engagement-and-closure.md),
+  never through a status edit.
 - **At least one client.** Removing the last client is refused; removing the
   primary promotes the next.
 - **One responsible person.** Making someone responsible moves whoever held
@@ -80,15 +82,14 @@ Permissions come from `2026_12_17_100100_seed_matter_permissions`.
   walls needs `matters.walls`, which the default staff role does not get.
   A walled-out user does not see even the id of a hidden parent, and cannot
   move a matter out from under it.
-- **Held back from this group.** The plan also places engagement (B03:
-  engagements, instructions, acceptances), closure (B12), records retention,
-  legal holds and an AML check at opening near here. They are not built,
-  because what each must record depends on costs disclosure, retention and
-  AML/CTF obligations that have not been verified for this product. AUSTRAC's
+- **Held back from this group.** Engagement (B03) and closure (B12) came later,
+  in group 14: see [engagement-and-closure.md](engagement-and-closure.md).
+  Records retention, legal holds and an AML check at opening are still not
+  built, because what each must record depends on retention and AML/CTF
+  obligations that have not been verified for this product. AUSTRAC's
   reforms bring lawyers providing certain designated services under the
   AML/CTF Act from 1 July 2026, but which services, and what a firm must do,
   is for the firm and its adviser; nothing here claims a matter is compliant.
-  They are recorded in [TABLES.md](../plan/TABLES.md) as held back.
 
 ## Endpoints
 
@@ -97,7 +98,7 @@ Permissions come from `2026_12_17_100100_seed_matter_permissions`.
 | `GET /api/v1/matters?q=&status=&clientId=&staffId=&page=` | `matters.view` | Paged summaries the caller may see |
 | `GET /api/v1/matters/:id` | `matters.view` | The whole matter: clients, participants, team, parent, sub-matters, related, custom fields, latest 20 timeline entries |
 | `POST /api/v1/matters` | `matters.manage` | `{ enquiryId, title, description?, practiceAreaId?, matterTypeId?, matterSubtypeId?, jurisdictionId?, stageId?, parentMatterId?, matterGroupId?, responsibleStaffId?, openedOn?, restricted?, customFields? }`; `restricted` counts only with `matters.walls` |
-| `PATCH /api/v1/matters/:id` | `matters.manage` | Any of those (not `enquiryId`), `status`, `version` |
+| `PATCH /api/v1/matters/:id` | `matters.manage` | Any of those (not `enquiryId`), `status` (`open` or `on_hold`), `version` |
 | `POST /api/v1/matters/:id/restrict`, `.../unrestrict` | `matters.walls` | `{ version? }` |
 | `POST /api/v1/matter-clients`, `DELETE .../:id` | `matters.manage` | `{ matterId, clientId, isPrimary? }` |
 | `POST /api/v1/matter-participants`, `DELETE .../:id` | `matters.manage` | `{ matterId, contactId, role, description?, reference? }` |
@@ -138,8 +139,8 @@ has that module's view permission.
 
 `tests/specs/integration/matters/MattersApiSpec.cfc` (17 specs): opening from
 an accepted enquiry with its clients and team; refusing an open enquiry,
-another firm's, and a missing title; listing and search; close and reopen on
-the timeline; parent loops refused; stages kept to their type; custom values
+another firm's, and a missing title; listing and search; open and on hold, but
+not closed by a status edit; parent loops refused; stages kept to their type; custom values
 by type; a new type dropping the old stage and a switched-off stage refused;
 clients (at least one, not another firm's); one responsible person;
 participants and related matters; notes; a walled-out user sees nothing
@@ -152,8 +153,7 @@ per type, choices, custom value display, field keys).
 
 ## Not built yet
 
-- Engagement and costs disclosure (B03), closure checks and cycles (B12),
-  retention and legal holds (D04), and an AML/CTF step at opening: see above.
+- Retention and legal holds (D04), and an AML/CTF step at opening: see above.
 - Making an existing client primary (today the first client is primary, and
   the next is promoted if it is removed).
 - **Deleting a whole firm in one statement can fail once it holds matters.**

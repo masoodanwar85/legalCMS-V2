@@ -16,6 +16,9 @@ import { listStaff, type StaffMember } from '@/modules/admin/api'
 import { listClassification, type ClassificationRecord } from '@/modules/setup/api'
 import { listClients, listContacts, type Client, type ContactSummary } from '@/modules/clients/api'
 import WallsPanel from '../components/WallsPanel.vue'
+import EngagementPanel from '../components/EngagementPanel.vue'
+import InstructionsPanel from '../components/InstructionsPanel.vue'
+import ClosurePanel from '../components/ClosurePanel.vue'
 import MatterTasksPanel from '@/modules/workflow/components/MatterTasksPanel.vue'
 import MatterDeadlinesPanel from '@/modules/calendar/components/MatterDeadlinesPanel.vue'
 import MatterProceedingsPanel from '@/modules/calendar/components/MatterProceedingsPanel.vue'
@@ -61,8 +64,8 @@ import {
 
 /**
  * The matter workspace: details and custom fields, clients, the firm's
- * team, other participants, linked matters, the timeline, and (for
- * matters.walls) the ethical wall.
+ * team, other participants, linked matters, engagements and instructions,
+ * closing, the timeline, and (for matters.walls) the ethical wall.
  */
 const props = defineProps<{ id: string }>()
 
@@ -84,7 +87,8 @@ const types = ref<ClassificationRecord[]>([])
 const staff = ref<StaffMember[]>([])
 
 const option = (value: string) => ({ label: labelOf(value), value })
-const statusOptions = STATUSES.map(option)
+// Closing and reopening are done from the Closing card.
+const statusOptions = STATUSES.filter((s) => s !== 'closed').map(option)
 const teamRoleOptions = TEAM_ROLES.map(option)
 const participantRoleOptions = PARTICIPANT_ROLES.map(option)
 
@@ -382,7 +386,11 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
                 Description
                 <Textarea v-model="form.description" rows="3" auto-resize :disabled="!canManage" />
               </label>
-              <label>
+              <div v-if="matter.status === 'closed'" class="readout">
+                Status
+                <strong>Closed</strong>
+              </div>
+              <label v-else>
                 Status
                 <Select
                   v-model="form.status"
@@ -390,7 +398,9 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
                   option-label="label"
                   option-value="value"
                   :disabled="!canManage"
+                  :invalid="!!errors.status"
                 />
+                <small v-if="errors.status" class="error">{{ errors.status }}</small>
               </label>
               <label v-if="auth.can('setup.view')">
                 Matter type
@@ -483,6 +493,10 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
           </template>
         </Card>
 
+        <EngagementPanel :matter="matter" @changed="reload" />
+
+        <InstructionsPanel :matter="matter" @changed="reload" />
+
         <MatterTasksPanel v-if="auth.can('tasks.view')" :matter="matter" @changed="reload" />
 
         <MatterDeadlinesPanel v-if="auth.can('calendar.view')" :matter="matter" />
@@ -496,6 +510,8 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
         <MatterCostsPanel v-if="auth.can('billing.view')" :matter="matter" />
 
         <MatterTrustPanel v-if="auth.can('trust.view')" :matter="matter" />
+
+        <ClosurePanel :matter="matter" @changed="reload" />
 
         <Card>
           <template #title>Timeline</template>

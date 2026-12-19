@@ -21,7 +21,7 @@ Looking for what is built and what is still to come? See the
 | [Setup](setup.md) | Matter types, stages, groups, custom fields and numbering |
 | [Enquiries and conflict checks](enquiries-and-conflicts.md) | Taking an enquiry, checking for conflicts, accepting and converting it |
 | [Contacts and clients](contacts-and-clients.md) | People and organisations, clients, relationships, identity checks |
-| [Matters](matters.md) | Opening and running a matter, its team, timeline and ethical walls |
+| [Matters](matters.md) | Opening, running and closing a matter, its engagement, instructions, team, timeline and ethical walls |
 | [Tasks and workflows](tasks-and-workflows.md) | Tasks, checklists, approval, and standard workflows |
 | [Calendar and deadlines](calendar-and-deadlines.md) | Appointments, and legal deadlines with a second person's check |
 | [Court proceedings](court-proceedings.md) | Parties, listings, adjournments, orders, filing and service |
@@ -57,6 +57,9 @@ reached from the matter's page.
 | Find or add a person or company | [Add a contact](contacts-and-clients.md#add-a-contact) |
 | Record an identity check | [Record an identity check](contacts-and-clients.md#record-an-identity-check) |
 | Open a matter | [Open a matter](matters.md#open-a-matter) |
+| Record what we were engaged to do | [Record the engagement](matters.md#record-the-engagement) |
+| Record what a client told us to do | [Record an instruction](matters.md#record-an-instruction) |
+| Close a matter | [Close a matter](matters.md#close-a-matter) |
 | Keep someone out of a matter | [Ethical walls](matters.md#put-up-an-ethical-wall) |
 | See what I have to do today | [Find your tasks](tasks-and-workflows.md#find-your-tasks) |
 | Reuse a standard list of steps | [Start a workflow](tasks-and-workflows.md#start-a-workflow-on-a-matter) |
@@ -79,6 +82,7 @@ reached from the matter's page.
 | **Client** | A contact the firm acts for. Has a client number |
 | **Enquiry** | Someone asking the firm to act, before it has agreed to |
 | **Matter** | One piece of work for one or more clients. Has a matter number |
+| **Engagement** | What the firm agreed to do on a matter, and who accepted it |
 | **User** | Someone who can sign in |
 | **Staff member** | Someone work is recorded against. May or may not be a user |
 | **Role** | A named set of permissions, given to users |

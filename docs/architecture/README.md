@@ -20,6 +20,7 @@ deliberately not built yet.
 | [clients.md](clients.md) | `clients` | Contacts, their details, names and relationships, and clients (group 6) |
 | [intake.md](intake.md) | `clients` | Enquiries, conflict checks and decisions, consultations, identity checks and authorities to instruct (group 7) |
 | [matters.md](matters.md) | `matters` | Matters opened from cleared enquiries: clients, team, other people, linked matters, stages, groups, custom fields, the timeline and ethical walls (group 8) |
+| [engagement-and-closure.md](engagement-and-closure.md) | `matters` | Engagement scope and each client's acceptance, client instructions, closing checks from every module, and the history of closings and reopenings (group 14) |
 | [workflow.md](workflow.md) | `workflow` | Workflow templates with versions, stages and steps; workflows started on matters; tasks with dependencies, checklists, approval, reminders and escalation (group 9) |
 | [calendar.md](calendar.md) | `calendar` | Calendar events; legal deadlines with their source, second-person verification and revision history; court proceedings with parties, listings and adjournments, orders and obligations, filing and service (group 10) |
 | [documents.md](documents.md) | `documents` | Documents of a matter in private storage, versions never changed, malware scan, approval of one exact version; templates and clauses with approved text, generation as .docx and PDF, reproducible regeneration (group 11) |

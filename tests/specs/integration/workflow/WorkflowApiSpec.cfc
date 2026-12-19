@@ -251,7 +251,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 					var closed = openMatter( "Cleo Closed", "Closed test" );
 
-					expect( call( "/api/v1/matters/#closed.id#", "PATCH", { status : "closed" }, ownerToken ).status ).toBe( 200 );
+					getInstance( "MatterRepository@matters" ).updateInFirm( firm.getId(), closed.id, closed.version, { status : "closed", closedOn : "2026-01-05" } );
 					expect( call( "/api/v1/tasks", "POST", { matterId : closed.id, title : "Too late" }, ownerToken ).status ).toBe( 422 );
 				} );
 

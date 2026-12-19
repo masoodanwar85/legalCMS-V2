@@ -77,7 +77,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | --- | --- |
 | `core` | Tenancy, users, roles, permissions, auth, API boundary, audit log, offices, departments, job titles, staff, practising certificates ([staff.md](staff.md)) |
 | `clients` | People and organisations, contacts, intake, conflict check. Contacts and clients built: see [clients.md](clients.md). Intake, conflict checks and identity built: see [intake.md](intake.md) |
-| `matters` | Engagement, matters, parties, closure. Matters, their people, links, setup, timeline and walls built in group 8: see [matters.md](matters.md) |
+| `matters` | Engagement, matters, parties, closure. Matters, their people, links, setup, timeline and walls built in group 8: see [matters.md](matters.md). Engagement and closure built in group 14: see [engagement-and-closure.md](engagement-and-closure.md) |
 | `workflow` | Workflow templates and versions, workflows on matters, tasks, dependencies, checklists, approval, reminders and escalation. Built in group 9: see [workflow.md](workflow.md) |
 | `documents` | Uploads, versions, private storage, malware scan, approval of an exact version; templates, clauses and generation. Built in group 11: see [documents.md](documents.md) |
 | `calendar` | Calendar events, legal deadlines with source, verification and revisions, court proceedings, hearings, orders, filing and service. Built in group 10: see [calendar.md](calendar.md) |
@@ -105,7 +105,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | 11 | Documents, versions and approval; templates, clauses and generation as .docx and PDF. See [documents.md](documents.md) |
 | 12 | Billing: costs, time, disbursements, invoices and payments (plan C01 to C04). See [billing.md](billing.md) |
 | 13 | Trust accounting (plan C05), not for real trust money until assessed and reviewed. See [trust.md](trust.md) |
-| 14+ | Engagement and closure (held back from group 8) |
+| 14 | Engagement and closure (plan B03 and B12). See [engagement-and-closure.md](engagement-and-closure.md) |
 | then | Wills and estate planning, probate, estate administration (plan E01 to E03) |
 | later | Trust in production, after the Law Society assessment and a specialist review. Until then a firm's existing system stays authoritative for trust money |
 

@@ -40,6 +40,8 @@ component {
 	}
 
 	function onLoad(){
+		wirebox.getInstance( "ClosureCheckRegistry@matters" ).register( "BillingClosureCheck@billing" );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "billing-rates", module = "billing", handler = "BillingRatesApi", only = "index,create" )

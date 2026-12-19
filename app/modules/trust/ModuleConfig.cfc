@@ -32,6 +32,8 @@ component {
 	}
 
 	function onLoad(){
+		wirebox.getInstance( "ClosureCheckRegistry@matters" ).register( "TrustClosureCheck@trust" );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(

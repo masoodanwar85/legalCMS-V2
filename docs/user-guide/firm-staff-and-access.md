@@ -122,6 +122,7 @@ below. A person with several roles has the permissions of all of them.
 | | Decide conflict checks | Record the lawyer's decision on a check | |
 | Identity | View identity checks, Record identity checks | Identity checks and who may instruct | ✓ |
 | Matters | View matters, Manage matters | See, open and change matters | ✓ |
+| | Close matters | Close a matter after its checks, and reopen one | |
 | | Manage ethical walls | Shut people out of a matter or restrict it | |
 | Tasks | View tasks, Manage tasks | See, add, change and finish tasks, start workflows | ✓ |
 | | Approve tasks | Approve or send back a task | |

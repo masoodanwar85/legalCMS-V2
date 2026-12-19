@@ -29,6 +29,8 @@ component {
 	}
 
 	function onLoad(){
+		wirebox.getInstance( "ClosureCheckRegistry@matters" ).register( "TaskClosureCheck@workflow" );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "workflow-templates", module = "workflow", handler = "WorkflowTemplatesApi" )

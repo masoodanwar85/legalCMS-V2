@@ -7,6 +7,9 @@
  *     PATCH /api/v1/matters/:id                                     matters.manage  { title?, status?, stageId?, parentMatterId?, customFields?, ..., version? }
  *     POST  /api/v1/matters/:id/restrict                            matters.walls   { version? }
  *     POST  /api/v1/matters/:id/unrestrict                          matters.walls   { version? }
+ *     POST  /api/v1/matters/:id/reopen                              matters.close   { reason, version? }
+ *
+ * Closing is POST /api/v1/matter-closures: a status of "closed" is refused here.
  *
  * A matter behind a wall answers 404 to the walled-out user, as if it did
  * not exist. No delete: a matter is closed, never removed.
@@ -15,6 +18,7 @@ component extends="core.models.api.ApiHandler" {
 
 	property name="matterService" inject="MatterService@matters";
 	property name="walls"         inject="MatterAccessService@matters";
+	property name="closures"      inject="ClosureService@matters";
 
 	variables.permissions = {
 		"index"      : "matters.view",
@@ -22,7 +26,8 @@ component extends="core.models.api.ApiHandler" {
 		"create"     : "matters.manage",
 		"update"     : "matters.manage",
 		"restrict"   : "matters.walls",
-		"unrestrict" : "matters.walls"
+		"unrestrict" : "matters.walls",
+		"reopen"     : "matters.close"
 	};
 
 	function index( event, rc, prc ){
@@ -89,16 +94,21 @@ component extends="core.models.api.ApiHandler" {
 	}
 
 	function restrict( event, rc, prc ){
-		changeRestriction( event, rc, prc, true );
+		changeBy( event, rc, prc, ( before ) => walls.setRestricted( prc.currentFirm.getId(), currentUser( prc ), before.id, true, before.version ) );
 	}
 
 	function unrestrict( event, rc, prc ){
-		changeRestriction( event, rc, prc, false );
+		changeBy( event, rc, prc, ( before ) => walls.setRestricted( prc.currentFirm.getId(), currentUser( prc ), before.id, false, before.version ) );
+	}
+
+	function reopen( event, rc, prc ){
+		changeBy( event, rc, prc, ( before ) => closures.reopen( prc.currentFirm.getId(), currentUser( prc ), before.id, before.version, rc ) );
 	}
 
 	/* ----------------------------------------------------------- internals */
 
-	private function changeRestriction( event, rc, prc, required boolean restricted ){
+	/** Run a command on a matter, then answer with the matter as it now stands. */
+	private function changeBy( event, rc, prc, required any work ){
 		var before = findInFirm( rc, prc );
 
 		if ( before.isEmpty() ) {
@@ -110,7 +120,7 @@ component extends="core.models.api.ApiHandler" {
 		}
 
 		try {
-			walls.setRestricted( prc.currentFirm.getId(), currentUser( prc ), before.id, arguments.restricted, before.version );
+			arguments.work( before );
 		} catch ( any e ) {
 			return failFromException( event, e );
 		}

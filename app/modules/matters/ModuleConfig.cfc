@@ -1,9 +1,11 @@
 /**
- * LegalCMS Matters Module (plan module B04)
+ * LegalCMS Matters Module (plan modules B03, B04 and B12)
  *
  * Matters: opened from an accepted enquiry, with their clients, participants,
  * team, status and stage, parent and related matters, reporting groups,
- * custom fields, a timeline, and ethical walls.
+ * custom fields, a timeline, and ethical walls. What the firm was engaged to
+ * do and what clients instructed. Closing a matter, with checks from the
+ * modules that depend on this one (ClosureCheckRegistry), and reopening it.
  *
  * Depends on Core, on Setup (numbering, practice areas, matter types) and
  * on Clients (enquiries, contacts and clients).
@@ -35,7 +37,7 @@ component {
 				module        = "matters",
 				handler       = "MattersApi",
 				only          = "index,show,create,update",
-				memberActions = "restrict,unrestrict"
+				memberActions = "restrict,unrestrict,reopen"
 			)
 			.resource( name = "matter-clients", module = "matters", handler = "MatterClientsApi", only = "create,remove" )
 			.resource( name = "matter-participants", module = "matters", handler = "MatterParticipantsApi", only = "create,remove" )
@@ -43,12 +45,28 @@ component {
 			.resource( name = "matter-relationships", module = "matters", handler = "MatterRelationshipsApi", only = "create,remove" )
 			.resource( name = "matter-events", module = "matters", handler = "MatterEventsApi", only = "index,create" )
 			.resource( name = "matter-access", module = "matters", handler = "MatterAccessApi", only = "index,create,remove" )
+			.resource(
+				name          = "engagements",
+				module        = "matters",
+				handler       = "EngagementsApi",
+				only          = "index,show,create,update",
+				memberActions = "accept,finish"
+			)
+			.resource( name = "instructions", module = "matters", handler = "InstructionsApi", only = "index,create" )
+			.resource(
+				name          = "matter-closures",
+				module        = "matters",
+				handler       = "MatterClosuresApi",
+				only          = "index,create",
+				memberActions = "recheck,explain,cancel,close"
+			)
 			.resource( name = "matter-stages", module = "matters", handler = "MatterStagesApi" )
 			.resource( name = "matter-groups", module = "matters", handler = "MatterGroupsApi" )
 			.resource( name = "matter-custom-fields", module = "matters", handler = "MatterCustomFieldsApi" );
 
-		// Staff open and work on matters. Walls (matters.walls) stay with the
-		// owner, who can grant them.
+		// Staff open and work on matters, and prepare a closing. Closing
+		// (matters.close) and walls (matters.walls) stay with the owner, who
+		// can grant them.
 		wirebox
 			.getInstance( "RoleService@core" )
 			.extendDefaultRole( "staff", [ "matters.view", "matters.manage" ] );
