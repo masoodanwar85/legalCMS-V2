@@ -7,9 +7,9 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 88 |
+| Built | 95 |
 | Not planned | 2 |
-| In Groups 8 to 13 | 14 |
+| In Groups 8 to 13 | 7 |
 | Not scheduled yet (later modules) | 99 |
 | **Total** | **203** |
 
@@ -136,13 +136,13 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | C04 Billing and Receivables | `payments` | Built |
 | C04 Billing and Receivables | `payment_allocations` | Built |
 | C04 Billing and Receivables | `credit_notes` | Built |
-| C05 Trust Accounting | `trust_accounts` | Group 13 trust accounting |
-| C05 Trust Accounting | `trust_ledgers` | Group 13 trust accounting |
-| C05 Trust Accounting | `trust_transactions` | Group 13 trust accounting |
-| C05 Trust Accounting | `trust_entries` | Group 13 trust accounting |
-| C05 Trust Accounting | `trust_reconciliations` | Group 13 trust accounting |
-| C05 Trust Accounting | `trust_authorities` | Group 13 trust accounting |
-| C05 Trust Accounting | `trust_statements` | Group 13 trust accounting |
+| C05 Trust Accounting | `trust_accounts` | Built |
+| C05 Trust Accounting | `trust_ledgers` | Built |
+| C05 Trust Accounting | `trust_transactions` | Built |
+| C05 Trust Accounting | `trust_entries` | Built |
+| C05 Trust Accounting | `trust_reconciliations` | Built |
+| C05 Trust Accounting | `trust_authorities` | Built |
+| C05 Trust Accounting | `trust_statements` | Built |
 | C06 Office Accounting | `office_accounts` | Not scheduled |
 | C06 Office Accounting | `office_journals` | Not scheduled |
 | C06 Office Accounting | `office_journal_lines` | Not scheduled |

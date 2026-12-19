@@ -25,8 +25,12 @@ It holds:
     payment: recorded (Idempotency-Key) ─allocate─> to issued invoices ─reverse─> reversed
 
 **Trust money is not here.** Money held in trust, and any payment out of
-trust, is group 13. A disbursement paid from trust or by the client is
-recorded for the matter's history but is never charged on an invoice.
+trust, is the `trust` module ([trust.md](trust.md)). A disbursement paid
+from trust or by the client is recorded for the matter's history but is
+never charged on an invoice. When legal costs are paid from trust against
+an invoice, the trust module records an office payment of method `trust`
+for it; that payment cannot be chosen here or reversed here, only by
+reversing the trust payment.
 
 ## Tables
 
@@ -125,7 +129,6 @@ checked against the legislation, so nothing here claims to meet them:
   check the layout before it is sent to a client.
 - Whether a costs disclosure or agreement was required, or adequate. The
   module records what was done; it does not judge it.
-- Trust money (group 13), so no payment from trust to an invoice yet.
 - A PDF of an invoice, and sending it.
 - Part of a time entry on one invoice and the rest on another.
 - Refunds of an overpayment, interest on unpaid costs, and statements.

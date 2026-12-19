@@ -83,7 +83,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | `calendar` | Calendar events, legal deadlines with source, verification and revisions, court proceedings, hearings, orders, filing and service. Built in group 10: see [calendar.md](calendar.md) |
 | `setup` | Jurisdictions, practice areas, matter types, numbering. Built in group 5: see [setup.md](setup.md) |
 | `billing` | Rates, charging rules, estimates, disclosures and costs agreements; time, timers, disbursements, invoices, credit notes and payments. Built in group 12: see [billing.md](billing.md) |
-| `trust` | Trust accounts, ledgers, receipts, payments, reconciliation (regulated: see below) |
+| `trust` | Trust accounts, ledgers, receipts, payments, transfers, authorities, reconciliation and statements. Built in group 13, not yet for real trust money: see [trust.md](trust.md) |
 | `notes` | Notes and activity timeline |
 | `reports` | Reports across matters and billing |
 | `notifications` | Email and SMS |
@@ -104,9 +104,10 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | 10 | Calendar, legal deadlines and court proceedings. See [calendar.md](calendar.md) |
 | 11 | Documents, versions and approval; templates, clauses and generation as .docx and PDF. See [documents.md](documents.md) |
 | 12 | Billing: costs, time, disbursements, invoices and payments (plan C01 to C04). See [billing.md](billing.md) |
-| 13+ | Engagement and closure (held back from group 8) |
+| 13 | Trust accounting (plan C05), not for real trust money until assessed and reviewed. See [trust.md](trust.md) |
+| 14+ | Engagement and closure (held back from group 8) |
 | then | Wills and estate planning, probate, estate administration (plan E01 to E03) |
-| later | Trust. Until then a firm's existing practice system stays authoritative for trust money |
+| later | Trust in production, after the Law Society assessment and a specialist review. Until then a firm's existing system stays authoritative for trust money |
 
 **Decided 15 December 2026: the first product is a wills and estates add-on**
 that runs beside a firm's existing practice management system, as the plan

@@ -84,6 +84,25 @@ export const NAVIGATION: NavEntry[] = [
     ],
   },
   {
+    label: 'Trust',
+    icon: 'pi pi-lock',
+    items: [
+      { label: 'Ledgers', icon: 'pi pi-book', route: '/trust/ledgers', permission: 'trust.view' },
+      {
+        label: 'Cash book',
+        icon: 'pi pi-list',
+        route: '/trust/cash-book',
+        permission: 'trust.view',
+      },
+      {
+        label: 'Reconciliations',
+        icon: 'pi pi-check-square',
+        route: '/trust/reconciliations',
+        permission: 'trust.view',
+      },
+    ],
+  },
+  {
     label: 'Firm',
     icon: 'pi pi-building',
     items: [
@@ -143,6 +162,12 @@ export const NAVIGATION: NavEntry[] = [
         icon: 'pi pi-percentage',
         route: '/setup/billing-rates',
         permission: 'billing.view',
+      },
+      {
+        label: 'Trust accounts',
+        icon: 'pi pi-building-columns',
+        route: '/setup/trust-accounts',
+        permission: 'trust.view',
       },
       {
         label: 'Workflows',

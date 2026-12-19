@@ -446,7 +446,8 @@ export const creditInvoice = async (id: number, amount: string, reason: string) 
 
 // ---- payments ------------------------------------------------------------------------
 
-export type PaymentMethod = 'eft' | 'card' | 'cheque' | 'cash' | 'other'
+/** 'trust' marks a payment of legal costs withdrawn from trust: recorded from the trust ledger, never chosen here. */
+export type PaymentMethod = 'eft' | 'card' | 'cheque' | 'cash' | 'other' | 'trust'
 export const PAYMENT_METHODS: PaymentMethod[] = ['eft', 'card', 'cheque', 'cash', 'other']
 
 export interface PaymentAllocation {

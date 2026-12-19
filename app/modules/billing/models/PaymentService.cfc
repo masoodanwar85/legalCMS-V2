@@ -175,6 +175,12 @@ component singleton {
 			throw( type = variables.STATE, message = "This payment has already been reversed." );
 		}
 
+		// The trust ledger holds the other half: reversing only this would
+		// leave the money out of trust with nothing to show it paid the bill.
+		if ( current.paymentMethod == "trust" ) {
+			throw( type = variables.STATE, message = "This payment was made from trust. Reverse the trust payment instead." );
+		}
+
 		var reason = reader.readText( reader.valueOf( arguments.input, "reason" ), "reason", 500, variables.ERROR, true );
 
 		transaction {
@@ -192,6 +198,77 @@ component singleton {
 		}
 
 		return get( arguments.firmId, arguments.user, current.id );
+	}
+
+	/* ----------------------------------------------------------- from trust */
+
+	/**
+	 * The office side of a withdrawal from trust for legal costs: a payment
+	 * of method `trust`, allocated to the invoice. Only the trust module
+	 * records these; `create` refuses the method.
+	 *
+	 * Call inside the trust posting's `transaction`, so both sides are saved
+	 * or neither is. Locks the payment, then the invoice, as every
+	 * allocation does.
+	 *
+	 * @throws Billing.InvalidPayment (field invoiceId or amount) when the
+	 *         invoice is not an issued one the user can see, or owes less.
+	 */
+	struct function recordFromTrust(
+		required numeric firmId,
+		required struct user,
+		required numeric invoiceId,
+		required string amount,
+		required string receivedOn,
+		required string reference,
+		required string payerName
+	){
+		var made = variables.payments.insert( arguments.firmId, {
+			"receivedOn"      : arguments.receivedOn,
+			"amount"          : arguments.amount,
+			"paymentMethod"   : "trust",
+			"reference"       : left( arguments.reference, 255 ),
+			"payerClientId"   : 0,
+			"payerName"       : left( arguments.payerName, 255 ),
+			"note"            : "Withdrawn from trust for legal costs.",
+			"idempotencyKey"  : "trust-" & lCase( createUUID() ),
+			"status"          : "received",
+			"createdByUserId" : val( arguments.user.id ),
+			"createdByName"   : arguments.user.name
+		} );
+
+		allocateLocked( arguments.firmId, arguments.user, made.id, { "invoiceId" : arguments.invoiceId, "amount" : arguments.amount } );
+
+		return made;
+	}
+
+	/**
+	 * Reverse the office payment a trust withdrawal made, when that
+	 * withdrawal is itself reversed. Call inside the trust reversal's
+	 * `transaction`.
+	 *
+	 * @return `{ before, after }` for the change log, or {} when there was nothing to reverse.
+	 */
+	struct function reverseFromTrust( required numeric firmId, required struct user, required numeric id, required string reason ){
+		var current = variables.payments.findInFirm( arguments.firmId, arguments.id );
+
+		if ( current.isEmpty() || current.status != "received" ) {
+			return {};
+		}
+
+		var updated = variables.payments.updateInFirm( arguments.firmId, current.id, current.version, {
+			"status"           : "reversed",
+			"reversedAt"       : now(),
+			"reversalReason"   : left( arguments.reason, 500 ),
+			"reversedByUserId" : val( arguments.user.id ),
+			"reversedByName"   : arguments.user.name
+		} );
+
+		for ( var allocation in variables.allocations.forPayment( arguments.firmId, current.id ) ) {
+			note( arguments.firmId, arguments.user, allocation.matterId, "Payment from trust of $#allocation.amount# against invoice #allocation.invoiceNumber# reversed: #arguments.reason#" );
+		}
+
+		return { "before" : current, "after" : updated };
 	}
 
 	/* ----------------------------------------------------------- internals */

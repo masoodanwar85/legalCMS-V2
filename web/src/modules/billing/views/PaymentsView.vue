@@ -27,7 +27,8 @@ import {
 /**
  * Payments received into the office account, and which invoices they
  * settle. A payment entered in error is reversed with a reason, never
- * deleted. Trust money is not recorded here.
+ * deleted. Trust money is not recorded here; a payment by "TRUST" came from a
+ * trust ledger and is reversed there.
  */
 const auth = useAuthStore()
 const canRecord = computed(() => auth.can('billing.payments'))
@@ -321,6 +322,7 @@ const reverse = () => attempt(() => reversePayment(target.id, target.reason, tar
               @click="startAllocate(data)"
             />
             <Button
+              v-if="data.paymentMethod !== 'trust'"
               label="Reverse"
               text
               size="small"
