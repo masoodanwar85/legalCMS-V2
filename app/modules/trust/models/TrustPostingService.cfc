@@ -11,7 +11,9 @@
  *      Uniform Law s 148 deals with deficiencies, and we refuse to make one);
  *   3. take the next number for the account and kind (no gaps: receipts are
  *      consecutive, r 36(5); journal entries consecutive, r 46(4));
- *   4. write the transaction and its entries, then the matter's timeline.
+ *   4. write the transaction and its entries, then the matter's timeline;
+ *   5. write the change log, through the `audit` closure each posting is given
+ *      (see `ApiHandler.auditor()`): if that fails, nothing is posted.
  *
  * Every posting takes an Idempotency-Key: the same request sent twice posts
  * once, and the repeat gets the first one back.
@@ -117,7 +119,13 @@ component singleton {
 	 *        drawer and bank, for the deposit record, r 37(2)), depositedOn
 	 * @return `{ transaction, repeated }`
 	 */
-	struct function receipt( required numeric firmId, required struct user, required struct input, required string idempotencyKey ){
+	struct function receipt(
+		required numeric firmId,
+		required struct user,
+		required struct input,
+		required string idempotencyKey,
+		required any audit
+	){
 		var key     = readKey( arguments.idempotencyKey );
 		var earlier = repeatOf( arguments.firmId, arguments.user, key, "receipt" );
 
@@ -157,7 +165,7 @@ component singleton {
 			throw( type = variables.ERROR, message = "For a cheque, record its drawer.", extendedInfo = "drawerName" );
 		}
 
-		return post( arguments.firmId, arguments.user, ledger.trustAccountId, data, [ { "ledger" : ledger, "amount" : amount } ], key, false );
+		return post( arguments.firmId, arguments.user, ledger.trustAccountId, data, [ { "ledger" : ledger, "amount" : amount } ], key, false, arguments.audit );
 	}
 
 	/* ----------------------------------------------------------- payment */
@@ -229,7 +237,13 @@ component singleton {
 	 * Post a prepared payment. Only TrustPaymentService calls this, once it has
 	 * checked that the user may authorise it.
 	 */
-	struct function payment( required numeric firmId, required struct user, required numeric requestId, required numeric version ){
+	struct function payment(
+		required numeric firmId,
+		required struct user,
+		required numeric requestId,
+		required numeric version,
+		required any audit
+	){
 		var waiting = variables.paymentRequests.findInFirm( arguments.firmId, arguments.requestId );
 		var checked = checkPayment( arguments.firmId, arguments.user, waiting );
 
@@ -241,6 +255,7 @@ component singleton {
 			moves      = [ { "ledger" : checked.ledger, "amount" : variables.money.subtract( 0, checked.data.amount ) } ],
 			key        = waiting.idempotencyKey,
 			guardDebit = true,
+			audit      = arguments.audit,
 			prepared   = { "request" : waiting, "version" : arguments.version }
 		);
 	}
@@ -254,7 +269,13 @@ component singleton {
 	 *
 	 * @input fromLedgerId, toLedgerId, amount, transferredOn, purpose, authorityId
 	 */
-	struct function transfer( required numeric firmId, required struct user, required struct input, required string idempotencyKey ){
+	struct function transfer(
+		required numeric firmId,
+		required struct user,
+		required struct input,
+		required string idempotencyKey,
+		required any audit
+	){
 		var key     = readKey( arguments.idempotencyKey );
 		var earlier = repeatOf( arguments.firmId, arguments.user, key, "transfer" );
 
@@ -295,7 +316,8 @@ component singleton {
 				{ "ledger" : target, "amount" : amount }
 			],
 			key,
-			true
+			true,
+			arguments.audit
 		);
 	}
 
@@ -314,7 +336,8 @@ component singleton {
 		required numeric id,
 		required numeric version,
 		required struct input,
-		required string idempotencyKey
+		required string idempotencyKey,
+		required any audit
 	){
 		var key     = readKey( arguments.idempotencyKey );
 		var earlier = repeatOf( arguments.firmId, arguments.user, key, "", arguments.id );
@@ -382,6 +405,7 @@ component singleton {
 			moves,
 			key,
 			original.kind != "receipt",
+			arguments.audit,
 			{ "original" : original, "version" : arguments.version, "reason" : reason }
 		);
 	}
@@ -404,10 +428,12 @@ component singleton {
 		required array moves,
 		required string key,
 		required boolean guardDebit,
+		required any audit,
 		struct reversing = {},
 		struct prepared  = {}
 	){
 		var made       = {};
+		var posting    = {};
 		var inDebit    = [];
 		var changes    = [];
 		var move       = {};
@@ -548,6 +574,18 @@ component singleton {
 				for ( move in arguments.moves ) {
 					note( arguments.firmId, arguments.user, move.ledger.matterId, summaryOf( made, move ) );
 				}
+
+				posting = get( arguments.firmId, arguments.user, made.id );
+
+				var logged = duplicate( posting );
+
+				logged[ "ledgersInDebit" ] = inDebit;
+				arguments.audit( "create", "trust_transaction", made.id, {}, logged );
+
+				// What the posting changed besides: the original it reversed, its request, an office payment it made or reversed.
+				for ( var changed in changes ) {
+					arguments.audit( changed.action, changed.resourceType, changed.id, changed.before, changed.after );
+				}
 			}
 		} catch ( any e ) {
 			// The same key sent twice at once: the second insert lost to the first.
@@ -562,7 +600,7 @@ component singleton {
 			rethrow;
 		}
 
-		return { "transaction" : get( arguments.firmId, arguments.user, made.id ), "repeated" : false, "ledgersInDebit" : inDebit, "changes" : changes };
+		return { "transaction" : posting, "repeated" : false, "ledgersInDebit" : inDebit };
 	}
 
 	/** With the day it should have been recorded by, and whether it was recorded after that. */
@@ -679,7 +717,7 @@ component singleton {
 			throw( type = "Trust.NotFound", message = "No such trust transaction." );
 		}
 
-		return { "transaction" : shown, "repeated" : true, "ledgersInDebit" : [], "changes" : [] };
+		return { "transaction" : shown, "repeated" : true, "ledgersInDebit" : [] };
 	}
 
 	private struct function requireLedger( required numeric firmId, required struct user, required struct input, required string field ){

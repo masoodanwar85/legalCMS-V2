@@ -273,10 +273,12 @@ component extends="coldbox.system.EventHandler" {
 	 *
 	 * Called **after** the change has succeeded, and it never throws — by then
 	 * the change exists, and refusing the response would tell the client the
-	 * change did not happen when it did.
+	 * change did not happen when it did. A financial posting is logged by its
+	 * service instead, through `auditor()`.
 	 *
 	 * @before The resource as it was. Empty for a create.
 	 * @after  The resource as it now is. Empty for a delete.
+	 * @strict Throw when the entry cannot be written.
 	 */
 	function recordChange(
 		required struct prc,
@@ -284,7 +286,8 @@ component extends="coldbox.system.EventHandler" {
 		required string resourceType,
 		numeric resourceId = 0,
 		struct before      = {},
-		struct after       = {}
+		struct after       = {},
+		boolean strict     = false
 	){
 		changeLog.record(
 			firmId       = arguments.prc.currentFirm.getId(),
@@ -296,10 +299,25 @@ component extends="coldbox.system.EventHandler" {
 			userId       = structKeyExists( arguments.prc, "currentUser" ) ? arguments.prc.currentUser.getId() : 0,
 			tokenId      = structKeyExists( arguments.prc, "currentToken" ) ? arguments.prc.currentToken.getId() : 0,
 			before       = arguments.before,
-			after        = arguments.after
+			after        = arguments.after,
+			strict       = arguments.strict
 		);
 
 		return this;
+	}
+
+	/**
+	 * The change log as a closure, for a service that writes a financial
+	 * posting: it calls `audit( action, resourceType, resourceId, before, after )`
+	 * inside the posting's transaction. It throws when the entry cannot be
+	 * written, which rolls the posting back.
+	 */
+	function auditor( required struct prc ){
+		var context = arguments.prc;
+
+		return function( action, resourceType, resourceId, before, after ){
+			recordChange( context, arguments.action, arguments.resourceType, arguments.resourceId, arguments.before, arguments.after, true );
+		};
 	}
 
 	/**

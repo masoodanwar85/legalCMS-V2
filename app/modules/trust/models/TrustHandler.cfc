@@ -92,10 +92,11 @@ component extends="core.models.api.ApiHandler" {
 
 	/**
 	 * Run a posting: the service call, then 201 with the transaction, or 200
-	 * with the first one when the Idempotency-Key was seen before. The
-	 * transaction carries `ledgersInDebit`, the ledgers it left below nothing.
+	 * with the first one when the Idempotency-Key was seen before. The service
+	 * writes the change log itself, inside the posting's transaction (see
+	 * `auditor()`). The transaction carries `ledgersInDebit`, the ledgers it left below nothing.
 	 */
-	private function posted( event, prc, required any work ){
+	private function posted( event, required any work ){
 		var outcome = {};
 
 		try {
@@ -110,13 +111,6 @@ component extends="core.models.api.ApiHandler" {
 
 		if ( outcome.repeated ) {
 			return respond( event = arguments.event, data = data );
-		}
-
-		recordChange( arguments.prc, "create", "trust_transaction", data.id, {}, data );
-
-		// What the posting changed besides: the original it reversed, an office payment it made or reversed.
-		for ( var changed in outcome.changes ) {
-			recordChange( arguments.prc, changed.action, changed.resourceType, changed.id, changed.before, changed.after );
 		}
 
 		return respond( event = arguments.event, data = data, statusCode = 201 );

@@ -58,13 +58,14 @@ component extends="trust.models.TrustHandler" {
 			return;
 		}
 
-		return posted( event, prc, () => postingService.reverse(
+		return posted( event, () => postingService.reverse(
 			prc.currentFirm.getId(),
 			currentUser( prc ),
 			before.id,
 			before.version,
 			rc,
-			idempotencyKey( event )
+			idempotencyKey( event ),
+			auditor( prc )
 		) );
 	}
 

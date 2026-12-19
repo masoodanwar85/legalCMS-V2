@@ -339,7 +339,7 @@ at the end of their table. Database tables are tracked separately in
 | --- | --- | :---: | --- |
 | D03.1 | Every change logged: who, when, before and after | ✅ | |
 | D03.2 | Screen to read the log | ⬜ | |
-| D03.3 | Log entry saved in the same step as a money posting | ⬜ | Required by `AGENTS.md`. Today it is written just after, so a crash between the two would lose the log entry (not the posting) |
+| D03.3 | Log entry saved in the same step as a money posting | ✅ | If the entry cannot be saved, nothing is posted. Other changes are still logged just after they are saved |
 
 ## Modules not started
 
@@ -383,6 +383,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 20 Dec 2026 | Invoices, credits, payments and trust postings are saved together with their log entry | D03.3 |
 | 20 Dec 2026 | User guide and this checklist added | |
 | 20 Dec 2026 | Trust: a sole practitioner may authorise their own payments, if the firm allows it | C05.22 |
 | 20 Dec 2026 | Trust: second person for payments, the wait before costs, holidays, late records | C05.6, C05.7, C05.11, C05.12 |

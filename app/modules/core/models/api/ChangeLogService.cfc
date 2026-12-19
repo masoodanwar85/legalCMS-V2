@@ -6,20 +6,22 @@
  * wrong on Monday, "which token did it and what did it say before" has an
  * answer that does not depend on anybody having been watching.
  *
- * ## A failed log never fails the request
+ * ## A failed log never fails the request, except for money
  *
- * `record()` catches everything and logs it. By the time it is called the page
+ * `record()` catches everything and logs it, unless told to be `strict`. By the time it is called the page
  * has already been created, published or deleted — refusing the response at
  * that point would tell the client the change did not happen when it did, and
  * a client that retried would create it twice. So a write that cannot be
  * recorded is reported to the application log at error level and the request
  * succeeds.
  *
- * shortcut: the entry is written after the change rather than in the same
- * transaction, so a crash in between loses the entry and keeps the change. The
- * services do not expose transactions to handlers; closing the gap means
- * threading one through, and it is not worth that until something actually
- * depends on the log being complete rather than merely useful.
+ * A financial posting is the exception: its service calls the `audit` closure
+ * from `ApiHandler.auditor()` inside its own transaction, with `strict` on, so
+ * the posting and its entry are saved together or not at all.
+ *
+ * shortcut: every other entry is written after the change rather than in the
+ * same transaction, so a crash in between loses the entry and keeps the change.
+ * Give a service an `audit` closure when its log has to be complete.
  *
  * ## What is not recorded
  *
@@ -46,6 +48,8 @@ component singleton accessors="true" {
 	 * @after        The resource as it now is, or an empty struct for a delete.
 	 * @userId       The token's user. Null for nothing, which should not happen
 	 *               on an authenticated request but must not throw if it does.
+	 * @strict       Throw when the entry cannot be written, to roll back the
+	 *               transaction the caller has open.
 	 *
 	 * @return The entry, or nothing when it could not be written.
 	 */
@@ -56,8 +60,9 @@ component singleton accessors="true" {
 		numeric resourceId,
 		numeric userId,
 		numeric tokenId,
-		struct before = {},
-		struct after  = {}
+		struct before  = {},
+		struct after   = {},
+		boolean strict = false
 	){
 		try {
 			var change = wirebox
@@ -82,6 +87,10 @@ component singleton accessors="true" {
 
 			return repository.create( change );
 		} catch ( any e ) {
+			if ( arguments.strict ) {
+				rethrow;
+			}
+
 			// Deliberately swallowed — see the note at the top of this file.
 			log.error(
 				"Could not record an API change (#arguments.action# #arguments.resourceType#) on firm [#arguments.firmId#]: #e.message#",

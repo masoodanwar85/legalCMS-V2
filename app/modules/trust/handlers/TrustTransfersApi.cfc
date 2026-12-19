@@ -17,7 +17,7 @@ component extends="trust.models.TrustHandler" {
 			return;
 		}
 
-		return posted( event, prc, () => postingService.transfer( prc.currentFirm.getId(), currentUser( prc ), rc, idempotencyKey( event ) ) );
+		return posted( event, () => postingService.transfer( prc.currentFirm.getId(), currentUser( prc ), rc, idempotencyKey( event ), auditor( prc ) ) );
 	}
 
 }

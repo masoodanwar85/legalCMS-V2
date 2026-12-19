@@ -125,17 +125,23 @@ component singleton {
 	 * Post a payment someone else prepared. Asked again by the same person
 	 * once posted, it answers with the posting it made.
 	 *
+	 * @audit  As TrustPostingService's postings.
 	 * @return As TrustPostingService's postings.
 	 */
-	struct function authorise( required numeric firmId, required struct user, required numeric id, required numeric version ){
+	struct function authorise(
+		required numeric firmId,
+		required struct user,
+		required numeric id,
+		required numeric version,
+		required any audit
+	){
 		var current = requireRequest( arguments.firmId, arguments.user, arguments.id );
 
 		if ( current.status == "authorised" && val( current.decidedByUserId ) == val( arguments.user.id ) ) {
 			return {
 				"transaction"    : variables.postingService.get( arguments.firmId, arguments.user, val( current.transactionId ) ),
 				"repeated"       : true,
-				"ledgersInDebit" : [],
-				"changes"        : []
+				"ledgersInDebit" : []
 			};
 		}
 
@@ -145,7 +151,7 @@ component singleton {
 			throw( type = variables.STATE, message = "Someone other than the person who prepared it authorises a payment." );
 		}
 
-		return variables.postingService.payment( arguments.firmId, arguments.user, current.id, arguments.version );
+		return variables.postingService.payment( arguments.firmId, arguments.user, current.id, arguments.version, arguments.audit );
 	}
 
 	/** @input reason */

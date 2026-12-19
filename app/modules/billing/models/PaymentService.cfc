@@ -10,6 +10,8 @@
  * - A payment entered in error is reversed with a reason, never deleted.
  *   Its allocations stay as a record but stop counting, so the invoices owe
  *   again.
+ * - Each of these writes its change-log entry in the same transaction, through
+ *   the `audit` closure it is given (see `ApiHandler.auditor()`).
  * - Paying an invoice of a closed matter does not reopen the matter.
  */
 component singleton {
@@ -86,7 +88,13 @@ component singleton {
 	 * @idempotencyKey Required: the same key again returns the first payment.
 	 * @return `{ payment, repeated }`
 	 */
-	struct function create( required numeric firmId, required struct user, required struct input, required string idempotencyKey ){
+	struct function create(
+		required numeric firmId,
+		required struct user,
+		required struct input,
+		required string idempotencyKey,
+		required any audit
+	){
 		var key = trim( arguments.idempotencyKey );
 
 		if ( !len( key ) ) {
@@ -127,6 +135,9 @@ component singleton {
 
 					allocateLocked( arguments.firmId, arguments.user, made.id, item );
 				}
+
+				made = get( arguments.firmId, arguments.user, made.id );
+				arguments.audit( "create", "payment", made.id, {}, made );
 			}
 		} catch ( any e ) {
 			// The same key sent twice at once: the second insert lost to the first.
@@ -141,20 +152,29 @@ component singleton {
 			rethrow;
 		}
 
-		return { "payment" : get( arguments.firmId, arguments.user, made.id ), "repeated" : false };
+		return { "payment" : made, "repeated" : false };
 	}
 
 	/** @input invoiceId, amount */
-	struct function allocate( required numeric firmId, required struct user, required numeric id, required struct input ){
+	struct function allocate( required numeric firmId, required struct user, required numeric id, required struct input, required any audit ){
 		if ( variables.payments.findInFirm( arguments.firmId, arguments.id ).isEmpty() ) {
 			throw( type = "Billing.NotFound", message = "No such payment." );
 		}
 
+		var after = {};
+
 		transaction {
+			variables.payments.lockRow( arguments.firmId, arguments.id );
+
+			var before = get( arguments.firmId, arguments.user, arguments.id );
+
 			allocateLocked( arguments.firmId, arguments.user, arguments.id, arguments.input );
+
+			after = get( arguments.firmId, arguments.user, arguments.id );
+			arguments.audit( "update", "payment", arguments.id, before, after );
 		}
 
-		return get( arguments.firmId, arguments.user, arguments.id );
+		return after;
 	}
 
 	/** @input reason */
@@ -163,7 +183,8 @@ component singleton {
 		required struct user,
 		required numeric id,
 		required numeric version,
-		required struct input
+		required struct input,
+		required any audit
 	){
 		var current = variables.payments.findInFirm( arguments.firmId, arguments.id );
 
@@ -182,8 +203,13 @@ component singleton {
 		}
 
 		var reason = reader.readText( reader.valueOf( arguments.input, "reason" ), "reason", 500, variables.ERROR, true );
+		var after  = {};
 
 		transaction {
+			variables.payments.lockRow( arguments.firmId, current.id );
+
+			var before = get( arguments.firmId, arguments.user, current.id );
+
 			variables.payments.updateInFirm( arguments.firmId, current.id, arguments.version, {
 				"status"           : "reversed",
 				"reversedAt"       : now(),
@@ -195,9 +221,12 @@ component singleton {
 			for ( var allocation in variables.allocations.forPayment( arguments.firmId, current.id ) ) {
 				note( arguments.firmId, arguments.user, allocation.matterId, "Payment of $#allocation.amount# against invoice #allocation.invoiceNumber# reversed: #reason#" );
 			}
+
+			after = get( arguments.firmId, arguments.user, current.id );
+			arguments.audit( "update", "payment", current.id, before, after );
 		}
 
-		return get( arguments.firmId, arguments.user, current.id );
+		return after;
 	}
 
 	/* ----------------------------------------------------------- from trust */

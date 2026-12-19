@@ -152,6 +152,14 @@ same kind, with its own number, opposite entries and "Reversal of …" as its
 purpose; the original is marked reversed. A reversal cannot itself be
 reversed: record the transaction again.
 
+**A posting and its log entry are saved together.** A receipt, payment,
+transfer or reversal writes its change-log entries in the same transaction,
+including those for the office payment, the prepared payment and the reversed
+original. If they cannot be saved nothing is posted, and the same key can be
+sent again. Accounts, ledgers, authorities, prepared payments,
+reconciliations, statements, holidays and settings move no money and are
+logged just after they are saved.
+
 **Idempotency-Key on every posting.** Required (a payment is posted under the
 key it was prepared with, so it posts once); a repeat answers 200 with
 the first posting, so a double click or a retry posts once. A key used by
@@ -244,7 +252,8 @@ dishonoured receipt leaving a ledger in debit, a repeated reversal and a
 reversal of a reversal; a costs payment settling an invoice and its
 reversal reopening it, only after the time to object; working days counted
 past weekends and holidays; late entries and reconciliations, and months
-still due; reconciliations balanced and not, month-end and
+still due; a posting undone when its log entry cannot be saved;
+reconciliations balanced and not, month-end and
 duplicate checks, review by someone else; statements; staff permissions;
 walls, including a transfer's purpose; and another firm reaching none of it. Web: `modules/trust/__tests__`.
 

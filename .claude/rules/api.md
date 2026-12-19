@@ -26,7 +26,8 @@ paths:
 - Every action declares a permission in `variables.permissions`. An undeclared
   action is refused (fail closed). API permissions reuse the screen permission
   slugs (`matters.view`), never an `api.` prefix.
-- Every write records a before/after snapshot in the change log.
+- Every write records a before/after snapshot in the change log. A financial
+  posting does it inside its own transaction: pass `auditor( prc )` to the service.
 - Status codes: 200 read/update, 201 create, 204 delete, 401 no or bad token,
   403 wrong firm or missing permission, 404 not found *in this firm*, 409
   conflict or `stale`, 422 validation. A row owned by another firm is a 404, so its existence is not leaked.

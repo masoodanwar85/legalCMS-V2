@@ -51,7 +51,7 @@ component extends="billing.models.BillingHandler" {
 		var outcome = {};
 
 		try {
-			outcome = paymentService.create( prc.currentFirm.getId(), currentUser( prc ), rc, idempotencyKey( event ) );
+			outcome = paymentService.create( prc.currentFirm.getId(), currentUser( prc ), rc, idempotencyKey( event ), auditor( prc ) );
 		} catch ( any e ) {
 			return failFromException( event, e );
 		}
@@ -59,8 +59,6 @@ component extends="billing.models.BillingHandler" {
 		if ( outcome.repeated ) {
 			return respond( event = event, data = outcome.payment );
 		}
-
-		recordChange( prc, "create", "payment", outcome.payment.id, {}, outcome.payment );
 
 		return respond( event = event, data = outcome.payment, statusCode = 201 );
 	}
@@ -72,12 +70,16 @@ component extends="billing.models.BillingHandler" {
 			return;
 		}
 
-		return change( event, rc, prc, "payment", "No such payment.", before, () => paymentService.allocate(
-			prc.currentFirm.getId(),
-			currentUser( prc ),
-			before.id,
-			rc
-		) );
+		return change(
+			event          = event,
+			rc             = rc,
+			prc            = prc,
+			resourceType   = "payment",
+			missingMessage = "No such payment.",
+			before         = before,
+			work           = () => paymentService.allocate( prc.currentFirm.getId(), currentUser( prc ), before.id, rc, auditor( prc ) ),
+			posting        = true
+		);
 	}
 
 	function reverse( event, rc, prc ){
@@ -94,8 +96,9 @@ component extends="billing.models.BillingHandler" {
 			resourceType    = "payment",
 			missingMessage  = "No such payment.",
 			before          = before,
-			work            = () => paymentService.reversePayment( prc.currentFirm.getId(), currentUser( prc ), before.id, before.version, rc ),
-			versionRequired = true
+			work            = () => paymentService.reversePayment( prc.currentFirm.getId(), currentUser( prc ), before.id, before.version, rc, auditor( prc ) ),
+			versionRequired = true,
+			posting         = true
 		);
 	}
 

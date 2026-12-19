@@ -88,6 +88,13 @@ Every write calls `recordChange( prc, action, type, id, before, after )`, which
 lands in `api_change_log` with the user and token. Recording never fails the
 request: the change has already happened.
 
+A financial posting is the exception. Its handler passes `auditor( prc )` to
+the service, which calls it inside the posting's own transaction. If the entry
+cannot be written the posting is rolled back and the answer is 500, so there
+is never a posting without its entry. Do not wrap a service call in a
+transaction from the handler instead: the checks that re-read a row under its
+lock would then read an older snapshot.
+
 ## 5. Adding an endpoint
 
 Modules register resources in their `onLoad`; Core does the same for users:

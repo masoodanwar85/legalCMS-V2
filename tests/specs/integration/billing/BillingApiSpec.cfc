@@ -17,6 +17,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 	function beforeAll(){
 		super.beforeAll();
 		variables.tokens          = getInstance( "ApiTokenService@core" );
+		variables.changeLog       = getInstance( "ChangeLogService@core" );
 		variables.firms           = getInstance( "FirmService@core" );
 		variables.users           = getInstance( "UserService@core" );
 		variables.roles           = getInstance( "RoleService@core" );
@@ -476,6 +477,74 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "the change log", function(){
+
+				it( "issues, credits and takes payments only together with their log entry", function(){
+					var matter = openMatter( "Lola Logged", "Logged with the posting" );
+
+					recordTime( matter.id, 60, "2020-04-01", clerkToken );
+
+					var draft = call( "/api/v1/invoices", "POST", { matterId : matter.id, includeUnbilled : true }, clerkToken ).body.data;
+					var uri   = "/api/v1/invoices/#draft.id#";
+					var key   = createUUID();
+
+					expect( callWithoutLog( uri & "/issue", { version : draft.version }, ownerToken, key ).status ).toBe( 500 );
+
+					var still = call( uri, "GET", {}, ownerToken ).body.data;
+
+					expect( still.status ).toBe( "draft" );
+					expect( still.version ).toBe( draft.version );
+
+					// The same key issues it once the log can be written, and a repeat logs nothing more.
+					var before = logged( "invoice", draft.id );
+
+					expect( call( uri & "/issue", "POST", { version : draft.version }, ownerToken, "#PREFIX#one.test", key ).status ).toBe( 200 );
+					expect( call( uri & "/issue", "POST", { version : draft.version }, ownerToken, "#PREFIX#one.test", key ).status ).toBe( 200 );
+					expect( logged( "invoice", draft.id ) ).toBe( before + 1 );
+
+					expect( callWithoutLog( uri & "/credit", { amount : "55", reason : "Courtesy" }, ownerToken ).status ).toBe( 500 );
+					expect( call( uri, "GET", {}, ownerToken ).body.data.creditNotes ).toBeEmpty();
+					expect( call( uri & "/credit", "POST", { amount : "55", reason : "Courtesy" }, ownerToken ).status ).toBe( 201 );
+					expect( logged( "invoice", draft.id ) ).toBe( before + 2 );
+
+					var count = call( "/api/v1/payments", "GET", {}, ownerToken ).body.meta.total;
+					var input = { receivedOn : "2020-06-10", amount : "100", paymentMethod : "eft", allocations : [ { invoiceId : draft.id, amount : "40" } ] };
+
+					expect( callWithoutLog( "/api/v1/payments", input, ownerToken, createUUID() ).status ).toBe( 500 );
+					expect( call( "/api/v1/payments", "GET", {}, ownerToken ).body.meta.total ).toBe( count );
+					expect( call( uri, "GET", {}, ownerToken ).body.data.outstanding ).toBe( "275.00" );
+
+					structDelete( input, "allocations" );
+
+					var paid   = call( "/api/v1/payments", "POST", input, ownerToken, "#PREFIX#one.test", createUUID() ).body.data;
+					var payUri = "/api/v1/payments/#paid.id#";
+
+					expect( logged( "payment", paid.id ) ).toBe( 1 );
+
+					expect( callWithoutLog( payUri & "/allocate", { invoiceId : draft.id, amount : "40" }, ownerToken ).status ).toBe( 500 );
+					expect( call( payUri, "GET", {}, ownerToken ).body.data.allocated ).toBe( "0.00" );
+
+					var allocated = call( payUri & "/allocate", "POST", { invoiceId : draft.id, amount : "40" }, ownerToken );
+
+					expect( allocated.status ).toBe( 200, serializeJSON( allocated.body ) );
+					expect( logged( "payment", paid.id ) ).toBe( 2 );
+
+					var reversal = { reason : "Dishonoured", version : allocated.body.data.version };
+
+					expect( callWithoutLog( payUri & "/reverse", reversal, ownerToken ).status ).toBe( 500 );
+					expect( call( payUri, "GET", {}, ownerToken ).body.data.status ).toBe( "received" );
+					expect( call( payUri & "/reverse", "POST", reversal, ownerToken ).status ).toBe( 200 );
+
+					var entry = changeLog.getForFirm( firm.getId(), 1, 0, "payment", paid.id )[ 1 ];
+
+					expect( logged( "payment", paid.id ) ).toBe( 3 );
+					expect( entry.getUserId() ).toBe( owner.getId() );
+					expect( deserializeJSON( entry.getBeforeJson() ).status ).toBe( "received" );
+					expect( deserializeJSON( entry.getAfterJson() ).status ).toBe( "reversed" );
+				} );
+
+			} );
+
 			describe( "ethical walls", function(){
 
 				it( "keeps a walled matter's invoices, payments and totals from the person walled off", function(){
@@ -588,6 +657,21 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 	}
 
 	/* ----------------------------------------------------------- helpers */
+
+	/** Make the request while the change log cannot be written. */
+	private struct function callWithoutLog( required string uri, required struct params, required string token, string key = "" ){
+		changeLog.setRepository( {} );
+
+		try {
+			return call( arguments.uri, "POST", arguments.params, arguments.token, "#PREFIX#one.test", arguments.key );
+		} finally {
+			changeLog.setRepository( getInstance( "ApiChangeRepository@core" ) );
+		}
+	}
+
+	private numeric function logged( required string resourceType, required numeric id ){
+		return changeLog.countForFirm( firm.getId(), arguments.resourceType, arguments.id );
+	}
 
 	private struct function recordTime( required numeric matterId, required numeric minutes, required string workDate, required string token ){
 		var res = call( "/api/v1/time-entries", "POST", { matterId : arguments.matterId, durationMinutes : arguments.minutes, description : "Work", workDate : arguments.workDate }, arguments.token );

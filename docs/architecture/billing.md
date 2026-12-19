@@ -73,6 +73,11 @@ the change log and on the matter's timeline. Nothing financial is deleted:
 an issued invoice is credited, a payment is reversed, time is written off.
 Only a draft invoice can be discarded, and that releases what it charged.
 
+**A posting and its log entry are saved together.** Issuing, crediting, and
+recording, allocating or reversing a payment write their change-log entry in
+the same transaction, so if one cannot be saved neither is. Drafts, time,
+disbursements, rates and costs documents are logged just after they are saved.
+
 **Prices are fixed when time is recorded.** The rule in effect on the work
 date decides: no charge or a fixed fee records the time at $0; otherwise
 the rule's rate, else the staff member's rate on that date. Chargeable
@@ -219,6 +224,7 @@ The owner can give issuing, payments and rates to a role, such as accounts.
   key is refused, and a refused issue takes no number;
 - a credit note's GST is proportional;
 - payments: a key is required, a repeated key, allocation limits, reversal;
+- a posting whose log entry cannot be saved is undone, and can be sent again;
 - walls hide a matter's invoices, payments and totals from the person
   walled off;
 - time on a draft cannot be written off;

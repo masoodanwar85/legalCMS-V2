@@ -88,7 +88,7 @@ component extends="trust.models.TrustHandler" {
 			return;
 		}
 
-		return posted( event, prc, () => paymentService.authorise( prc.currentFirm.getId(), currentUser( prc ), before.id, before.version ) );
+		return posted( event, () => paymentService.authorise( prc.currentFirm.getId(), currentUser( prc ), before.id, before.version, auditor( prc ) ) );
 	}
 
 	function reject( event, rc, prc ){

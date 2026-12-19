@@ -159,14 +159,11 @@ component extends="billing.models.BillingHandler" {
 				before.id,
 				val( rc.version ),
 				idempotencyKey( event ),
-				rc
+				rc,
+				auditor( prc )
 			);
 		} catch ( any e ) {
 			return failFromException( event, e );
-		}
-
-		if ( !outcome.repeated ) {
-			recordChange( prc, "update", "invoice", before.id, before, outcome.invoice );
 		}
 
 		return respond( event = event, data = outcome.invoice );
@@ -186,8 +183,9 @@ component extends="billing.models.BillingHandler" {
 			resourceType   = "invoice",
 			missingMessage = "No such invoice.",
 			before         = before,
-			work           = () => invoiceService.credit( prc.currentFirm.getId(), currentUser( prc ), before.id, rc ),
-			statusCode     = 201
+			work           = () => invoiceService.credit( prc.currentFirm.getId(), currentUser( prc ), before.id, rc, auditor( prc ) ),
+			statusCode     = 201,
+			posting        = true
 		);
 	}
 

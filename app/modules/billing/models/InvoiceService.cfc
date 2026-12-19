@@ -301,6 +301,7 @@ component singleton {
 	 * @version  The version the issuer reviewed: an invoice changed since is refused as stale.
 	 * @issueKey The request's Idempotency-Key (required, at most 100 characters).
 	 * @input    dueOn? (otherwise the draft's, else the firm's payment terms)
+	 * @audit    Writes the change log inside the transaction; see `ApiHandler.auditor()`.
 	 * @return   `{ invoice, repeated }`: repeated is true when this key had already issued it.
 	 */
 	struct function issue(
@@ -309,7 +310,8 @@ component singleton {
 		required numeric id,
 		required numeric version,
 		required string issueKey,
-		required struct input
+		required struct input,
+		required any audit
 	){
 		var current = get( arguments.firmId, arguments.user, arguments.id );
 
@@ -356,6 +358,7 @@ component singleton {
 		}
 
 		var number = variables.setupService.nextNumber( arguments.firmId, "invoice" );
+		var issued = {};
 
 		transaction {
 			var locked = variables.invoices.lockRow( arguments.firmId, current.id ) ? variables.invoices.findInFirm( arguments.firmId, current.id ) : {};
@@ -398,17 +401,21 @@ component singleton {
 				"issuedByName"   : arguments.user.name
 			} );
 			note( arguments.firmId, arguments.user, current.matterId, "Invoice #number# issued for $#total# including GST" );
+
+			issued = get( arguments.firmId, arguments.user, current.id );
+			arguments.audit( "update", "invoice", current.id, current, issued );
 		}
 
-		return { "invoice" : get( arguments.firmId, arguments.user, current.id ), "repeated" : false };
+		return { "invoice" : issued, "repeated" : false };
 	}
 
 	/**
 	 * Credit part or all of what an issued invoice still owes.
 	 *
 	 * @input amount (including GST), reason
+	 * @audit As for `issue()`.
 	 */
-	struct function credit( required numeric firmId, required struct user, required numeric id, required struct input ){
+	struct function credit( required numeric firmId, required struct user, required numeric id, required struct input, required any audit ){
 		var current = get( arguments.firmId, arguments.user, arguments.id );
 
 		if ( current.isEmpty() ) {
@@ -426,13 +433,15 @@ component singleton {
 			throw( type = variables.ERROR, message = "A credit cannot be more than the $#current.outstanding# still owed.", extendedInfo = "amount" );
 		}
 
-		var number = variables.setupService.nextNumber( arguments.firmId, "credit_note" );
+		var number   = variables.setupService.nextNumber( arguments.firmId, "credit_note" );
+		var credited = {};
 
 		transaction {
 			variables.invoices.lockRow( arguments.firmId, current.id );
 
 			// Again under the lock: a payment or credit may have landed since.
-			var owed = variables.invoices.findDetailed( arguments.firmId, current.id ).outstanding;
+			var before = get( arguments.firmId, arguments.user, current.id );
+			var owed   = before.outstanding;
 
 			if ( variables.money.compareAmounts( amount, owed ) > 0 ) {
 				throw( type = variables.ERROR, message = "A credit cannot be more than the $#owed# still owed.", extendedInfo = "amount" );
@@ -452,9 +461,12 @@ component singleton {
 				"createdByName"   : arguments.user.name
 			} );
 			note( arguments.firmId, arguments.user, current.matterId, "Credit note #number# for $#amount# against invoice #current.invoiceNumber#" );
+
+			credited = get( arguments.firmId, arguments.user, current.id );
+			arguments.audit( "update", "invoice", current.id, before, credited );
 		}
 
-		return get( arguments.firmId, arguments.user, current.id );
+		return credited;
 	}
 
 	/* ----------------------------------------------------------- internals */

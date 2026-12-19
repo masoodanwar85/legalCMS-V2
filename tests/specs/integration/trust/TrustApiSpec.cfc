@@ -19,6 +19,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 	function beforeAll(){
 		super.beforeAll();
 		variables.tokens          = getInstance( "ApiTokenService@core" );
+		variables.changeLog       = getInstance( "ChangeLogService@core" );
 		variables.firms           = getInstance( "FirmService@core" );
 		variables.users           = getInstance( "UserService@core" );
 		variables.roles           = getInstance( "RoleService@core" );
@@ -671,6 +672,61 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "the change log", function(){
+
+				it( "posts only together with its log entry", function(){
+					var matter = openMatter( "Lola Logged", "Logged with the posting" );
+					var source = openLedger( matter.id, "Lola Logged" );
+					var target = openLedger( matter.id, "Lola Second" );
+					var key    = createUUID();
+					var input  = { ledgerId : source.id, amount : "100.00", receivedOn : "2021-08-01", paymentForm : "eft", payerName : "Payer", purpose : "Funds held" };
+
+					expect( callWithoutLog( "/api/v1/trust-receipts", input, ownerToken, key ).status ).toBe( 500 );
+					expect( balanceOf( source.id ) ).toBe( "0.00" );
+
+					// Nothing was kept, so the same key posts it now.
+					var receipt = call( "/api/v1/trust-receipts", "POST", input, ownerToken, "#PREFIX#one.test", key );
+
+					expect( receipt.status ).toBe( 201, serializeJSON( receipt.body ) );
+					expect( call( "/api/v1/trust-receipts", "POST", input, ownerToken, "#PREFIX#one.test", key ).status ).toBe( 200 );
+					expect( logged( "trust_transaction", receipt.body.data.id ) ).toBe( 1 );
+
+					var transfer = { fromLedgerId : source.id, toLedgerId : target.id, amount : "20.00", transferredOn : "2021-08-10", purpose : "Moved", authorityId : authorise( source.id, "client_direction", "20.00", "" ).id };
+
+					expect( callWithoutLog( "/api/v1/trust-transfers", transfer, ownerToken, createUUID() ).status ).toBe( 500 );
+					expect( balanceOf( source.id ) ).toBe( "100.00" );
+					expect( balanceOf( target.id ) ).toBe( "0.00" );
+
+					var prepared = preparedPayment( source.id );
+					var payUri   = "/api/v1/trust-payments/#prepared.id#";
+
+					expect( callWithoutLog( payUri & "/authorise", { version : prepared.version }, partnerToken ).status ).toBe( 500 );
+					expect( call( payUri, "GET", {}, ownerToken ).body.data.status ).toBe( "pending" );
+					expect( balanceOf( source.id ) ).toBe( "100.00" );
+
+					var paid = call( payUri & "/authorise", "POST", { version : prepared.version }, partnerToken );
+
+					expect( paid.status ).toBe( 201, serializeJSON( paid.body ) );
+					expect( logged( "trust_transaction", paid.body.data.id ) ).toBe( 1 );
+					// Prepared, then authorised.
+					expect( logged( "trust_payment_request", prepared.id ) ).toBe( 2 );
+
+					var undo     = { reason : "Paid in error", version : paid.body.data.version };
+					var paidUri  = "/api/v1/trust-transactions/#paid.body.data.id#";
+
+					expect( callWithoutLog( paidUri & "/reverse", undo, ownerToken, createUUID() ).status ).toBe( 500 );
+					expect( call( paidUri, "GET", {}, ownerToken ).body.data.status ).toBe( "posted" );
+					expect( balanceOf( source.id ) ).toBe( "95.00" );
+
+					var undone = call( paidUri & "/reverse", "POST", undo, ownerToken, "#PREFIX#one.test", createUUID() );
+
+					expect( undone.status ).toBe( 201, serializeJSON( undone.body ) );
+					expect( logged( "trust_transaction", undone.body.data.id ) ).toBe( 1 );
+					expect( logged( "trust_transaction", paid.body.data.id ) ).toBe( 2 );
+				} );
+
+			} );
+
 			describe( "reconciliations and statements", function(){
 
 				it( "reconciles a month, and someone else reviews it", function(){
@@ -1013,6 +1069,21 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 	}
 
 	/* ----------------------------------------------------------- helpers */
+
+	/** Make the request while the change log cannot be written. */
+	private struct function callWithoutLog( required string uri, required struct params, required string token, string key = "" ){
+		changeLog.setRepository( {} );
+
+		try {
+			return call( arguments.uri, "POST", arguments.params, arguments.token, "#PREFIX#one.test", arguments.key );
+		} finally {
+			changeLog.setRepository( getInstance( "ApiChangeRepository@core" ) );
+		}
+	}
+
+	private numeric function logged( required string resourceType, required numeric id ){
+		return changeLog.countForFirm( firm.getId(), arguments.resourceType, arguments.id );
+	}
 
 	/** A new open trust account with its own made-up number. */
 	private struct function newAccount(){

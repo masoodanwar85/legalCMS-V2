@@ -25,6 +25,8 @@ component extends="core.models.api.ApiHandler" {
 	 *
 	 * @before   The record as the caller may see it; {} answers 404.
 	 * @work     A closure taking no arguments, returning the record after.
+	 * @posting  The service wrote the change log itself, inside the posting's
+	 *           transaction (see `auditor()`).
 	 */
 	private function change(
 		event,
@@ -35,7 +37,8 @@ component extends="core.models.api.ApiHandler" {
 		required struct before,
 		required any work,
 		boolean versionRequired = false,
-		numeric statusCode      = 200
+		numeric statusCode      = 200,
+		boolean posting         = false
 	){
 		if ( arguments.before.isEmpty() ) {
 			return fail( arguments.event, 404, "not_found", arguments.missingMessage );
@@ -57,7 +60,9 @@ component extends="core.models.api.ApiHandler" {
 			return failFromException( arguments.event, e );
 		}
 
-		recordChange( arguments.prc, "update", arguments.resourceType, arguments.before.id, arguments.before, after );
+		if ( !arguments.posting ) {
+			recordChange( arguments.prc, "update", arguments.resourceType, arguments.before.id, arguments.before, after );
+		}
 
 		return respond( event = arguments.event, data = after, statusCode = arguments.statusCode );
 	}
