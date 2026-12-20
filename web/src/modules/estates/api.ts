@@ -115,6 +115,9 @@ export interface Will extends WillSummary {
   gifts: Gift[]
   residue: ResidueShare[]
   issues: WillIssue[]
+  /** The exact signed copy, once linked; {} until then. */
+  signedDocument:
+    { documentId: number; versionNumber: number; title: string } | Record<string, never>
 }
 
 export type WillCommand = 'approve' | 'redraft' | 'sign' | 'retire'
@@ -242,6 +245,8 @@ export interface Requisition {
   details: string
   answeredOn: string
   answer: string
+  /** The legal deadline for respondBy, once one is added. */
+  deadlineId: number | ''
   version: number
 }
 export interface ProbateApplication {

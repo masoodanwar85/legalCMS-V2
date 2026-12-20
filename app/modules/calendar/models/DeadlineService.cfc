@@ -92,6 +92,20 @@ component singleton {
 	 *        remindDaysBefore, responsibleStaffId
 	 */
 	struct function create( required numeric firmId, required struct user, required struct input ){
+		var made = {};
+
+		transaction {
+			made = add( arguments.firmId, arguments.user, arguments.input );
+		}
+
+		return get( arguments.firmId, arguments.user, made.id );
+	}
+
+	/**
+	 * create() for a module that adds a deadline in its own transaction (a
+	 * court's requisition). Call inside a `transaction`. @return the row
+	 */
+	struct function add( required numeric firmId, required struct user, required struct input ){
 		var matterId = reader.readId( reader.valueOf( arguments.input, "matterId" ), "matterId", variables.ERROR );
 
 		if ( matterId == 0 ) {
@@ -109,27 +123,25 @@ component singleton {
 		data[ "status" ]          = "open";
 		data[ "dateSetByUserId" ] = val( arguments.user.id );
 
-		var made = {};
+		variables.walls.requireOpen( arguments.firmId, matterId, variables.ERROR, "add a deadline" );
 
-		transaction {
-			variables.walls.requireOpen( arguments.firmId, matterId, variables.ERROR, "add a deadline" );
-			made = variables.deadlines.insert( arguments.firmId, data );
-			variables.revisions.add(
-				arguments.firmId,
-				made.id,
-				"",
-				"",
-				made.dueOn,
-				made.dueTime,
-				made.timezone,
-				"Entered",
-				made.sourceReference,
-				arguments.user
-			);
-			note( arguments.firmId, arguments.user, matterId, "Deadline added: #made.title#", "Due #describeDue( made )#. Source: #made.sourceReference#" );
-		}
+		var made = variables.deadlines.insert( arguments.firmId, data );
 
-		return get( arguments.firmId, arguments.user, made.id );
+		variables.revisions.add(
+			arguments.firmId,
+			made.id,
+			"",
+			"",
+			made.dueOn,
+			made.dueTime,
+			made.timezone,
+			"Entered",
+			made.sourceReference,
+			arguments.user
+		);
+		note( arguments.firmId, arguments.user, matterId, "Deadline added: #made.title#", "Due #describeDue( made )#. Source: #made.sourceReference#" );
+
+		return made;
 	}
 
 	/**

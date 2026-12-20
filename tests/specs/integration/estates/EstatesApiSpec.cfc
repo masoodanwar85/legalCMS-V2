@@ -237,6 +237,37 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( uri & "/generate", "POST", { templateId : template.id, version : signed.version }, clerkToken ).status ).toBe( 422 );
 				} );
 
+				it( "links the exact signed copy once the signing is recorded", function(){
+					var matter   = openMatter( "Sid Signed", "Will" );
+					var will     = made( "wills", willFor( matter ) );
+					var uri      = "/api/v1/wills/#will.id#";
+					var template = approvedTemplate( "Signed copy" );
+					var copy     = call( "/api/v1/document-templates/#template.id#/generate", "POST", { matterId : matter.id }, ownerToken ).body.data.document;
+					var elsewhere = call( "/api/v1/document-templates/#template.id#/generate", "POST", { matterId : openMatter( "Else Where", "Other" ).id }, ownerToken ).body.data.document;
+
+					expect( call( uri & "/original", "POST", { documentId : copy.id, version : will.version }, ownerToken ).status ).toBe( 422 );
+
+					var approved = sent( uri & "/approve", { version : will.version } );
+					var signed   = sent( uri & "/sign", { signedOn : "2026-02-01", version : approved.version } );
+
+					expect( call( uri & "/original", "POST", { documentId : elsewhere.id, version : signed.version }, ownerToken ).status ).toBe( 422 );
+					expect( call( uri & "/original", "POST", { documentId : copy.id, version : signed.version }, nobodyToken ).status ).toBe( 403 );
+					expect( call( uri & "/original", "POST", { documentId : copy.id, version : signed.version }, otherOwnerToken, THEIRS ).status ).toBe( 404 );
+
+					var linked = sent( uri & "/original", { documentId : copy.id, version : signed.version } );
+
+					expect( linked.signedDocument.documentId ).toBe( copy.id );
+					expect( linked.signedDocument.versionNumber ).toBe( 1 );
+
+					// A later version does not move it.
+					call( "/api/v1/document-templates/#template.id#/generate", "POST", { matterId : matter.id, documentId : copy.id }, ownerToken );
+					expect( read( uri ).signedDocument.versionNumber ).toBe( 1 );
+
+					// Changing it waits for a legal hold to end.
+					made( "legal-holds", { matterId : matter.id, reason : "Claim expected" } );
+					expect( call( uri & "/original", "POST", { documentId : copy.id, version : linked.version }, ownerToken ).status ).toBe( 409 );
+				} );
+
 				it( "needs both permissions and sight of the matter, and stays in the firm and on the matter", function(){
 					var matter   = openMatter( "Wanda Walled", "Will" );
 					var will     = made( "wills", willFor( matter ) );
@@ -334,6 +365,24 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( "/api/v1/probate-requisitions/#asked.id#/answer", "POST", { answeredOn : "2026-02-01", answer : "Early", version : 1 }, ownerToken ).status ).toBe( 422 );
 					sent( "/api/v1/probate-requisitions/#asked.id#/answer", { answeredOn : "2026-02-12", answer : "Filed an affidavit", version : 1 } );
 					expect( call( "/api/v1/probate-requisitions/#asked.id#", "PATCH", { details : "Rewritten", version : 2 }, ownerToken ).status ).toBe( 422 );
+
+					// A deadline for the day to answer, once, on one of the estate's matters.
+					var second   = made( "probate-requisitions", question );
+					var deadline = { matterId : matter.id, remindDaysBefore : 3, version : second.version };
+					var reqUri   = "/api/v1/probate-requisitions/#second.id#/deadline";
+
+					expect( call( reqUri, "POST", { matterId : openMatter( "Not Hers", "Other" ).id, version : second.version }, ownerToken ).status ).toBe( 422 );
+					expect( call( reqUri, "POST", deadline, nobodyToken ).status ).toBe( 403 );
+
+					var withDeadline = sent( reqUri, deadline );
+					var due          = read( "/api/v1/deadlines/#withDeadline.deadlineId#" );
+
+					expect( due.dueOn ).toBe( "2027-02-10" );
+					expect( due.kind ).toBe( "court" );
+					expect( due.matterId ).toBe( matter.id );
+					expect( due.verifiedAt ).toBe( "" );
+					expect( call( reqUri, "POST", { matterId : matter.id, version : withDeadline.version }, ownerToken ).status ).toBe( 422 );
+					expect( call( "/api/v1/probate-requisitions/#asked.id#/deadline", "POST", { matterId : matter.id, version : 2 }, ownerToken ).status ).toBe( 422 );
 
 					made( "probate-grants", grantFor( estate, application.id ) );
 

@@ -13,6 +13,8 @@
  *     POST  /api/v1/wills/:id/generate                   documents.manage and estates.view
  *                                                                         { templateId, documentId?, title?, category?, inputs?, note?, version }
  *                                                                         a .docx and a PDF from the answers: { document, run }
+ *     POST  /api/v1/wills/:id/original                   estates.manage and documents.view
+ *                                                                         { documentId, documentVersionId?, version }: the signed copy
  *
  *     appointments  [ { role, contactId or personName, note? } ]
  *     gifts         [ { kind, description, amount?, contactId or recipientName, conditionText?, ifFails? } ]
@@ -32,8 +34,9 @@ component extends="billing.models.BillingHandler" {
 		"redraft"  : "estates.manage",
 		"sign"     : "estates.manage",
 		"retire"   : "estates.manage",
-		// generate() asks for estates.view as well.
-		"generate" : "documents.manage"
+		// generate() asks for estates.view as well, and original() for documents.view.
+		"generate" : "documents.manage",
+		"original" : "estates.manage"
 	};
 
 	function index( event, rc, prc ){
@@ -145,6 +148,29 @@ component extends="billing.models.BillingHandler" {
 			missingMessage  = "No such will.",
 			before          = before,
 			work            = () => willService.retire( prc.currentFirm.getId(), currentUser( prc ), before.id, before.version, rc ),
+			versionRequired = true
+		);
+	}
+
+	function original( event, rc, prc ){
+		if ( !authorization.can( prc.currentUser, "documents.view", prc.currentFirm.getId() ) ) {
+			return fail( event, 403, "forbidden", "You do not have permission to see documents." );
+		}
+
+		var before = willService.get( prc.currentFirm.getId(), currentUser( prc ), routeId( rc ) );
+
+		if ( !before.isEmpty() && refuseMissing( event, rc, [ "documentId" ] ) ) {
+			return;
+		}
+
+		return change(
+			event           = event,
+			rc              = rc,
+			prc             = prc,
+			resourceType    = "will",
+			missingMessage  = "No such will.",
+			before          = before,
+			work            = () => willService.linkSigned( prc.currentFirm.getId(), currentUser( prc ), before.id, before.version, rc ),
 			versionRequired = true
 		);
 	}

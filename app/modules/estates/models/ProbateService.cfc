@@ -20,6 +20,8 @@ component singleton {
 	property name="estates"      inject="EstateService@estates";
 	property name="input"        inject="EstateInput@estates";
 	property name="reader"       inject="ValueReader@clients";
+	property name="deadlines"    inject="DeadlineService@calendar";
+	property name="estateRows"   inject="EstateRepository@estates";
 
 	variables.ERROR              = "Estates.InvalidProbate";
 	variables.GRANT_KINDS        = [ "probate", "administration", "administration_with_will", "reseal", "other" ];
@@ -317,6 +319,54 @@ component singleton {
 			if ( len( arguments.summary ) ) {
 				variables.estates.note( arguments.firmId, arguments.user, current.estateId, arguments.summary );
 			}
+		}
+
+		return after;
+	}
+
+	/**
+	 * A legal deadline for the day the court wants an answer by, on one of the
+	 * estate's matters, so it is listed and reminded like any other. Like any
+	 * deadline, a second person verifies the date. Once.
+	 *
+	 * @input matterId (one of the estate's open matters), remindDaysBefore?
+	 */
+	struct function addDeadline( required numeric firmId, required struct user, required numeric id, required numeric version, required struct input ){
+		var current = getRequisition( arguments.firmId, arguments.user, arguments.id );
+
+		if ( current.isEmpty() ) {
+			throw( type = "Estates.NotFound", message = "No such requisition." );
+		}
+
+		var application = variables.applications.findInFirm( arguments.firmId, current.applicationId );
+		var matterId    = reader.readId( reader.valueOf( arguments.input, "matterId" ), "matterId", variables.ERROR );
+
+		if ( !variables.estateRows.matterIdsOf( arguments.firmId, application.estateId ).find( matterId ) ) {
+			invalid( "matterId", "Choose one of the estate's matters." );
+		}
+
+		var after = {};
+
+		transaction {
+			variables.estates.lockOpen( arguments.firmId, application.estateId, "add a deadline" );
+
+			var latest = variables.requisitions.findInFirm( arguments.firmId, current.id );
+
+			if ( len( latest.answeredOn ) || latest.deadlineId > 0 || !len( latest.respondBy ) ) {
+				invalid( "respondBy", "Only an unanswered requisition with a day to respond by, and no deadline yet, can have one added." );
+			}
+
+			var made = variables.deadlines.add( arguments.firmId, arguments.user, {
+				"matterId"         : matterId,
+				"title"            : left( "Answer the court's requisition: #latest.details#", 255 ),
+				"kind"             : "court",
+				"dueOn"            : latest.respondBy,
+				"sourceType"       : "correspondence",
+				"sourceReference"  : left( "Requisition raised #latest.raisedOn#, #application.courtName# #application.courtReference#", 255 ),
+				"remindDaysBefore" : reader.valueOf( arguments.input, "remindDaysBefore", "" )
+			} );
+
+			after = variables.requisitions.updateInFirm( arguments.firmId, current.id, arguments.version, { "deadlineId" : made.id } );
 		}
 
 		return after;

@@ -355,7 +355,7 @@ at the end of their table. Database tables are tracked separately in
 | E01.5 | Approve, record signing and witnesses, retire | ✅ | Whether it was validly signed is for the lawyer |
 | E01.6 | Safe custody register, with release on an authority | ✅ | Refused during a legal hold |
 | E01.7 | Put the answers into a will document | ✅ | Word and PDF, from your own approved template. Later changes can go in as a new version |
-| E01.8 | Link the exact signed document to the will | ⬜ | |
+| E01.8 | Link the exact signed document to the will | ✅ | A later version does not move it |
 | E01.9 | Powers of attorney and similar documents | 🟡 | Held in safe custody; no instructions of their own |
 
 ### E02 Probate
@@ -367,7 +367,7 @@ at the end of their table. Database tables are tracked separately in
 | E02.3 | Applications: notice, lodging, refusal, withdrawal | ✅ | |
 | E02.4 | Questions from the court, and their answers | ✅ | |
 | E02.5 | Grants, including one obtained elsewhere | ✅ | |
-| E02.6 | Reminder to answer the court | ⬜ | Add a deadline by hand |
+| E02.6 | Reminder to answer the court | ✅ | As a legal deadline, checked by a second person. On screen only |
 | E02.7 | Court forms and online lodgement | ⬜ | |
 
 ### E03 Estate administration
@@ -433,6 +433,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 21 Dec 2026 | The signed copy of a will, and a deadline to answer the court | E01.8, E02.6 |
 | 20 Dec 2026 | Generate a will document from the will's answers | E01.7, B09.2 |
 | 20 Dec 2026 | Group 15: wills, safe custody, probate and estate administration | E01, E02, E03, B12.2 |
 | 20 Dec 2026 | How long closed files are kept, legal holds, and the signed letter attached to an engagement | B03.5, B12.5, B12.7, A06.4 |

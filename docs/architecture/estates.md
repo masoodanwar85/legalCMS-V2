@@ -58,6 +58,19 @@ are kinds of journal instead, so one amount is never stored twice.
 - **No wording is built in**, and nothing checks that a template uses every
   answer. The lawyer reads the result.
 
+### The signed copy
+
+`wills.signed_document_version_id`: one exact version of a document on the
+will's matter, as with an engagement's signed letter. Only once the signing is
+recorded; changing it is refused during a legal hold.
+
+### A court's requisition
+
+Its respond-by day can become a legal deadline on one of the estate's matters,
+through `DeadlineService.add()` in the same transaction, linked by
+`probate_requisitions.deadline_id`. It is unverified until a second person
+checks it, like any deadline.
+
 ### Safe custody
 
 - **Released once, on a recorded authority**, and never during a legal hold. A
@@ -118,6 +131,8 @@ unfinished). They give counts, never amounts.
 | `POST /wills`, `PATCH /wills/:id`, `POST .../redraft`, `.../sign`, `.../retire` | `estates.manage` |
 | `POST /wills/:id/approve` | `estates.approve` |
 | `POST /wills/:id/generate` | `documents.manage` and `estates.view` |
+| `POST /wills/:id/original` | `estates.manage` and `documents.view` |
+| `POST /probate-requisitions/:id/deadline` | `estates.manage` and `calendar.manage` |
 | `POST /custody-records`, `PATCH .../:id`, `POST .../:id/release` | `estates.manage` |
 | `POST /estates`, `PATCH .../:id`, `POST .../:id/link`, `.../unlink` | `estates.manage` |
 | `POST` and `PATCH /probate-applications` (`/lodge`, `/decide`), `/probate-requisitions` (`/answer`), `/probate-grants` | `estates.manage` |
@@ -161,8 +176,8 @@ from the **Wills and estate** card on a matter. The forms are data
 
 ## Not built yet
 
-- Linking the exact signed document version to the will.
 - Filling in the beneficiaries from a will.
-- Reminders. The day to answer a requisition is only noted: add a deadline.
+- Closing a requisition's deadline when it is answered, or moving it when the
+  respond-by day changes. Both are done on the deadline.
 - A printed estate account or statement for beneficiaries.
 - Court forms, online lodgement, tax, and calculating interest or commission.

@@ -3,12 +3,14 @@ import { computed } from 'vue'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
 import Tag from 'primevue/tag'
+import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { labelOf } from '@/modules/billing/api'
 import type { Estate } from '../api'
 import type { FormSpec } from '../forms'
 import {
   answerForm,
+  deadlineForm,
   applicationForm,
   decideForm,
   grantForm,
@@ -17,11 +19,12 @@ import {
 } from '../estateForms'
 
 /** The applications for a grant, what the court asked, and the grants made. */
-defineProps<{ estate: Estate }>()
+const { estate } = defineProps<{ estate: Estate }>()
 const emit = defineEmits<{ form: [FormSpec] }>()
 
 const auth = useAuthStore()
 const canManage = computed(() => auth.can('estates.manage'))
+const canAddDeadline = computed(() => canManage.value && auth.can('calendar.manage'))
 const severities: Record<string, string> = {
   granted: 'success',
   refused: 'danger',
@@ -62,11 +65,23 @@ const severities: Record<string, string> = {
             >:
             <span class="long">{{ q.details }}</span>
           </div>
+          <div v-if="q.deadlineId">
+            <RouterLink :to="{ name: 'deadline', params: { id: q.deadlineId } }"
+              >The deadline</RouterLink
+            >
+          </div>
           <div v-if="q.answeredOn">
             Answered {{ q.answeredOn }}: <span class="long">{{ q.answer }}</span>
           </div>
           <div v-else-if="canManage">
             <Button label="Answer" size="small" text @click="emit('form', answerForm(q))" />
+            <Button
+              v-if="q.respondBy && !q.deadlineId && canAddDeadline"
+              label="Add a deadline"
+              size="small"
+              text
+              @click="emit('form', deadlineForm(estate, q))"
+            />
             <Button
               label="Change"
               size="small"

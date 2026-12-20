@@ -47,7 +47,10 @@ Messages at the top list what must be fixed before the will can be approved.
    again.
 3. After the client has signed, choose **Record signing** and enter the date,
    place and witnesses.
-4. When a will no longer counts, choose **Retire** and say why. Signing a new will
+4. Upload the signed will to the matter's **Documents**, then choose **Link the
+   signed copy** and pick it. The version you link stays linked, even if a new
+   version is uploaded later. During a legal hold the link cannot be changed.
+5. When a will no longer counts, choose **Retire** and say why. Signing a new will
    does not retire the old one for you.
 
 ## Generate the will document
@@ -133,8 +136,10 @@ All on the estate's **Probate** card:
    published.
 2. When it has been filed, choose **Lodged**.
 3. If the court raises a question, choose **Court asked something**. Choose
-   **Answer** once it is dealt with. The day to respond by is only a note, so
-   [add a deadline](calendar-and-deadlines.md#add-a-deadline) to be reminded.
+   **Answer** once it is dealt with. If you gave a day to respond by, choose
+   **Add a deadline** to have it listed and reminded with your other
+   [deadlines](calendar-and-deadlines.md). A second person checks its date.
+   When you have answered, mark the deadline met: answering does not do it.
 4. When the grant is made, choose **Record a grant**. Use this too for a grant
    someone else obtained. If it was refused or withdrawn, choose **Refused or
    withdrawn**.
@@ -192,7 +197,8 @@ originals still held and an unfinished estate.
 
 ## Not available yet
 
-- Filling in beneficiaries from a will, and linking the signed document to it.
+- Filling in beneficiaries from a will.
+- Reminders by email. Deadlines remind on screen only.
 - A printed estate account for the beneficiaries.
 - Court forms, online lodgement, tax, interest and commission.
 - Selling part of an asset. Record it as two assets first.

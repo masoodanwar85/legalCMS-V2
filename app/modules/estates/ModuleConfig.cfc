@@ -11,7 +11,8 @@
  *
  * Depends on Core, Clients (contacts), Matters (walls, timeline, legal
  * holds), Billing (money arithmetic, the Sydney date) and Documents (a will's
- * answers in a template).
+ * answers in a template, its signed original) and Calendar (a deadline to answer
+ * the court).
  */
 component {
 
@@ -27,7 +28,7 @@ component {
 	this.entryPoint        = "";
 	this.inheritEntryPoint = false;
 
-	this.dependencies = [ "core", "clients", "matters", "billing", "documents" ];
+	this.dependencies = [ "core", "clients", "matters", "billing", "documents", "calendar" ];
 
 	function configure(){
 	}
@@ -43,7 +44,7 @@ component {
 				module        = "estates",
 				handler       = "WillsApi",
 				only          = "index,show,create,update",
-				memberActions = "approve,redraft,sign,retire,generate"
+				memberActions = "approve,redraft,sign,retire,generate,original"
 			)
 			.resource(
 				name          = "custody-records",
@@ -71,7 +72,7 @@ component {
 				module        = "estates",
 				handler       = "ProbateRequisitionsApi",
 				only          = "create,update",
-				memberActions = "answer"
+				memberActions = "answer,deadline"
 			)
 			.resource( name = "probate-grants", module = "estates", handler = "ProbateGrantsApi", only = "create,update" )
 			.resource(

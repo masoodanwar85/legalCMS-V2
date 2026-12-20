@@ -33,6 +33,9 @@ component singleton {
 	property name="money"        inject="Money@billing";
 	property name="mergeFields"  inject="WillMergeFields@estates";
 	property name="templates"    inject="TemplateService@documents";
+	property name="documents"    inject="DocumentService@documents";
+	property name="versions"     inject="DocumentVersionRepository@documents";
+	property name="holds"        inject="LegalHoldService@matters";
 
 	variables.ERROR      = "Estates.InvalidWill";
 	variables.KINDS      = [ "will", "codicil" ];
@@ -82,6 +85,19 @@ component singleton {
 		record[ "gifts" ]        = variables.gifts.listForFirm( arguments.firmId, 0, 0, only );
 		record[ "residue" ]      = variables.residue.listForFirm( arguments.firmId, 0, 0, only );
 		record[ "issues" ]       = record.status == "draft" ? issuesOf( record ) : [];
+		record[ "signedDocument" ] = {};
+
+		var signedCopy = record.signedDocumentVersionId > 0 ? variables.versions.findInFirm( arguments.firmId, record.signedDocumentVersionId ) : {};
+
+		if ( !signedCopy.isEmpty() ) {
+			var holder = variables.documents.get( arguments.firmId, arguments.user, signedCopy.documentId );
+
+			record[ "signedDocument" ] = {
+				"documentId"    : signedCopy.documentId,
+				"versionNumber" : signedCopy.versionNumber,
+				"title"         : holder.isEmpty() ? "" : holder.title
+			};
+		}
 
 		return record;
 	}
@@ -299,6 +315,48 @@ component singleton {
 			given,
 			{ "will" : { "reference" : { "id" : arguments.will.id, "version" : arguments.will.version }, "values" : variables.mergeFields.valuesOf( arguments.will ) } }
 		);
+	}
+
+	/**
+	 * The exact document version that is the signed will: usually a scan,
+	 * uploaded after signing. A later version of the document does not move
+	 * it. Allowed on a closed matter. Changing it is refused during a legal hold.
+	 *
+	 * @input documentId (a document of the will's matter), documentVersionId? (the latest when not given)
+	 */
+	struct function linkSigned(
+		required numeric firmId,
+		required struct user,
+		required numeric id,
+		required numeric version,
+		required struct input
+	){
+		var current    = requireWill( arguments.firmId, arguments.user, arguments.id );
+		var document   = variables.documents.get( arguments.firmId, arguments.user, reader.readId( reader.valueOf( arguments.input, "documentId" ), "documentId", variables.ERROR ) );
+		var versionId  = reader.readId( reader.valueOf( arguments.input, "documentVersionId" ), "documentVersionId", variables.ERROR );
+
+		if ( document.isEmpty() || document.matterId != current.matterId ) {
+			invalid( "documentId", "Choose a document of this will's matter." );
+		}
+
+		var chosen = document.versions.filter( ( v ) => versionId == 0 || v.id == versionId );
+
+		if ( chosen.isEmpty() ) {
+			invalid( "documentVersionId", "That is not a version of this document." );
+		}
+
+		transaction {
+			requireStatus( arguments.firmId, current.id, [ "signed", "retired" ], "Record the signing first." );
+
+			if ( current.signedDocumentVersionId > 0 ) {
+				variables.holds.requireNotHeld( arguments.firmId, [ current.matterId ] );
+			}
+
+			variables.wills.updateInFirm( arguments.firmId, current.id, arguments.version, { "signedDocumentVersionId" : chosen[ 1 ].id } );
+			note( arguments.firmId, arguments.user, current, "linked to #document.title#, version #chosen[ 1 ].versionNumber#" );
+		}
+
+		return get( arguments.firmId, arguments.user, current.id );
 	}
 
 	/* ----------------------------------------------------------- internals */

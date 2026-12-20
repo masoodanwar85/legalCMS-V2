@@ -12,6 +12,7 @@ import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '@/stores/auth'
+import { api } from '@/api/client'
 import { fieldErrorsOf, isStale, messageOf } from '@/modules/admin/errors'
 import { labelOf } from '@/modules/billing/api'
 import { sydneyToday } from '@/modules/trust/api'
@@ -225,6 +226,32 @@ const addShare = () =>
     who: '',
   })
 
+/** Link the exact signed copy: usually a scan uploaded to the matter after signing. */
+async function openOriginal() {
+  const now = will.value
+  if (!now) return
+  try {
+    const found = await listDocuments(now.matterId)
+    command.value = {
+      title: 'Link the signed copy',
+      intro:
+        'Upload the signed will to the matter first. Its latest version is linked, and a later version does not move the link.',
+      fields: [
+        {
+          name: 'documentId',
+          label: 'Document',
+          kind: 'choice',
+          choices: found.map((d) => ({ label: d.title, value: d.id })),
+        },
+      ],
+      submitLabel: 'Link',
+      save: (input) => api.post(`/wills/${now.id}/original`, { ...input, version: now.version }),
+    }
+  } catch (e) {
+    failure.value = messageOf(e)
+  }
+}
+
 /** The steps after drafting. Each is a short form. */
 function open(step: WillCommand) {
   const now = will.value
@@ -337,6 +364,13 @@ async function stale() {
           <template v-if="will.witnessNames">Witnesses: {{ will.witnessNames }}.</template>
           {{ will.signingNote }}
         </p>
+        <p v-if="'documentId' in will.signedDocument">
+          Signed copy:
+          <RouterLink :to="{ name: 'document', params: { id: will.signedDocument.documentId } }"
+            >{{ will.signedDocument.title || 'the document' }}, version
+            {{ will.signedDocument.versionNumber }}</RouterLink
+          >
+        </p>
         <p v-if="will.retiredOn">Retired {{ will.retiredOn }}: {{ will.retiredReason }}</p>
       </div>
 
@@ -373,6 +407,16 @@ async function stale() {
             label="Back to draft"
             severity="secondary"
             @click="open('redraft')"
+          />
+          <Button
+            v-if="['signed', 'retired'].includes(will.status) && auth.can('documents.view')"
+            :label="
+              'documentId' in will.signedDocument
+                ? 'Change the signed copy'
+                : 'Link the signed copy'
+            "
+            severity="secondary"
+            @click="openOriginal"
           />
           <Button
             v-if="will.status !== 'retired'"

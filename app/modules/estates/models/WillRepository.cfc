@@ -22,6 +22,7 @@ component singleton extends="billing.models.BillingRepository" {
 		{ column : "signed_at_place",     key : "signedAtPlace",    type : "string" },
 		{ column : "witness_names",       key : "witnessNames",     type : "string" },
 		{ column : "signing_note",        key : "signingNote",      type : "string" },
+		{ column : "signed_document_version_id", key : "signedDocumentVersionId", type : "id" },
 		{ column : "retired_on",          key : "retiredOn",        type : "date" },
 		{ column : "retired_reason",      key : "retiredReason",    type : "string" },
 		{ column : "created_by_user_id",  key : "createdByUserId",  type : "id" },

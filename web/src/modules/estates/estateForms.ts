@@ -172,6 +172,31 @@ export const requisitionForm = (applicationId: number, record?: Requisition): Fo
   save: save('probate-requisitions', { applicationId }, record),
 })
 
+/** A legal deadline for the day the court wants an answer by, so it is listed and reminded. */
+export const deadlineForm = (estate: Estate, record: Requisition): FormSpec => {
+  const open = estate.matters.filter((m) => m.status !== 'closed')
+  return {
+    title: 'Add a deadline',
+    intro: `Due ${record.respondBy}. Like any deadline, a second person checks the date.`,
+    fields: [
+      {
+        name: 'matterId',
+        label: 'On the matter',
+        kind: 'choice',
+        choices: open.map((m) => ({ label: `${m.matterNumber} ${m.title}`, value: m.id })),
+      },
+      { name: 'remindDaysBefore', label: 'Remind days before' },
+    ],
+    values: { matterId: open[0]?.id, remindDaysBefore: '7' },
+    submitLabel: 'Add',
+    save: (input) =>
+      commandPart('probate-requisitions', record.id, 'deadline', {
+        ...input,
+        version: record.version,
+      }),
+  }
+}
+
 export const answerForm = (record: Requisition): FormSpec => ({
   title: 'Answer the requisition',
   intro: record.details,
