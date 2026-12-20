@@ -10,7 +10,6 @@
 component singleton {
 
 	property name="instructions" inject="InstructionRepository@matters";
-	property name="matters"      inject="MatterRepository@matters";
 	property name="parts"        inject="MatterPartsRepository@matters";
 	property name="timeline"     inject="MatterEventRepository@matters";
 	property name="walls"        inject="MatterAccessService@matters";
@@ -85,10 +84,7 @@ component singleton {
 		var made = {};
 
 		transaction {
-			// Locked, so the matter cannot close between this and the insert.
-			if ( variables.matters.lockRow( arguments.firmId, matter.id ) == "closed" ) {
-				throw( type = error, message = "This matter is closed. Reopen it to record an instruction.", extendedInfo = "matterId" );
-			}
+			variables.walls.requireOpen( arguments.firmId, matter.id, error, "record an instruction" );
 
 			// Two replacements of one instruction at once: the unique key lets one through.
 			made = variables.instructions.insert( arguments.firmId, data );

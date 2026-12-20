@@ -67,7 +67,11 @@ component singleton {
 	 *        (today), staffId (the user's own staff record), chargeable (true)
 	 */
 	struct function create( required numeric firmId, required struct user, required struct input ){
-		var made = record( arguments.firmId, arguments.user, arguments.input, "" );
+		var made = {};
+
+		transaction {
+			made = record( arguments.firmId, arguments.user, arguments.input, "" );
+		}
 
 		return get( arguments.firmId, arguments.user, made.id );
 	}
@@ -202,15 +206,21 @@ component singleton {
 	/** @input matterId, description? */
 	struct function startTimer( required numeric firmId, required struct user, required struct input ){
 		var mine     = ownStaff( arguments.firmId, arguments.user );
-		var matterId = openMatter( arguments.firmId, arguments.user, arguments.input );
+		var matterId = visibleMatter( arguments.firmId, arguments.user, arguments.input );
+		var made     = {};
 
 		try {
-			return variables.timers.insert( arguments.firmId, {
-				"staffId"     : mine.id,
-				"matterId"    : matterId,
-				"description" : reader.readText( reader.valueOf( arguments.input, "description" ), "description", 2000, variables.ERROR ),
-				"startedAt"   : now()
-			} );
+			transaction {
+				variables.walls.requireOpen( arguments.firmId, matterId, variables.ERROR, "record time" );
+				made = variables.timers.insert( arguments.firmId, {
+					"staffId"     : mine.id,
+					"matterId"    : matterId,
+					"description" : reader.readText( reader.valueOf( arguments.input, "description" ), "description", 2000, variables.ERROR ),
+					"startedAt"   : now()
+				} );
+			}
+
+			return made;
 		} catch ( any e ) {
 			if ( ( e.type ?: "" ) == "Records.AlreadyExists" ) {
 				throw( type = "Billing.TimerExists", message = "You already have a timer running. Stop it first." );
@@ -280,8 +290,12 @@ component singleton {
 
 	/* ----------------------------------------------------------- internals */
 
+	/** Call inside a `transaction`. */
 	private struct function record( required numeric firmId, required struct user, required struct input, required any actualSeconds ){
-		var matterId = openMatter( arguments.firmId, arguments.user, arguments.input );
+		var matterId = visibleMatter( arguments.firmId, arguments.user, arguments.input );
+
+		variables.walls.requireOpen( arguments.firmId, matterId, variables.ERROR, "record time" );
+
 		var data     = priced( arguments.firmId, matterId, {
 			"workDate"        : reader.valueOf( arguments.input, "workDate" ),
 			"durationMinutes" : reader.valueOf( arguments.input, "durationMinutes" ),
@@ -415,7 +429,7 @@ component singleton {
 		return mine;
 	}
 
-	/** The matter id given, if the user can see it and it is not closed. */
+	/** Whether the user can see the matter and it is not closed. */
 	private boolean function canRecordOn( required numeric firmId, required struct user, required numeric matterId ){
 		if ( !variables.walls.canSee( arguments.firmId, arguments.user, arguments.matterId ) ) {
 			return false;
@@ -424,18 +438,15 @@ component singleton {
 		return variables.walls.requireVisible( arguments.firmId, arguments.user, arguments.matterId ).status != "closed";
 	}
 
-		private numeric function openMatter( required numeric firmId, required struct user, required struct input ){
+	/** The matter id given, if the user can see it. */
+	private numeric function visibleMatter( required numeric firmId, required struct user, required struct input ){
 		var matterId = reader.readId( reader.valueOf( arguments.input, "matterId" ), "matterId", variables.ERROR );
 
 		if ( matterId == 0 ) {
 			throw( type = variables.ERROR, message = "This field is required.", extendedInfo = "matterId" );
 		}
 
-		var matter = variables.walls.requireVisible( arguments.firmId, arguments.user, matterId );
-
-		if ( matter.status == "closed" ) {
-			throw( type = variables.ERROR, message = "This matter is closed. Reopen it to record time.", extendedInfo = "matterId" );
-		}
+		variables.walls.requireVisible( arguments.firmId, arguments.user, matterId );
 
 		return matterId;
 	}

@@ -140,10 +140,6 @@ component singleton {
 
 		variables.walls.requireVisible( arguments.firmId, arguments.user, matterId );
 
-		if ( variables.tasks.matterOf( arguments.firmId, matterId ).status == "closed" ) {
-			throw( type = variables.ERROR, message = "This matter is closed. Reopen it to add a task.", extendedInfo = "matterId" );
-		}
-
 		var data     = cleanTask( arguments.input, true );
 		var assignee = reader.readId( reader.valueOf( arguments.input, "assigneeStaffId" ), "assigneeStaffId", variables.ERROR );
 
@@ -158,6 +154,7 @@ component singleton {
 		var made = {};
 
 		transaction {
+			variables.walls.requireOpen( arguments.firmId, matterId, variables.ERROR, "add a task" );
 			made = variables.tasks.insert( arguments.firmId, data );
 
 			if ( assignee > 0 ) {

@@ -98,11 +98,7 @@ component singleton {
 			throw( type = variables.ERROR, message = "This field is required.", extendedInfo = "matterId" );
 		}
 
-		var matter = variables.walls.requireVisible( arguments.firmId, arguments.user, matterId );
-
-		if ( matter.status == "closed" ) {
-			throw( type = variables.ERROR, message = "This matter is closed. Reopen it to add a deadline.", extendedInfo = "matterId" );
-		}
+		variables.walls.requireVisible( arguments.firmId, arguments.user, matterId );
 
 		var data = cleanDeadline( arguments.firmId, arguments.user, matterId, arguments.input, true );
 		var due  = cleanDue( arguments.input, true );
@@ -116,6 +112,7 @@ component singleton {
 		var made = {};
 
 		transaction {
+			variables.walls.requireOpen( arguments.firmId, matterId, variables.ERROR, "add a deadline" );
 			made = variables.deadlines.insert( arguments.firmId, data );
 			variables.revisions.add(
 				arguments.firmId,
@@ -376,11 +373,8 @@ component singleton {
 		required struct order
 	){
 		// Guards of its own, whoever calls it.
-		var matter = variables.walls.requireVisible( arguments.firmId, arguments.user, arguments.matterId );
-
-		if ( matter.status == "closed" ) {
-			throw( type = variables.ERROR, message = "This matter is closed. Reopen it to add a deadline.", extendedInfo = "matterId" );
-		}
+		variables.walls.requireVisible( arguments.firmId, arguments.user, arguments.matterId );
+		variables.walls.requireOpen( arguments.firmId, arguments.matterId, variables.ERROR, "add a deadline" );
 
 		if (
 			!len( arguments.obligation.verifiedAt )

@@ -42,6 +42,21 @@ component singleton {
 		return variables.matters.isVisible( arguments.firmId, val( arguments.user.id ), arguments.matterId );
 	}
 
+	/**
+	 * Refuse new work on a closed matter. Locks the matter until the
+	 * transaction ends, so it cannot close between this and the insert and
+	 * take on work its closing checks never saw. Call inside the
+	 * `transaction` that saves the work, before anything is written.
+	 *
+	 * @errorType The caller's own error type
+	 * @toDo      What reopening would allow: "add a task"
+	 */
+	function requireOpen( required numeric firmId, required numeric matterId, required string errorType, required string toDo ){
+		if ( variables.matters.lockRow( arguments.firmId, arguments.matterId ) == "closed" ) {
+			throw( type = arguments.errorType, message = "This matter is closed. Reopen it to #arguments.toDo#.", extendedInfo = "matterId" );
+		}
+	}
+
 	array function listFor( required numeric firmId, required struct user, required numeric matterId ){
 		requireVisible( arguments.firmId, arguments.user, arguments.matterId );
 

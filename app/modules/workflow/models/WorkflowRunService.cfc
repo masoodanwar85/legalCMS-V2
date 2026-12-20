@@ -72,10 +72,6 @@ component singleton {
 			throw( type = error, message = "Choose an active workflow of this firm.", extendedInfo = "templateId" );
 		}
 
-		if ( matter.status == "closed" ) {
-			throw( type = error, message = "This matter is closed. Reopen it to start a workflow.", extendedInfo = "matterId" );
-		}
-
 		if ( len( template.matterTypeId ) && template.matterTypeId != val( matter.matterTypeId ) ) {
 			throw( type = error, message = "This workflow is for another type of matter.", extendedInfo = "templateId" );
 		}
@@ -95,6 +91,7 @@ component singleton {
 		var instance = {};
 
 		transaction {
+			variables.walls.requireOpen( arguments.firmId, matterId, error, "start a workflow" );
 			instance = variables.instances.insert(
 				arguments.firmId,
 				{

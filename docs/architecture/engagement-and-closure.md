@@ -89,6 +89,10 @@ checks, because none were recorded.
   note, from the people kept out.
 - **A fixed fee must be confirmed.** It is billed as a line someone adds to an
   invoice, so the system cannot tell whether it was.
+- **Nothing lands on a matter as it closes.** New tasks, workflows, deadlines,
+  time, timers, disbursements, engagements and instructions lock the matter in
+  the transaction that saves them, and are refused if it has just closed. A
+  module that adds such work calls `MatterAccessService.requireOpen()`.
 - **Closing has its own permission.** Staff prepare; `matters.close` closes and
   reopens. A `PATCH` that moves a matter's status to or from closed is refused.
 - **Closing is not archiving.** Retention, legal holds and disposal (D04) are
@@ -134,7 +138,8 @@ Three cards on the matter page: **Engagement**, **Client instructions** and
 
 - `tests/specs/integration/matters/EngagementClosureApiSpec.cfc`: acceptance by
   each client, fixed text, replacement, instructions, each module's check,
-  fixed fees, changed findings, closing, reopening, permissions, walls and firm isolation.
+  fixed fees, changed findings, work saved in the same instant as a closing,
+  closing, reopening, permissions, walls and firm isolation.
 - `web/src/modules/matters/__tests__/api.spec.ts`: a half-written closing note
   is kept only while its finding stands.
 
@@ -144,10 +149,8 @@ Three cards on the matter page: **Engagement**, **Client instructions** and
   left out because of a wall. The wording only says such matters are not counted.
 - Someone with View matters but not View billing or View trust can read counts
   (unbilled entries, ledgers not at nil) in the closing checks. Never amounts.
-- Engagements and instructions lock the matter before saving, so they cannot
-  land on it as it closes. Tasks, workflows, deadlines, time and disbursements
-  check only beforehand, so one saved in the same instant as the closing could
-  still land on the closed matter.
+- Reopening a finished task or deadline, and adding a court proceeding, are not
+  refused on a closed matter.
 
 ## Not built yet
 

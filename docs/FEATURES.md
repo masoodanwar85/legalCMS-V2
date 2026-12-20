@@ -257,6 +257,7 @@ at the end of their table. Database tables are tracked separately in
 | B12.3 | History of each closing and reopening | ✅ | |
 | B12.4 | Closing checks the firm defines itself | ⬜ | |
 | B12.5 | How long to keep a closed file, legal holds and disposal | ⏸ | Retention rules need legal checking |
+| B12.6 | A closed matter takes no new tasks, workflows, deadlines, time, disbursements, engagements or instructions | ✅ | Also when saved in the same instant as the closing |
 
 ## Money
 
@@ -387,6 +388,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 20 Dec 2026 | New work can no longer land on a matter in the instant it closes | B12.6 |
 | 20 Dec 2026 | Group 14: engagement, client instructions, and closing with checks. Closing now needs its own permission | B03, B12 |
 | 20 Dec 2026 | Invoices, credits, payments and trust postings are saved together with their log entry | D03.3 |
 | 20 Dec 2026 | User guide and this checklist added | |

@@ -382,6 +382,50 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( resultsOf( start( matter ).body.data ).unbilled_work ).toBe( "confirm" );
 				} );
 
+				it( "takes no work saved in the same instant as the closing", function(){
+					var matter   = openMatter( "Ravi Race", "Closing now" );
+					var template = call( "/api/v1/workflow-templates", "POST", { name : "Race #createUUID()#" }, ownerToken ).body.data;
+
+					expect( call( "/api/v1/workflow-steps", "POST", { workflowVersionId : template.draftVersionId, title : "Step" }, ownerToken ).status ).toBe( 201 );
+					expect( call( "/api/v1/workflow-versions/#template.draftVersionId#/publish", "POST", {}, ownerToken ).status ).toBe( 200 );
+
+					var attempts = [
+						{ path : "tasks", params : { title : "Late" } },
+						{ path : "workflow-instances", params : { templateId : template.id } },
+						{ path : "deadlines", params : { kind : "court", title : "Late", dueOn : "2030-01-15", sourceType : "legislation", sourceReference : "Example rule" } },
+						{ path : "time-entries", params : { durationMinutes : 6, description : "Late", workDate : "2020-04-01" } },
+						{ path : "timers", params : {} },
+						{ path : "disbursements", params : { incurredOn : "2020-04-01", description : "Late", amountExGst : "10.00", paidFrom : "firm" } },
+						{ path : "instructions", params : { clientId : matter.clients[ 1 ].clientId, givenOn : today, givenHow : "phone", instruction : "Late" } }
+					];
+
+					for ( var attempt in attempts ) {
+						queryExecute( "UPDATE matters SET status = 'open', closed_on = NULL WHERE id = :id", { id : matter.id } );
+
+						var name = "closing" & replace( createUUID(), "-", "", "all" );
+
+						// Someone else is part way through closing it: locked and closed, not yet committed.
+						thread action="run" name=name matterId=matter.id {
+							transaction {
+								queryExecute( "UPDATE matters SET status = 'closed', closed_on = '2026-01-01' WHERE id = :id", { id : attributes.matterId } );
+								sleep( 1200 );
+							}
+						}
+						sleep( 400 );
+
+						var params = { matterId : matter.id };
+
+						params.append( attempt.params );
+
+						var late = call( "/api/v1/#attempt.path#", "POST", params, clerkToken );
+
+						thread action="join" name=name;
+						expect( cfthread[ name ].status ).toBe( "COMPLETED" );
+						expect( late.status ).toBe( 422, attempt.path & serializeJSON( late.body ) );
+						expect( late.body.error.fieldErrors ).toHaveKey( "matterId", attempt.path );
+					}
+				} );
+
 				it( "can be called off, and started again", function(){
 					var matter  = openMatter( "Cal Calloff", "Not yet" );
 					var closing = start( matter ).body.data;

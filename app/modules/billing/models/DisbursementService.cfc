@@ -59,11 +59,7 @@ component singleton {
 			throw( type = variables.ERROR, message = "This field is required.", extendedInfo = "matterId" );
 		}
 
-		var matter = variables.walls.requireVisible( arguments.firmId, arguments.user, matterId );
-
-		if ( matter.status == "closed" ) {
-			throw( type = variables.ERROR, message = "This matter is closed. Reopen it to record a disbursement.", extendedInfo = "matterId" );
-		}
+		variables.walls.requireVisible( arguments.firmId, arguments.user, matterId );
 
 		var data = clean( arguments.input, {} );
 
@@ -72,7 +68,12 @@ component singleton {
 		data[ "createdByUserId" ] = val( arguments.user.id );
 		data[ "createdByName" ]   = arguments.user.name;
 
-		var made = variables.disbursements.insert( arguments.firmId, data );
+		var made = {};
+
+		transaction {
+			variables.walls.requireOpen( arguments.firmId, matterId, variables.ERROR, "record a disbursement" );
+			made = variables.disbursements.insert( arguments.firmId, data );
+		}
 
 		return get( arguments.firmId, arguments.user, made.id );
 	}
