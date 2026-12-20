@@ -35,6 +35,7 @@ It holds two things:
 | `template_versions` | Its text, numbered, `draft`, `approved` or `retired`, with the text's SHA-256, a change note, the author and the approver |
 | `clauses` | Reusable wording with a key (`revocation`) that templates use as `{{clause:revocation}}` |
 | `clause_versions` | A clause's text, like `template_versions` |
+| `engagement_documents` | The exact document version behind one client's acceptance of an engagement ([engagement-and-closure.md](engagement-and-closure.md)). A later version does not move it |
 | `generation_runs` | One generation: the template version, the matter, the document version it made, the snapshot (JSON) and its hash, the hash of the .docx, and the run it repeats |
 
 Every table has `firm_id`, and every child row uses a composite
@@ -145,6 +146,9 @@ error, logged with that instruction, rather than producing half the files.
 | `POST /documents/:id/restore` | `documents.manage` | `{ versionId, note? }`. A new version copying an earlier one |
 | `POST /documents/:id/approve` | `documents.approve` | `{ versionId, sha256, note? }` |
 | `GET /document-files/:id` | `documents.view` | The file, as an attachment |
+| `GET /engagement-documents?matterId=` | `documents.view` | The signed letters of the matter's engagements |
+| `POST /engagement-documents` | `documents.manage` | `{ acceptanceId, documentId, documentVersionId? }`: the latest version unless one is named, of a document on a matter the engagement covers |
+| `DELETE /engagement-documents/:id` | `documents.manage` | Takes it off; the document stays. Refused while the matter is on a legal hold |
 | `GET /document-templates[?active=true]` | `documents.view` | Templates; `meta.fields` is the field catalogue |
 | `GET /document-templates/:id` | `documents.view` | With every version |
 | `POST /document-templates` | `templates.manage` | `{ name, body, category?, description?, documentKind?, changeNote? }`: version 1, a draft |
@@ -221,8 +225,8 @@ download tests in `src/api/__tests__/client.spec.ts`.
 
 - **Encryption at rest** and **S3**: files are on local disk, protected by
   the operating system and kept out of the webroot.
-- **Legal holds** (plan D04) and **retention and destruction**: nothing
-  deletes a document yet, so nothing can be destroyed under a hold.
+- **Destruction** (plan D04): nothing deletes a document. Whatever does must call
+  `LegalHoldService.requireNotHeld()` first.
 - **Custody history of downloads**: changes are in the API change log, but
   a download is not logged yet.
 - **Full-text search** of document contents.

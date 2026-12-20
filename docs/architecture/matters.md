@@ -84,8 +84,8 @@ Permissions come from `2026_12_17_100100_seed_matter_permissions`.
   move a matter out from under it.
 - **Held back from this group.** Engagement (B03) and closure (B12) came later,
   in group 14: see [engagement-and-closure.md](engagement-and-closure.md).
-  Records retention, legal holds and an AML check at opening are still not
-  built, because what each must record depends on retention and AML/CTF
+  Retention periods and legal holds came after it. An AML check at opening is
+  still not built, because what it must record depends on AML/CTF
   obligations that have not been verified for this product. AUSTRAC's
   reforms bring lawyers providing certain designated services under the
   AML/CTF Act from 1 July 2026, but which services, and what a firm must do,
@@ -153,7 +153,7 @@ per type, choices, custom value display, field keys).
 
 ## Not built yet
 
-- Retention and legal holds (D04), and an AML/CTF step at opening: see above.
+- An AML/CTF step at opening: see above.
 - Making an existing client primary (today the first client is primary, and
   the next is promoted if it is removed).
 - **Deleting a whole firm in one statement can fail once it holds matters.**

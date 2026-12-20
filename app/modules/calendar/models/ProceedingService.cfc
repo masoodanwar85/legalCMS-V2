@@ -29,6 +29,7 @@ component singleton {
 	property name="access"      inject="CourtAccess@calendar";
 	property name="dates"       inject="LegalDates@calendar";
 	property name="walls"       inject="MatterAccessService@matters";
+	property name="holds"       inject="LegalHoldService@matters";
 	property name="timeline"    inject="MatterEventRepository@matters";
 	property name="reader"      inject="ValueReader@clients";
 
@@ -182,6 +183,8 @@ component singleton {
 		var matterId = val( row.matter_id );
 
 		transaction {
+			variables.holds.requireNotHeld( arguments.firmId, [ matterId ] );
+
 			if ( variables.links.lockMatterLinks( arguments.firmId, proceedingId ) < 2 ) {
 				throw( type = "Proceedings.MatterInUse", message = "A proceeding needs at least one matter.", extendedInfo = "matterId" );
 			}
@@ -233,8 +236,13 @@ component singleton {
 	}
 
 	function removeParticipant( required numeric firmId, required struct user, required numeric id ){
-		if ( linkProceeding( "proceeding_participants", arguments.firmId, arguments.user, arguments.id ) > 0 ) {
-			variables.links.deleteLink( "proceeding_participants", arguments.firmId, arguments.id );
+		var proceedingId = linkProceeding( "proceeding_participants", arguments.firmId, arguments.user, arguments.id );
+
+		if ( proceedingId > 0 ) {
+			transaction {
+				requireNotHeld( arguments.firmId, proceedingId );
+				variables.links.deleteLink( "proceeding_participants", arguments.firmId, arguments.id );
+			}
 		}
 
 		return this;
@@ -477,7 +485,10 @@ component singleton {
 			}
 		}
 
-		variables.orders.deleteInFirm( arguments.firmId, found.id );
+		transaction {
+			requireNotHeld( arguments.firmId, found.proceedingId );
+			variables.orders.deleteInFirm( arguments.firmId, found.id );
+		}
 
 		return this;
 	}
@@ -532,7 +543,13 @@ component singleton {
 
 		if ( !found.isEmpty() ) {
 			requireUnscheduled( found );
-			variables.obligations.deleteInFirm( arguments.firmId, found.id );
+
+			var order = getOrder( arguments.firmId, arguments.user, found.courtOrderId );
+
+			transaction {
+				requireNotHeld( arguments.firmId, order.proceedingId );
+				variables.obligations.deleteInFirm( arguments.firmId, found.id );
+			}
 		}
 
 		return this;
@@ -635,7 +652,10 @@ component singleton {
 		var found = getFiling( arguments.firmId, arguments.user, arguments.id );
 
 		if ( !found.isEmpty() ) {
-			variables.filings.deleteInFirm( arguments.firmId, found.id );
+			transaction {
+				requireNotHeld( arguments.firmId, found.proceedingId );
+				variables.filings.deleteInFirm( arguments.firmId, found.id );
+			}
 		}
 
 		return this;
@@ -671,13 +691,24 @@ component singleton {
 		var found = getService( arguments.firmId, arguments.user, arguments.id );
 
 		if ( !found.isEmpty() ) {
-			variables.services.deleteInFirm( arguments.firmId, found.id );
+			transaction {
+				requireNotHeld( arguments.firmId, found.proceedingId );
+				variables.services.deleteInFirm( arguments.firmId, found.id );
+			}
 		}
 
 		return this;
 	}
 
 	/* ========================================================= internals */
+
+	/** Refuse while any matter of the proceeding is on a legal hold. Call first inside a `transaction`. */
+	private function requireNotHeld( required numeric firmId, required numeric proceedingId ){
+		variables.holds.requireNotHeld(
+			arguments.firmId,
+			variables.links.mattersOf( arguments.firmId, arguments.proceedingId ).map( ( link ) => link.matterId )
+		);
+	}
 
 	/** A row of a child table whose proceeding the user can see, else {}. */
 	private struct function childOf( required any repository, required numeric firmId, required struct user, required numeric id ){

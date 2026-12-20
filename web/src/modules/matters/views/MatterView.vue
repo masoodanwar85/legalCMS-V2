@@ -19,6 +19,7 @@ import WallsPanel from '../components/WallsPanel.vue'
 import EngagementPanel from '../components/EngagementPanel.vue'
 import InstructionsPanel from '../components/InstructionsPanel.vue'
 import ClosurePanel from '../components/ClosurePanel.vue'
+import RecordsPanel from '../components/RecordsPanel.vue'
 import MatterTasksPanel from '@/modules/workflow/components/MatterTasksPanel.vue'
 import MatterDeadlinesPanel from '@/modules/calendar/components/MatterDeadlinesPanel.vue'
 import MatterProceedingsPanel from '@/modules/calendar/components/MatterProceedingsPanel.vue'
@@ -512,6 +513,8 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
         <MatterTrustPanel v-if="auth.can('trust.view')" :matter="matter" />
 
         <ClosurePanel :matter="matter" @changed="reload" />
+
+        <RecordsPanel :matter="matter" @changed="reload" />
 
         <Card>
           <template #title>Timeline</template>

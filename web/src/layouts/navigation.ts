@@ -49,6 +49,12 @@ export const NAVIGATION: NavEntry[] = [
         permission: 'matters.view',
       },
       { label: 'Tasks', icon: 'pi pi-check-square', route: '/tasks', permission: 'tasks.view' },
+      {
+        label: 'Closed files',
+        icon: 'pi pi-box',
+        route: '/closed-files',
+        permission: 'matters.view',
+      },
     ],
   },
   {

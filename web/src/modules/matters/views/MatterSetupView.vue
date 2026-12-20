@@ -24,13 +24,14 @@ import {
   type CustomField,
   type FieldType,
   type MatterGroup,
+  type RetentionRule,
   type SetupKind,
   type Stage,
 } from '../api'
 
 /**
  * The firm's matter setup: stages (for every matter, or one matter type),
- * reporting groups, and custom fields. A field's key is fixed once made; a
+ * reporting groups, retention periods, and custom fields. A field's key is fixed once made; a
  * field already holding values can be switched off but not deleted.
  */
 const auth = useAuthStore()
@@ -39,6 +40,7 @@ const canManage = computed(() => auth.can('setup.manage'))
 const stages = ref<Stage[]>([])
 const groups = ref<MatterGroup[]>([])
 const fields = ref<CustomField[]>([])
+const rules = ref<RetentionRule[]>([])
 const types = ref<ClassificationRecord[]>([])
 const failure = ref<string | null>(null)
 
@@ -60,15 +62,17 @@ const sortedStages = computed(() =>
 async function load() {
   failure.value = null
   try {
-    const [s, g, f, t] = await Promise.all([
+    const [s, g, f, r, t] = await Promise.all([
       listSetup<Stage>('matter-stages'),
       listSetup<MatterGroup>('matter-groups'),
       listSetup<CustomField>('matter-custom-fields'),
+      listSetup<RetentionRule>('retention-rules'),
       listClassification('matter-types'),
     ])
     stages.value = s
     groups.value = g
     fields.value = f
+    rules.value = r
     types.value = t
   } catch (e) {
     failure.value = messageOf(e)
@@ -107,6 +111,52 @@ const addGroup = () =>
     group.description = ''
   })
 
+const restOfMatters = (id: number | '') => (id === '' ? 'Every other matter' : typeName(id))
+const rule = reactive({
+  id: 0,
+  version: 0,
+  matterTypeId: 0,
+  years: null as number | null,
+  permanent: false,
+  source: '',
+})
+/** Types with a rule already have theirs to edit, so only the others are offered. */
+const ruleOptions = computed(() =>
+  [
+    { label: restOfMatters(''), value: 0 },
+    ...types.value.map((t) => ({ label: t.name, value: t.id })),
+  ].filter((o) => !rules.value.some((r) => Number(r.matterTypeId) === o.value)),
+)
+function editRule(from: RetentionRule | null) {
+  Object.assign(rule, {
+    id: from?.id ?? 0,
+    version: from?.version ?? 0,
+    matterTypeId: Number(from?.matterTypeId ?? ruleOptions.value[0]?.value ?? 0),
+    years: from?.years || null,
+    permanent: from?.years === '',
+    source: from?.source ?? '',
+  })
+}
+const saveRule = () =>
+  run(async () => {
+    const period = {
+      years: rule.permanent ? '' : rule.years,
+      permanent: rule.permanent,
+      source: rule.source,
+    }
+    if (rule.id) {
+      await updateSetup('retention-rules', rule.id, { ...period, version: rule.version })
+    } else {
+      await createSetup('retention-rules', { ...period, matterTypeId: rule.matterTypeId })
+    }
+    rules.value = await listSetup<RetentionRule>('retention-rules')
+    editRule(null)
+  })
+const removeRule = async (id: number) => {
+  await remove('retention-rules', id)
+  editRule(null)
+}
+
 const field = reactive({
   label: '',
   fieldKey: '',
@@ -138,7 +188,10 @@ const addField = () =>
     keyTouched.value = false
   })
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  editRule(null)
+})
 </script>
 
 <template>
@@ -220,6 +273,89 @@ onMounted(load)
               aria-label="Description"
             />
             <Button type="submit" label="Add group" size="small" :disabled="!group.name" />
+          </form>
+        </template>
+      </Card>
+
+      <Card class="wide">
+        <template #title>Keeping closed files</template>
+        <template #subtitle>
+          How long the firm keeps a file after its matter closes. No period is suggested here: check
+          what the law and your insurer require first.
+        </template>
+        <template #content>
+          <ul class="list">
+            <li v-for="r in rules" :key="r.id">
+              <strong>{{ restOfMatters(r.matterTypeId) }}</strong>
+              <span>{{ r.years === '' ? 'Permanently' : `${r.years} years` }}</span>
+              <span class="hint">{{ r.source }}</span>
+              <template v-if="canManage">
+                <Button
+                  label="Edit"
+                  text
+                  size="small"
+                  :aria-label="`Edit the period for ${restOfMatters(r.matterTypeId)}`"
+                  @click="editRule(r)"
+                />
+                <Button
+                  icon="pi pi-trash"
+                  text
+                  size="small"
+                  severity="danger"
+                  :aria-label="`Delete the period for ${restOfMatters(r.matterTypeId)}`"
+                  @click="removeRule(r.id)"
+                />
+              </template>
+            </li>
+            <li v-if="!rules.length" class="hint">No periods yet.</li>
+          </ul>
+          <form
+            v-if="canManage && (rule.id || ruleOptions.length)"
+            class="row"
+            @submit.prevent="saveRule"
+          >
+            <strong v-if="rule.id">{{ restOfMatters(rule.matterTypeId || '') }}</strong>
+            <Select
+              v-else
+              v-model="rule.matterTypeId"
+              :options="ruleOptions"
+              option-label="label"
+              option-value="value"
+              aria-label="Files of"
+            />
+            <InputNumber
+              v-model="rule.years"
+              :min="1"
+              :max="100"
+              :disabled="rule.permanent"
+              placeholder="Years"
+              aria-label="Years"
+              class="order"
+            />
+            <label class="check">
+              <Checkbox v-model="rule.permanent" binary />
+              Permanently
+            </label>
+            <InputText
+              v-model="rule.source"
+              maxlength="500"
+              placeholder="Where this period comes from"
+              aria-label="Where this period comes from"
+            />
+            <Button
+              type="submit"
+              :label="rule.id ? 'Save period' : 'Add period'"
+              size="small"
+              :disabled="!rule.source.trim() || (!rule.permanent && !rule.years)"
+            />
+            <Button
+              v-if="rule.id"
+              label="Cancel"
+              text
+              size="small"
+              severity="secondary"
+              @click="editRule(null)"
+            />
           </form>
         </template>
       </Card>

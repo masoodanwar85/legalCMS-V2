@@ -15,6 +15,28 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		{ column : "notes",        key : "notes",       type : "string" }
 	];
 
+	/** Whether a matter on a legal hold names them, as a person, a party in court or someone served. */
+	boolean function isOnHeldMatter( required numeric firmId, required numeric id ){
+		return queryExecute(
+			"SELECT h.id
+			   FROM legal_holds h
+			  WHERE h.firm_id = :firmId AND h.released_at IS NULL
+			    AND ( EXISTS ( SELECT 1 FROM matter_participants mp
+			                    WHERE mp.matter_id = h.matter_id AND mp.contact_id = :id )
+			       OR EXISTS ( SELECT 1 FROM matter_proceedings l
+			                     JOIN proceeding_participants pp ON pp.proceeding_id = l.proceeding_id
+			                    WHERE l.matter_id = h.matter_id AND ( pp.contact_id = :id OR pp.represented_by_id = :id ) )
+			       OR EXISTS ( SELECT 1 FROM matter_proceedings l
+			                     JOIN document_services s ON s.proceeding_id = l.proceeding_id
+			                    WHERE l.matter_id = h.matter_id AND s.served_on_id = :id ) )
+			  LIMIT 1",
+			{
+				firmId : { value : arguments.firmId, cfsqltype : "bigint" },
+				id     : { value : arguments.id, cfsqltype : "bigint" }
+			}
+		).recordCount > 0;
+	}
+
 	/**
 	 * A page of contacts matching the filters, by sort name.
 	 *

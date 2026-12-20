@@ -1,18 +1,20 @@
-# Engagement and closure (plan modules B03 and B12)
+# Engagement, closure and keeping files (plan modules B03 and B12, part of D04)
 
 Group 14. Part of the `matters` module ([matters.md](matters.md)); it was held
 back from group 8. It records what the firm was engaged to do and who accepted
-it, what clients instructed, and the checks a matter was closed on.
+it, what clients instructed, the checks a matter was closed on, how long its file
+is kept, and the legal holds on it.
 
 **It records; it does not judge.** What an engagement must say, when one is
 needed, what acceptance is enough, and what must be done before a file is
-closed have not been verified for this product. Nothing blocks work for want of
+closed, or how long a file must be kept, have not been verified for this product. Nothing blocks work for want of
 an engagement, and no screen says that one is adequate.
 
 ## Tables
 
-Migrations `2026_12_24_100000_create_engagement_and_closure_tables` and
-`2026_12_24_100200_add_counted_matters_to_closure_checks`. Every table
+Migrations `2026_12_24_100000_create_engagement_and_closure_tables`,
+`2026_12_24_100200_add_counted_matters_to_closure_checks` and
+`2026_12_25_100000_create_retention_and_legal_holds`. Every table
 has `firm_id` and composite `(x_id, firm_id)` keys with `ON DELETE CASCADE`.
 
 | Table | What it holds |
@@ -24,6 +26,11 @@ has `firm_id` and composite `(x_id, firm_id)` keys with `ON DELETE CASCADE`.
 | `closure_requests` | One attempt to close a matter: the outcome, its status (`open`, `closed`, `cancelled`), who decided and when |
 | `closure_checks` | What each check found, and the note explaining it |
 | `matter_closure_cycles` | Each closing and its reopening, numbered per matter |
+| `retention_rules` | How many years files of a matter type are kept after closing, or permanently, and where that period comes from. One rule per type, and one without a type for every other matter. Versioned |
+| `legal_holds` | A hold on one matter: why, who placed it, and who released it, when and why. Never deleted |
+
+`engagement_documents`, the signed letter behind an acceptance, belongs to the
+`documents` module: see [documents.md](documents.md).
 
 The migration gives every matter that was already closed a first cycle, with no
 checks, because none were recorded.
@@ -96,8 +103,39 @@ checks, because none were recorded.
   module that adds such work calls `MatterAccessService.requireOpen()`.
 - **Closing has its own permission.** Staff prepare; `matters.close` closes and
   reopens. A `PATCH` that moves a matter's status to or from closed is refused.
-- **Closing is not archiving.** Retention, legal holds and disposal (D04) are
-  not built and not implied.
+- **Closing is not archiving.** A closed file is kept; see below.
+
+### Keeping files
+
+- **The firm enters its own periods.** None is built in or suggested, and each
+  rule must say where its period comes from.
+- **Worked out, never stored.** A file's date is its closing date plus the years
+  of its type's rule, or of the rule for every other matter. Changing a rule
+  therefore moves files that are already closed. A matter type with matters or a
+  rule cannot be deleted, so its files cannot drop to another period. Reopening a matter stops its
+  period, and closing it again starts a new one.
+- **One state per file**, the first that applies: `held` (an active hold), `open`
+  (not closed), `no_period`, `permanent`, `ended` (the last day has passed) or
+  `keeping`.
+- **Nothing is destroyed.** An ended period only puts the file on a list. Disposal
+  and its approval are not built.
+
+### Legal holds
+
+- **A hold outranks any period.** A matter may have several, and is held until the
+  last is released.
+- **One matter per hold.** The plan's `legal_hold_records` would let one hold cover
+  many; then a wall on one matter could hide the hold on another.
+- **Anyone who manages the matter can place one; releasing needs `matters.holds`.**
+- **What a hold stops:** removing a court order, obligation, filing, service record,
+  party or matter of a proceeding, removing a calendar event or moving it to
+  another matter, or taking a signed letter off an engagement. A proceeding is
+  held if any of its matters is. The check runs inside the transaction that
+  removes the record, after locking the matter, so a hold placed in the same
+  instant counts. A module that removes such records calls
+  `LegalHoldService.requireNotHeld()`.
+- **A contact named on a held matter** cannot be deleted, only archived.
+- **A held matter carries on.** New work, edits and closing are not refused.
 
 Dates are Sydney dates, as in billing and trust.
 
@@ -119,21 +157,31 @@ Dates are Sydney dates, as in billing and trust.
 | `POST /api/v1/matter-closures/:id/cancel` | `matters.manage` | `{ reason }` |
 | `POST /api/v1/matter-closures/:id/close` | `matters.close` | `{ version }` |
 | `POST /api/v1/matters/:id/reopen` | `matters.close` | `{ reason, version? }` |
+| `GET /api/v1/retention-rules`, `GET .../:id` | `setup.view` | |
+| `POST /api/v1/retention-rules`, `PATCH` and `DELETE .../:id` | `setup.manage` | `{ matterTypeId?, years or permanent: true, source }`; years is 1 to 100; the type is set once |
+| `GET /api/v1/matter-records?state=&page=` | `matters.view` | Closed and held matters, paged |
+| `GET /api/v1/matter-records/:matterId` | `matters.view` | One matter, open or closed, with its `holds` |
+| `POST /api/v1/legal-holds` | `matters.manage` | `{ matterId, reason }` |
+| `POST /api/v1/legal-holds/:id/release` | `matters.holds` | `{ reason, version }` |
 
 ## Permissions
 
 | Slug | Owner | Staff |
 | --- | :---: | :---: |
 | `matters.close` | yes | no |
+| `matters.holds` | yes | no |
 
-Seeded by `2026_12_24_100100_seed_matter_closing_permission`. Before this group,
+Seeded by `2026_12_24_100100_seed_matter_closing_permission` and
+`2026_12_25_100100_seed_legal_hold_permission`. Before this group,
 staff could close a matter by changing its status. Now they cannot unless their
 role is given `matters.close`.
 
 ## Screens
 
-Three cards on the matter page: **Engagement**, **Client instructions** and
-**Closing**. Status on the Details card offers only Open and On hold.
+Four cards on the matter page: **Engagement**, **Client instructions**,
+**Closing** and **Keeping this file**. Status on the Details card offers only
+Open and On hold (which is not a legal hold). Matters › Closed files lists files
+by state, and Setup › Stages & fields has the periods.
 
 ## Tests
 
@@ -141,7 +189,13 @@ Three cards on the matter page: **Engagement**, **Client instructions** and
   each client, fixed text, replacement, instructions, each module's check,
   fixed fees, changed findings, work saved in the same instant as a closing,
   closing, reopening, permissions, walls and firm isolation.
-- `web/src/modules/matters/__tests__/api.spec.ts`: a half-written closing note
+- `tests/specs/integration/matters/RecordsApiSpec.cfc`: periods by type and for
+  the rest, the last day, changed periods, several holds, each removal a hold
+  stops, permissions, walls and firm isolation.
+- `tests/specs/integration/documents/DocumentsApiSpec.cfc`: a signed letter keeps
+  its exact version, only for that matter's documents, and stays during a hold.
+- `web/src/modules/matters/__tests__/api.spec.ts`: how a file's state reads, and a
+  half-written closing note
   is kept only while its finding stands.
 
 ## Known limits
@@ -153,11 +207,15 @@ Three cards on the matter page: **Engagement**, **Client instructions** and
 - Changing a finished proceeding's status back to active is not refused on a
   closed matter. A proceeding may also belong to another matter that is open.
 
+- A hold does not stop everyday changes: discarding a draft invoice, emptying a
+  custom field, removing a checklist item, or taking a client, person or team
+  member off a matter. The change log keeps what they were.
+- Moving a matter to another type moves its file to that type's period.
+
 ## Not built yet
 
-- Retention periods, legal holds and disposal (D04).
-- Linking a stored document to an engagement or an acceptance. The evidence
-  note says where it is.
+- Disposal of files whose period has ended, with approval (D04).
+- Holds on something other than a matter, such as a contact.
 - An AML/CTF step at opening: see [matters.md](matters.md).
 - Closing checks a firm defines for itself.
 - A custody register, which would let the original documents check answer itself.

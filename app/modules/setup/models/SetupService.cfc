@@ -30,19 +30,19 @@ component singleton {
 		"practiceArea" : {
 			label   : "practice area",
 			parent  : "",
-			usedBy  : "matter type(s)"
+			usedBy  : "matter types"
 		},
 		"matterType" : {
 			label   : "matter type",
 			parent  : "practiceAreaId",
 			parentKind : "practiceArea",
-			usedBy  : "subtype(s)"
+			usedBy  : "subtypes, matters or a period for keeping files"
 		},
 		"matterSubtype" : {
 			label   : "matter subtype",
 			parent  : "matterTypeId",
 			parentKind : "matterType",
-			usedBy  : "record(s)"
+			usedBy  : "records"
 		}
 	};
 
@@ -145,7 +145,7 @@ component singleton {
 		if ( uses > 0 ) {
 			throw(
 				type    = "Setup.RecordInUse",
-				message = "This #definition.label# has #uses# #definition.usedBy# under it. Make it inactive instead, or remove those first."
+				message = "This #definition.label# has #definition.usedBy#. Make it inactive instead, or remove those first."
 			);
 		}
 

@@ -3,6 +3,7 @@ import {
   choicesOf,
   displayValue,
   headlineOf,
+  keepingText,
   keyFromLabel,
   labelOf,
   notesAfterReload,
@@ -25,6 +26,30 @@ const stage = (
   sortOrder,
   isActive,
   version: 1,
+})
+
+describe('keeping closed files', () => {
+  const file = {
+    state: 'keeping' as const,
+    closedOn: '2020-01-01',
+    years: 7,
+    keepUntil: '2027-01-01',
+    source: 'Example',
+  }
+
+  it('says what a hold does without hiding the period', () => {
+    expect(keepingText({ ...file, state: 'held' })).toBe(
+      'Its records must be kept while the hold lasts. Kept until 2027-01-01.',
+    )
+  })
+
+  it('never calls a file with no period permanent', () => {
+    const unset = { ...file, years: '' as const, keepUntil: '' }
+    expect(keepingText({ ...unset, state: 'permanent' })).toBe('Kept permanently.')
+    expect(keepingText({ ...unset, state: 'no_period', source: '' })).toBe(
+      'No retention period covers this file.',
+    )
+  })
 })
 
 describe('matters helpers', () => {

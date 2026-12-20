@@ -14,6 +14,7 @@ component singleton {
 	property name="access"    inject="CourtAccess@calendar";
 	property name="dates"     inject="LegalDates@calendar";
 	property name="walls"     inject="MatterAccessService@matters";
+	property name="holds"     inject="LegalHoldService@matters";
 	property name="reader"    inject="ValueReader@clients";
 
 	variables.ERROR = "Calendar.InvalidEvent";
@@ -195,14 +196,28 @@ component singleton {
 		merged.append( data );
 		checkSpan( merged );
 
-		return variables.events.updateInFirm( arguments.firmId, found.id, arguments.version, data );
+		var after = {};
+
+		transaction {
+			// Moving an event off a held matter would be a way to remove it.
+			if ( structKeyExists( data, "matterId" ) && val( data.matterId ) != val( found.matterId ) && val( found.matterId ) > 0 ) {
+				variables.holds.requireNotHeld( arguments.firmId, [ found.matterId ] );
+			}
+
+			after = variables.events.updateInFirm( arguments.firmId, found.id, arguments.version, data );
+		}
+
+		return after;
 	}
 
 	function remove( required numeric firmId, required struct user, required numeric id ){
 		var found = get( arguments.firmId, arguments.user, arguments.id );
 
 		if ( !found.isEmpty() ) {
-			variables.events.deleteInFirm( arguments.firmId, found.id );
+			transaction {
+				variables.holds.requireNotHeld( arguments.firmId, val( found.matterId ) > 0 ? [ found.matterId ] : [] );
+				variables.events.deleteInFirm( arguments.firmId, found.id );
+			}
 		}
 
 		return this;

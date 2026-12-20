@@ -98,7 +98,7 @@ at the end of their table. Database tables are tracked separately in
 | A04.2 | Former names and aliases kept and searched | ✅ | |
 | A04.3 | ABN and ACN checked | ✅ | |
 | A04.4 | Relationships between contacts | ✅ | |
-| A04.5 | Archive; delete only if never a client | ✅ | |
+| A04.5 | Archive; delete only if never a client | ✅ | Nor while on a matter under a legal hold |
 | A04.6 | Identity checks, keeping only the last four characters | ✅ | |
 | A04.7 | Who may instruct for an organisation | ✅ | |
 | A04.8 | Merge duplicate contacts | ⬜ | |
@@ -119,7 +119,7 @@ at the end of their table. Database tables are tracked separately in
 | A06.1 | Practice areas, matter types and subtypes | ✅ | |
 | A06.2 | Numbers that never repeat, with prefix and digits | ✅ | |
 | A06.3 | List of Australian states and territories | 🟡 | No screen uses it yet |
-| A06.4 | Refuse deleting a matter type that is in use | ⬜ | Today it also deletes that type's custom fields and their values |
+| A06.4 | Refuse deleting a matter type that is in use | ✅ | By matters, subtypes or a keeping period |
 | A06.5 | Settings that differ by state, with versions | ⏸ | Waits for the first checked rule that needs it |
 | A06.6 | Which states and parties a matter type needs | ⬜ | |
 | A06.7 | Year or office in numbers, such as 2026/00042 | ⬜ | When a firm asks |
@@ -160,7 +160,7 @@ at the end of their table. Database tables are tracked separately in
 | B03.2 | Client instructions, with earlier ones kept | ✅ | |
 | B03.3 | A change of scope replaces the engagement and keeps the old one | ✅ | |
 | B03.4 | One engagement for several matters of the same clients | ✅ | Linked matters only, on screen |
-| B03.5 | Attach the document to an engagement or acceptance | ⬜ | A note says where it is |
+| B03.5 | Attach the signed letter to a client's acceptance | ✅ | Keeps the exact version |
 
 ### B04 Matters
 
@@ -256,8 +256,10 @@ at the end of their table. Database tables are tracked separately in
 | B12.2 | Closing checks: tasks, deadlines, trust, unpaid bills | ✅ | Also proceedings, unbilled work, sub-matters and original documents |
 | B12.3 | History of each closing and reopening | ✅ | |
 | B12.4 | Closing checks the firm defines itself | ⬜ | |
-| B12.5 | How long to keep a closed file, legal holds and disposal | ⏸ | Retention rules need legal checking |
+| B12.5 | How long to keep a closed file, and a list of those past it | ✅ | The firm enters its own periods. None is built in, as they need legal checking |
 | B12.6 | A closed matter takes no new or reopened tasks and deadlines, and no new workflows, proceedings, time, disbursements, engagements or instructions | ✅ | Also when saved in the same instant as the closing |
+| B12.7 | Legal holds that stop records being removed | ✅ | Covers court records, calendar events and signed letters. Releasing needs its own permission |
+| B12.8 | Dispose of a file once its period ends, with approval | ⏸ | Needs legal checking. Nothing is destroyed today |
 
 ## Money
 
@@ -357,7 +359,7 @@ at the end of their table. Database tables are tracked separately in
 | C06 Office accounting | Link to Xero or MYOB; no ledger of our own | ⬜ |
 | D01 Legal compliance | Required controls and evidence, including anti-money-laundering | ⬜ |
 | D02 Risk | Risks, incidents and undertakings | ⬜ |
-| D04 Records governance | How long to keep files, legal holds, approved disposal | ⏸ |
+| D04 Records governance | Approved disposal. Keeping periods and legal holds are built: see [B12](#b12-matter-closure) | ⏸ |
 | E01 Wills and estate planning | Will instructions, executors, gifts, custody | ⬜ |
 | E02 Probate | Applications, grants and requisitions | ⬜ |
 | E03 Estate administration | Assets, debts and distributions | ⬜ |
@@ -388,6 +390,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 20 Dec 2026 | How long closed files are kept, legal holds, and the signed letter attached to an engagement | B03.5, B12.5, B12.7, A06.4 |
 | 20 Dec 2026 | A closed matter refuses reopened tasks and deadlines, and new court proceedings | B12.6 |
 | 20 Dec 2026 | New work can no longer land on a matter in the instant it closes | B12.6 |
 | 20 Dec 2026 | Group 14: engagement, client instructions, and closing with checks. Closing now needs its own permission | B03, B12 |

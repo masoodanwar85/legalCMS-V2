@@ -98,6 +98,9 @@ permissions below.
   `closed_reason`). Reopening needs a reason too.
 - **A closed matter takes no new deadline**, from the form or from an order, no
   reopened one, and no new or linked proceeding.
+- **A legal hold keeps the record.** While a matter is held, its orders,
+  obligations, filings, service records, parties and events cannot be removed. See
+  [engagement-and-closure.md](engagement-and-closure.md#legal-holds).
 - **Reminders are computed, not sent.** `dueState` (overdue, today,
   reminder, upcoming, finished) and the `due=reminders` list come from
   `remind_days_before`. There is no email or SMS yet.

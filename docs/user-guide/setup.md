@@ -11,7 +11,7 @@ setup data**.
 | Screen | What it is for |
 | --- | --- |
 | Setup › Matter types | Practice areas, the matter types in each, and optional subtypes |
-| Setup › Stages & fields | Stages a matter moves through, reporting groups, and custom fields |
+| Setup › Stages & fields | Stages a matter moves through, reporting groups, how long files are kept, and custom fields |
 | Setup › Numbering | How matter, client and billing numbers look, and the next one |
 | Setup › Document templates | See [Documents and templates](documents-and-templates.md#write-a-template) |
 | Setup › Billing rates | See [Billing](billing.md#set-an-hourly-rate) |
@@ -32,9 +32,8 @@ optional finer split. A new firm starts with none.
 
 To retire one, edit it and turn **Active** off. Existing matters keep it.
 
-> **Do not delete a matter type that has been used.** Its matters lose their
-> type, and the custom fields set up only for that type are deleted with
-> everything recorded in them. Turn it off instead.
+A matter type that has matters, subtypes or its own keeping period cannot be
+deleted.
 
 ## Add stages
 
@@ -53,6 +52,19 @@ Use **Switch off** to retire a stage.
 A group collects matters for reporting, such as all matters from one referrer.
 Under **Groups**, type a name and description and choose **Add group**. Then
 choose the group on each matter's page.
+
+## Set how long files are kept
+
+> Check what the law and your insurer require first. The software suggests
+> nothing.
+
+1. Open Setup › Stages & fields and find **Keeping closed files**.
+2. Choose **Every other matter**, or one matter type that needs its own period.
+3. Type the number of years after closing, or tick **Permanently**.
+4. Type where the period comes from, and choose **Add period**.
+
+Changing a period also changes it for files already closed. To see them, go to
+[Closed files](matters.md#see-how-long-a-file-is-kept).
 
 ## Add custom fields
 

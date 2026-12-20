@@ -7,16 +7,17 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 102 |
-| Not planned | 2 |
-| Not scheduled yet (later modules) | 99 |
+| Built | 104 |
+| Not planned | 3 |
+| Not scheduled yet (later modules) | 96 |
 | **Total** | **203** |
 
 Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_log`,
 `enquiry_parties`, `contact_verification_documents`, and from group 8 `matter_stages`,
 `matter_custom_fields`, `matter_custom_values`, `matter_events` (the timeline) and
 `matter_access` (ethical walls), and from group 9 `workflow_steps` (the steps
-within a workflow version's stages).
+within a workflow version's stages), and `engagement_documents` (the signed letter
+behind an acceptance).
 
 Tables named only in the knowledge chapters, to settle when their group is
 specified: `contact_names` (historical names, A04, now built), `matter_type_jurisdictions`
@@ -156,9 +157,9 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | D02 Risk Management | `undertakings` | Not scheduled |
 | D02 Risk Management | `corrective_actions` | Not scheduled |
 | D03 Audit Management | `audit_logs` | Built as `api_change_log` |
-| D04 Records Governance | `retention_policies` | Not scheduled |
-| D04 Records Governance | `legal_holds` | Not scheduled |
-| D04 Records Governance | `legal_hold_records` | Not scheduled |
+| D04 Records Governance | `retention_policies` | Built, as `retention_rules` |
+| D04 Records Governance | `legal_holds` | Built, one matter per hold |
+| D04 Records Governance | `legal_hold_records` | Not planned: each hold is on one matter |
 | D04 Records Governance | `disposal_reviews` | Not scheduled |
 | E01 Wills and Estate Planning | `will_details` | Not scheduled |
 | E01 Wills and Estate Planning | `will_appointments` | Not scheduled |

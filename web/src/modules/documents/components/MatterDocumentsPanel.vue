@@ -51,7 +51,8 @@ async function load() {
   }
 }
 
-watch(() => props.matter.id, load, { immediate: true })
+// Read again after every change: a signed letter may have been uploaded from the Engagement card.
+watch(() => props.matter, load, { immediate: true })
 
 const open = (found: LegalDocument) => router.push({ name: 'document', params: { id: found.id } })
 

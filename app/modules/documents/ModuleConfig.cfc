@@ -67,6 +67,7 @@ component {
 				memberActions = "upload,restore,approve"
 			)
 			.resource( name = "document-files", module = "documents", handler = "DocumentFilesApi", only = "show" )
+			.resource( name = "engagement-documents", module = "documents", handler = "EngagementDocumentsApi", only = "index,create,remove" )
 			.resource(
 				name          = "document-templates",
 				module        = "documents",

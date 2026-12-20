@@ -17,8 +17,8 @@
  * - **History is kept for good.** Each closing and its reopening is a numbered
  *   cycle with the checks and notes it was closed on.
  *
- * Closing is not archiving or destroying. How long a file must be kept, legal
- * holds and disposal (plan D04) are not built and not implied.
+ * Closing is not archiving or destroying. How long the file is then kept is
+ * RetentionService's, and nothing disposes of it.
  */
 component singleton {
 

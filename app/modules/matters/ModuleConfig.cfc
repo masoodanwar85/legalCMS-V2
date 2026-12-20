@@ -1,11 +1,12 @@
 /**
- * LegalCMS Matters Module (plan modules B03, B04 and B12)
+ * LegalCMS Matters Module (plan modules B03, B04, B12 and part of D04)
  *
  * Matters: opened from an accepted enquiry, with their clients, participants,
  * team, status and stage, parent and related matters, reporting groups,
  * custom fields, a timeline, and ethical walls. What the firm was engaged to
  * do and what clients instructed. Closing a matter, with checks from the
  * modules that depend on this one (ClosureCheckRegistry), and reopening it.
+ * How long closed files are kept, and legal holds.
  *
  * Depends on Core, on Setup (numbering, practice areas, matter types) and
  * on Clients (enquiries, contacts and clients).
@@ -60,13 +61,16 @@ component {
 				only          = "index,create",
 				memberActions = "recheck,explain,cancel,close"
 			)
+			.resource( name = "matter-records", module = "matters", handler = "MatterRecordsApi", only = "index,show" )
+			.resource( name = "legal-holds", module = "matters", handler = "LegalHoldsApi", only = "create", memberActions = "release" )
+			.resource( name = "retention-rules", module = "matters", handler = "RetentionRulesApi" )
 			.resource( name = "matter-stages", module = "matters", handler = "MatterStagesApi" )
 			.resource( name = "matter-groups", module = "matters", handler = "MatterGroupsApi" )
 			.resource( name = "matter-custom-fields", module = "matters", handler = "MatterCustomFieldsApi" );
 
 		// Staff open and work on matters, and prepare a closing. Closing
-		// (matters.close) and walls (matters.walls) stay with the owner, who
-		// can grant them.
+		// (matters.close), releasing legal holds (matters.holds) and walls
+		// (matters.walls) stay with the owner, who can grant them.
 		wirebox
 			.getInstance( "RoleService@core" )
 			.extendDefaultRole( "staff", [ "matters.view", "matters.manage" ] );

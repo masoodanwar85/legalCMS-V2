@@ -22,6 +22,12 @@ const routes: RouteRecordRaw[] = [
     meta: { permission: 'matters.view' },
   },
   {
+    path: '/closed-files',
+    name: 'closed-files',
+    component: () => import('./views/ClosedFilesView.vue'),
+    meta: { permission: 'matters.view' },
+  },
+  {
     path: '/setup/matter-setup',
     name: 'setup-matter-setup',
     component: () => import('./views/MatterSetupView.vue'),

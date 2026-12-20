@@ -15,6 +15,7 @@ such as View billing.
 | Matters › Matters | Matters you are allowed to see. Search by number, title or client; filter by status. A lock marks a restricted matter |
 | Open a matter | The short form that turns an accepted enquiry into a matter |
 | A matter's page | Everything about it, in cards |
+| Matters › Closed files | Closed matters, and those on a legal hold, by how long they are kept |
 
 The cards on a matter's page:
 
@@ -31,6 +32,7 @@ The cards on a matter's page:
 | Costs | How it is charged, estimates, disclosures, agreements | [Billing](billing.md#set-up-costs-on-a-matter) |
 | Trust money | Trust ledgers and what they hold | [Trust money](trust.md) |
 | Closing | The checks before closing, and every earlier closing | This page |
+| Keeping this file | How long the file is kept, and its legal holds | This page |
 | Timeline | What happened and when, and your notes | This page |
 | Clients, Team, Other people, Linked matters | Who and what is connected | This page |
 | Ethical wall | Who may not, or who alone may, see it | This page |
@@ -72,6 +74,12 @@ Change the fields on the **Details** card and choose **Save**.
 4. When a client accepts, choose **Record acceptance**. Choose the client, the
    date and how, and say where the signed copy or message is. If someone else
    accepted for them, record who and on what authority.
+5. Beside the acceptance, choose **Attach signed letter**. Pick a document of
+   this matter or upload the signed copy, then choose **Attach**. Uploaded copies
+   also appear under Documents.
+
+The letter stays at the version you attached, even if the document gets a newer
+one. The cross takes it off the acceptance but keeps the document.
 
 Each client accepts separately. It shows as Accepted once all of them have.
 After the first acceptance the text cannot change.
@@ -109,8 +117,38 @@ A closed matter takes no new tasks, deadlines, court proceedings, time,
 disbursements, engagements or instructions, and its finished tasks and deadlines
 cannot be reopened. Reopen the matter first.
 
-A matter is never deleted, and closing does not say when its file may be
-destroyed.
+A matter is never deleted. The **Keeping this file** card says how long the
+closed file is kept.
+
+## See how long a file is kept
+
+> The software works out dates from the periods your firm enters. It does not
+> know what the law or your insurer requires.
+
+The owner sets the periods in [Setup](setup.md#set-how-long-files-are-kept).
+Each runs from the day the matter closed. Reopening a matter stops it, and the
+next closing starts it again.
+
+Matters › Closed files first shows files whose period has ended. Use the list at
+the top to see the others, such as those with no period set. Nothing is removed
+automatically, and there is no way yet to dispose of a file.
+
+## Place a legal hold
+
+Use a legal hold when records must be kept, for example because a claim is
+expected. It is not the same as the status **On hold**.
+
+1. On the **Keeping this file** card, choose **Place a legal hold**.
+2. Say why, and choose **Place hold**.
+
+While it lasts, nobody can remove the matter's court orders, obligations,
+filings, service records, parties or calendar events, or take a signed letter off its
+engagement. Everyday work carries on, including changes to draft invoices and to
+the people on the matter.
+
+Someone with the **Release legal holds** permission ends it with **Release**, and
+must say why. If there are several holds, the matter is held until the last is
+released. Released holds stay listed.
 
 ## Reopen a matter
 
@@ -158,7 +196,6 @@ You cannot deny yourself, and a restricted matter must keep at least one person.
 
 - Choosing a practice area, subtype or state on the screen, or choosing a
   different existing client as primary.
-- Printing a letter of engagement, or attaching the signed copy to the
-  engagement. Keep it under Documents.
-- Adding your own closing checks, file retention and legal holds.
+- Printing a letter of engagement.
+- Adding your own closing checks, and disposing of old files.
 - File notes and emails. Use timeline notes for now.

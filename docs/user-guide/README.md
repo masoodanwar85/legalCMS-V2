@@ -60,6 +60,8 @@ reached from the matter's page.
 | Record what we were engaged to do | [Record the engagement](matters.md#record-the-engagement) |
 | Record what a client told us to do | [Record an instruction](matters.md#record-an-instruction) |
 | Close a matter | [Close a matter](matters.md#close-a-matter) |
+| See which old files are past their keeping period | [Closed files](matters.md#see-how-long-a-file-is-kept) |
+| Stop records being removed | [Place a legal hold](matters.md#place-a-legal-hold) |
 | Keep someone out of a matter | [Ethical walls](matters.md#put-up-an-ethical-wall) |
 | See what I have to do today | [Find your tasks](tasks-and-workflows.md#find-your-tasks) |
 | Reuse a standard list of steps | [Start a workflow](tasks-and-workflows.md#start-a-workflow-on-a-matter) |
@@ -83,6 +85,7 @@ reached from the matter's page.
 | **Enquiry** | Someone asking the firm to act, before it has agreed to |
 | **Matter** | One piece of work for one or more clients. Has a matter number |
 | **Engagement** | What the firm agreed to do on a matter, and who accepted it |
+| **Legal hold** | A block on removing a matter's records. Not the same as the status On hold |
 | **User** | Someone who can sign in |
 | **Staff member** | Someone work is recorded against. May or may not be a user |
 | **Role** | A named set of permissions, given to users |

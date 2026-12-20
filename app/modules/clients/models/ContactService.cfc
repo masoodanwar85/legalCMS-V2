@@ -243,7 +243,7 @@ component singleton {
 	 * names and lists go with it.
 	 *
 	 * @throws Contacts.NotFound
-	 * @throws Contacts.RecordInUse when it has a client record (archive it instead)
+	 * @throws Contacts.RecordInUse when it has a client record or is named on a held matter (archive it instead)
 	 */
 	function delete( required numeric firmId, required numeric id ){
 		var current = variables.contacts.findInFirm( arguments.firmId, arguments.id );
@@ -258,6 +258,14 @@ component singleton {
 			throw(
 				type    = "Contacts.RecordInUse",
 				message = "This contact is or was a client, and is kept for conflict checks. Archive it instead."
+			);
+		}
+
+		// Says no more than this: the matter may be hidden from whoever is asking.
+		if ( variables.contacts.isOnHeldMatter( arguments.firmId, current.id ) ) {
+			throw(
+				type    = "Contacts.RecordInUse",
+				message = "This contact is part of records that must be kept. Archive it instead."
 			);
 		}
 

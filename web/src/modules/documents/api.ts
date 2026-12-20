@@ -161,6 +161,26 @@ export async function uploadVersion(id: number, file: File, note = ''): Promise<
   return (await api.upload<LegalDocument>(`/documents/${id}/upload`, form)).data
 }
 
+// ---- signed engagement letters -----------------------------------------------------------
+
+/** The exact document version behind a client's acceptance of an engagement. */
+export interface EngagementDocument {
+  id: number
+  acceptanceId: number
+  documentId: number
+  versionNumber: number
+  title: string
+  attachedByName: string
+}
+
+export const listEvidence = async (matterId: number) =>
+  (await api.get<EngagementDocument[]>(`/engagement-documents?matterId=${matterId}`)).data
+export const attachEvidence = async (acceptanceId: number, documentId: number) =>
+  (await api.post<EngagementDocument>('/engagement-documents', { acceptanceId, documentId })).data
+export const detachEvidence = async (id: number) => {
+  await api.delete<null>(`/engagement-documents/${id}`)
+}
+
 export type DocumentChanges = Partial<
   Pick<LegalDocument, 'title' | 'kind' | 'category' | 'description' | 'status'>
 > & { version?: number; relatedDocumentId?: number | '' }

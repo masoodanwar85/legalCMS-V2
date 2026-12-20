@@ -89,6 +89,8 @@ person's own page shows the same under **May instruct for**.
 - **Archive:** set **Status** to archived and choose **Save**. The contact drops
   out of the normal list but stays on file.
 - **Delete:** only for a contact who has never been a client. Choose **Delete**.
+  Someone named on a matter under a [legal hold](matters.md#place-a-legal-hold)
+  cannot be deleted.
 
 ## Not available yet
 

@@ -499,7 +499,8 @@ export interface CustomField {
   version: number
 }
 
-export type SetupKind = 'matter-stages' | 'matter-groups' | 'matter-custom-fields'
+export type SetupKind =
+  'matter-stages' | 'matter-groups' | 'matter-custom-fields' | 'retention-rules'
 
 export const listSetup = async <T>(kind: SetupKind) => (await api.get<T[]>(`/${kind}`)).data
 export const createSetup = async <T>(kind: SetupKind, input: Record<string, unknown>) =>
@@ -508,6 +509,87 @@ export const updateSetup = async <T>(kind: SetupKind, id: number, input: Record<
   (await api.patch<T>(`/${kind}/${id}`, input)).data
 export const deleteSetup = async (kind: SetupKind, id: number) => {
   await api.delete<null>(`/${kind}/${id}`)
+}
+
+// ---- keeping closed files ------------------------------------------------------------
+
+/** How long files are kept: those of one matter type, or ('') of every other. */
+export interface RetentionRule {
+  id: number
+  version: number
+  matterTypeId: number | ''
+  /** Empty for permanent. */
+  years: number | ''
+  source: string
+}
+
+export type RecordState = 'held' | 'ended' | 'keeping' | 'permanent' | 'no_period' | 'open'
+
+export interface RecordSummary {
+  matterId: number
+  matterNumber: string
+  title: string
+  typeName: string
+  closedOn: string
+  state: RecordState
+  years: number | ''
+  keepUntil: string
+  source: string
+}
+
+export interface LegalHold {
+  id: number
+  version: number
+  reason: string
+  placedByName: string
+  createdAt: string
+  releasedAt: string
+  releasedByName: string
+  releaseReason: string
+}
+
+export type MatterRecord = RecordSummary & { holds: LegalHold[] }
+
+export async function listRecords(
+  state: RecordState | '',
+  page = 1,
+  perPage = 25,
+): Promise<{ items: RecordSummary[]; meta: PageMeta }> {
+  const res = await api.get<RecordSummary[]>(`/matter-records${query({ state, page, perPage })}`)
+  return { items: res.data, meta: res.meta as unknown as PageMeta }
+}
+export const getMatterRecord = async (matterId: number) =>
+  (await api.get<MatterRecord>(`/matter-records/${matterId}`)).data
+export const placeHold = async (matterId: number, reason: string) =>
+  (await api.post<LegalHold>('/legal-holds', { matterId, reason })).data
+export const releaseHold = async (id: number, reason: string, version: number) =>
+  (await api.post<LegalHold>(`/legal-holds/${id}/release`, { reason, version })).data
+
+const RECORD_BADGES: Record<RecordState, { label: string; severity: string }> = {
+  held: { label: 'Legal hold', severity: 'danger' },
+  ended: { label: 'Period ended', severity: 'warn' },
+  keeping: { label: 'Keeping', severity: 'success' },
+  permanent: { label: 'Permanent', severity: 'success' },
+  no_period: { label: 'No period set', severity: 'secondary' },
+  open: { label: 'Not closed', severity: 'secondary' },
+}
+export const recordBadge = (state: RecordState) => RECORD_BADGES[state]
+
+/** Where a file stands, in a sentence. A hold never hides the period behind it. */
+export function keepingText(
+  record: Pick<RecordSummary, 'state' | 'closedOn' | 'years' | 'keepUntil' | 'source'>,
+): string {
+  const period = !record.closedOn
+    ? 'The period starts when the matter closes.'
+    : record.keepUntil
+      ? `Kept until ${record.keepUntil}.`
+      : record.source
+        ? 'Kept permanently.'
+        : 'No retention period covers this file.'
+  if (record.state === 'held') return `Its records must be kept while the hold lasts. ${period}`
+  if (record.state === 'ended')
+    return `The period ended on ${record.keepUntil}. Nothing is removed automatically.`
+  return period
 }
 
 // ---- helpers ------------------------------------------------------------------------

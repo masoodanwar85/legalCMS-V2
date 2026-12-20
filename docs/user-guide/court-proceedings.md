@@ -81,6 +81,11 @@ Someone must be able to see **every** matter a proceeding belongs to. If one is
 behind an [ethical wall](matters.md#put-up-an-ethical-wall), the proceeding and
 its hearings are hidden from them.
 
+## If something cannot be removed
+
+A matter on a [legal hold](matters.md#place-a-legal-hold) keeps its court records.
+If a proceeding has several matters, a hold on any of them is enough.
+
 ## Not available yet
 
 - Linking a second matter to a proceeding. The page mentions doing it from the

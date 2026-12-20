@@ -141,6 +141,60 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "signed engagement letters", function(){
+
+				it( "attaches one exact version to a client's acceptance, and keeps it while on a legal hold", function(){
+					var matter     = openMatter( "Enid Engaged", "Engagement letter test" );
+					var elsewhere  = openMatter( "Edna Elsewhere", "Another matter" );
+					var engagement = call( "/api/v1/engagements", "POST", { matterIds : [ matter.id ], title : "Will", scope : "A will" }, clerkToken ).body.data;
+
+					engagement = call( "/api/v1/engagements/#engagement.id#/accept", "POST", { clientId : matter.clients[ 1 ].clientId, acceptedOn : "2026-01-05", acceptanceMethod : "signed", version : engagement.version }, clerkToken ).body.data;
+
+					var acceptance = engagement.acceptances[ 1 ];
+					var letter     = upload( "/api/v1/documents", clerkToken, pdfFile( "signed.pdf", "signed" ), { matterId : matter.id, title : "Signed letter", kind : "executed" } ).body.data;
+					var wrong      = upload( "/api/v1/documents", clerkToken, pdfFile( "wrong.pdf", "wrong" ), { matterId : elsewhere.id, title : "Not theirs" } ).body.data;
+					var uri        = "/api/v1/engagement-documents";
+					var made       = call( uri, "POST", { acceptanceId : acceptance.id, documentId : letter.id }, clerkToken );
+
+					expect( made.status ).toBe( 201, serializeJSON( made.body ) );
+					expect( made.body.data.versionNumber ).toBe( 1 );
+					expect( call( uri, "POST", { acceptanceId : acceptance.id, documentId : letter.id }, clerkToken ).status ).toBe( 409 );
+					expect( call( uri, "POST", { acceptanceId : acceptance.id, documentId : wrong.id }, clerkToken ).body.error.fieldErrors ).toHaveKey( "documentId" );
+					expect( call( uri, "POST", { acceptanceId : acceptance.id, documentId : letter.id, documentVersionId : wrong.versions[ 1 ].id }, clerkToken ).body.error.fieldErrors ).toHaveKey( "documentVersionId" );
+
+					// A later version is not what was signed.
+					upload( "/api/v1/documents/#letter.id#/upload", clerkToken, pdfFile( "later.pdf", "later" ), {} );
+
+					var shown = call( uri, "GET", { matterId : matter.id }, clerkToken ).body.data;
+
+					expect( shown.len() ).toBe( 1 );
+					expect( shown[ 1 ].versionNumber ).toBe( 1 );
+					expect( shown[ 1 ].acceptanceId ).toBe( acceptance.id );
+
+					var one = uri & "/" & shown[ 1 ].id;
+
+					expect( call( one, "DELETE", {}, otherOwnerToken, "#PREFIX#two.test" ).status ).toBe( 404 );
+					expect( call( uri, "POST", { acceptanceId : acceptance.id, documentId : letter.id }, otherOwnerToken, "#PREFIX#two.test" ).status ).toBe( 422 );
+					expect( call( uri, "GET", { matterId : matter.id }, nobodyToken ).status ).toBe( 403 );
+					expect( call( uri, "GET", { matterId : matter.id }, otherOwnerToken, "#PREFIX#two.test" ).status ).toBe( 404 );
+
+					var hold = call( "/api/v1/legal-holds", "POST", { matterId : matter.id, reason : "Claim expected" }, clerkToken ).body.data;
+
+					expect( call( one, "DELETE", {}, clerkToken ).status ).toBe( 409 );
+					expect( call( "/api/v1/legal-holds/#hold.id#/release", "POST", { reason : "Over", version : hold.version }, ownerToken ).status ).toBe( 200 );
+					expect( call( one, "DELETE", {}, clerkToken ).status ).toBe( 204 );
+					expect( call( uri, "GET", { matterId : matter.id }, clerkToken ).body.data ).toBeEmpty();
+					expect( call( "/api/v1/documents/#letter.id#", "GET", {}, clerkToken ).status ).toBe( 200 );
+
+					// Hidden with its matter.
+					made = call( uri, "POST", { acceptanceId : acceptance.id, documentId : letter.id, documentVersionId : letter.versions[ 1 ].id }, clerkToken ).body.data;
+					expect( call( "/api/v1/matter-access", "POST", { matterId : matter.id, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBeLT( 300 );
+					expect( call( uri & "/" & made.id, "DELETE", {}, clerkToken ).status ).toBe( 404 );
+					expect( call( uri, "GET", { matterId : matter.id }, clerkToken ).status ).toBe( 404 );
+				} );
+
+			} );
+
 			describe( "approval and restore", function(){
 
 				it( "approves one exact version, by someone other than its author, and not a later one", function(){

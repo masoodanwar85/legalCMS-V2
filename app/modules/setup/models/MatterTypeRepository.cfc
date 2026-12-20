@@ -12,13 +12,20 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		{ column : "is_active",        key : "isActive",       type : "bool" }
 	];
 
-	/** How many subtypes it has. Matters will count here too once they exist. */
+	/** How many subtypes, matters and retention periods use it. Deleting it would change how long those files are kept. */
 	numeric function countUses( required numeric firmId, required numeric id ){
-		return variables.query
-			.from( "matter_subtypes" )
-			.where( "firm_id", arguments.firmId )
-			.where( "matter_type_id", arguments.id )
-			.count();
+		var uses = 0;
+
+		for ( var table in [ "matter_subtypes", "matters", "retention_rules" ] ) {
+			uses += variables.query
+				.newQuery()
+				.from( table )
+				.where( "firm_id", arguments.firmId )
+				.where( "matter_type_id", arguments.id )
+				.count();
+		}
+
+		return uses;
 	}
 
 }

@@ -11,6 +11,8 @@ import Message from 'primevue/message'
 import { useAuthStore } from '@/stores/auth'
 import { fieldErrorsOf, messageOf } from '@/modules/admin/errors'
 import { sydneyToday } from '@/modules/trust/api'
+import AcceptanceEvidence from '@/modules/documents/components/AcceptanceEvidence.vue'
+import { listEvidence, type EngagementDocument } from '@/modules/documents/api'
 import {
   ACCEPTANCE_METHODS,
   acceptEngagement,
@@ -39,6 +41,7 @@ const auth = useAuthStore()
 const canManage = computed(() => auth.can('matters.manage'))
 
 const engagements = ref<Engagement[]>([])
+const evidence = ref<EngagementDocument[]>([])
 const loaded = ref(false)
 const failure = ref<string | null>(null)
 const errors = ref<Record<string, string>>({})
@@ -51,9 +54,13 @@ const subject = ref<Engagement | null>(null)
 async function load() {
   const matterId = props.matter.id
   try {
-    const found = await listEngagements(matterId)
+    const [found, letters] = await Promise.all([
+      listEngagements(matterId),
+      auth.can('documents.view') ? listEvidence(matterId) : [],
+    ])
     if (matterId !== props.matter.id) return
     engagements.value = found
+    evidence.value = letters
     loaded.value = true
   } catch (e) {
     failure.value = messageOf(e)
@@ -225,6 +232,13 @@ const saveFinish = () =>
             <span v-if="a.acceptedByName" class="hint">through {{ a.acceptedByName }}</span>
             <span v-if="a.authorityNote" class="hint"> · {{ a.authorityNote }}</span>
             <span v-if="a.evidenceNote" class="hint"> · {{ a.evidenceNote }}</span>
+            <AcceptanceEvidence
+              v-if="auth.can('documents.view')"
+              :matter-id="matter.id"
+              :acceptance="a"
+              :links="evidence.filter((l) => l.acceptanceId === a.id)"
+              @changed="emit('changed')"
+            />
           </div>
           <div v-if="isCurrent(e) && e.outstanding.length" class="small">
             Waiting for {{ e.outstanding.map((c) => c.name).join(', ') }}
@@ -347,7 +361,7 @@ const saveFinish = () =>
           <InputText v-model="acceptance.authorityNote" maxlength="1000" />
         </label>
         <label class="wide">
-          Evidence (where the signed copy or message is)
+          Evidence (attach the signed copy after saving, or say where it is)
           <InputText v-model="acceptance.evidenceNote" maxlength="1000" />
         </label>
         <p class="wide hint small">
