@@ -73,11 +73,12 @@ checks, because none were recorded.
   | Check | From | Not clear when |
   | --- | --- | --- |
   | Sub-matters | `matters` | A sub-matter is open |
-  | Original documents and property | `matters` | Always: the system does not track custody, so a person must say |
+  | Original documents and property | `matters` | Always: the safe custody register need not hold everything the firm has, so a person must say |
   | Tasks and workflows | `workflow` | Any are unfinished |
   | Legal deadlines, Court proceedings | `calendar` | Any are open |
   | Unbilled work, Unpaid invoices | `billing` | Time, disbursements, timers, drafts or balances remain |
   | Trust money | `trust` | Trust money or unfinished trust work remains |
+  | Wills, Safe custody, Estate | `estates` | A will is unsigned, an original is still held, or the estate is unfinished |
 
 - **An open point must be explained, not removed.** A matter may properly close
   with an unpaid invoice, so each point that is not clear needs a note.
@@ -129,7 +130,8 @@ checks, because none were recorded.
 - **Anyone who manages the matter can place one; releasing needs `matters.holds`.**
 - **What a hold stops:** removing a court order, obligation, filing, service record,
   party or matter of a proceeding, removing a calendar event or moving it to
-  another matter, or taking a signed letter off an engagement. A proceeding is
+  another matter, taking a signed letter off an engagement, releasing an original from safe
+  custody, or removing an estate record or unlinking its matter. A proceeding is
   held if any of its matters is. The check runs inside the transaction that
   removes the record, after locking the matter, so a hold placed in the same
   instant counts. A module that removes such records calls
@@ -218,4 +220,3 @@ by state, and Setup › Stages & fields has the periods.
 - Holds on something other than a matter, such as a contact.
 - An AML/CTF step at opening: see [matters.md](matters.md).
 - Closing checks a firm defines for itself.
-- A custody register, which would let the original documents check answer itself.

@@ -46,6 +46,9 @@ at the end of their table. Database tables are tracked separately in
 | [C03 Disbursements](#c03-disbursements) | 🟡 | [Billing](user-guide/billing.md) |
 | [C04 Invoices and payments](#c04-invoices-and-payments) | 🟡 | [Billing](user-guide/billing.md) |
 | [C05 Trust accounting](#c05-trust-accounting) | 🟡 | [Trust money](user-guide/trust.md). **Not for real trust money yet** |
+| [E01 Wills and estate planning](#e01-wills-and-estate-planning) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md) |
+| [E02 Probate](#e02-probate) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md#follow-a-probate-application) |
+| [E03 Estate administration](#e03-estate-administration) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md#record-assets-and-debts) |
 | [D03 Audit](#d03-audit) | 🟡 | |
 | [Everything else in the plan](#modules-not-started) | ⬜ | |
 
@@ -253,12 +256,12 @@ at the end of their table. Database tables are tracked separately in
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
 | B12.1 | Close and reopen a matter | ✅ | Needs the Close matters permission |
-| B12.2 | Closing checks: tasks, deadlines, trust, unpaid bills | ✅ | Also proceedings, unbilled work, sub-matters and original documents |
+| B12.2 | Closing checks: tasks, deadlines, trust, unpaid bills | ✅ | Also proceedings, unbilled work, sub-matters, original documents, wills, safe custody and estates |
 | B12.3 | History of each closing and reopening | ✅ | |
 | B12.4 | Closing checks the firm defines itself | ⬜ | |
 | B12.5 | How long to keep a closed file, and a list of those past it | ✅ | The firm enters its own periods. None is built in, as they need legal checking |
 | B12.6 | A closed matter takes no new or reopened tasks and deadlines, and no new workflows, proceedings, time, disbursements, engagements or instructions | ✅ | Also when saved in the same instant as the closing |
-| B12.7 | Legal holds that stop records being removed | ✅ | Covers court records, calendar events and signed letters. Releasing needs its own permission |
+| B12.7 | Legal holds that stop records being removed | ✅ | Covers court records, calendar events, signed letters, originals in safe custody and estate records. Releasing needs its own permission |
 | B12.8 | Dispose of a file once its period ends, with approval | ⏸ | Needs legal checking. Nothing is destroyed today |
 
 ## Money
@@ -339,6 +342,49 @@ at the end of their table. Database tables are tracked separately in
 | C05.24 | Review by a trust accounting specialist | ⬜ | Outside the code. Needed before live use |
 | C05.25 | Reminders before a trust deadline | ⬜ | Needs A07 |
 
+## Wills and estates
+
+### E01 Wills and estate planning
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| E01.1 | Will instructions: background, funeral and other wishes | ✅ | One will per person |
+| E01.2 | Executors, trustees, guardians and substitutes | ✅ | |
+| E01.3 | Gifts, with a condition and what happens if it is not met | ✅ | |
+| E01.4 | Shares of what is left, as exact fractions | ✅ | Must make one whole before approval |
+| E01.5 | Approve, record signing and witnesses, retire | ✅ | Whether it was validly signed is for the lawyer |
+| E01.6 | Safe custody register, with release on an authority | ✅ | Refused during a legal hold |
+| E01.7 | Put the answers into a will document | ⬜ | Templates exist: see [B09](#b09-document-automation) |
+| E01.8 | Link the exact signed document to the will | ⬜ | |
+| E01.9 | Powers of attorney and similar documents | 🟡 | Held in safe custody; no instructions of their own |
+
+### E02 Probate
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| E02.1 | Estate of someone who has died, with or without a will here | ✅ | |
+| E02.2 | Several matters on one estate | ✅ | Seen only by those who see all of them |
+| E02.3 | Applications: notice, lodging, refusal, withdrawal | ✅ | |
+| E02.4 | Questions from the court, and their answers | ✅ | |
+| E02.5 | Grants, including one obtained elsewhere | ✅ | |
+| E02.6 | Reminder to answer the court | ⬜ | Add a deadline by hand |
+| E02.7 | Court forms and online lodgement | ⬜ | |
+
+### E03 Estate administration
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| E03.1 | Assets, with each valuation and its source | ✅ | Joint assets can be kept out of the estate |
+| E03.2 | Debts and claims | ✅ | Hold money back until paid or rejected |
+| E03.3 | Estate account: sales, income, expenses, debts, payments | ✅ | Double entry. Never edited, only reversed. Not the trust account |
+| E03.4 | Beneficiaries, checked by someone who may approve | ✅ | |
+| E03.5 | Distribution plans, with an amount held back | ✅ | Cannot pay more than is left after debts |
+| E03.6 | Hand an asset over as it is | ✅ | Not held back by debts: the form shows what is owed |
+| E03.7 | Sell part of an asset | ⬜ | Record it as two assets |
+| E03.8 | Fill in beneficiaries from the will | ⬜ | |
+| E03.9 | Printed estate account for beneficiaries | ⬜ | |
+| E03.10 | Tax, interest and commission | ⬜ | Needs legal checking |
+
 ## Governance
 
 ### D03 Audit
@@ -360,9 +406,6 @@ at the end of their table. Database tables are tracked separately in
 | D01 Legal compliance | Required controls and evidence, including anti-money-laundering | ⬜ |
 | D02 Risk | Risks, incidents and undertakings | ⬜ |
 | D04 Records governance | Approved disposal. Keeping periods and legal holds are built: see [B12](#b12-matter-closure) | ⏸ |
-| E01 Wills and estate planning | Will instructions, executors, gifts, custody | ⬜ |
-| E02 Probate | Applications, grants and requisitions | ⬜ |
-| E03 Estate administration | Assets, debts and distributions | ⬜ |
 | E04 Conveyancing | Purchase, sale and settlement | ⬜ |
 | E05 Family law | Parenting and property workflows | ⬜ |
 | E06 Litigation | Evidence, chronology and offers | ⬜ |
@@ -381,7 +424,7 @@ at the end of their table. Database tables are tracked separately in
 | G05 AI agents | Proposed actions a person approves | ⬜ |
 | G06 AI communication | Calls and notes, with consent | ⬜ |
 
-Decided order: wills, then probate and estate administration. See
+What comes next is not decided. See
 [architecture/overview.md](architecture/overview.md#6-delivery-groups).
 
 ## Changelog
@@ -390,6 +433,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 20 Dec 2026 | Group 15: wills, safe custody, probate and estate administration | E01, E02, E03, B12.2 |
 | 20 Dec 2026 | How long closed files are kept, legal holds, and the signed letter attached to an engagement | B03.5, B12.5, B12.7, A06.4 |
 | 20 Dec 2026 | A closed matter refuses reopened tasks and deadlines, and new court proceedings | B12.6 |
 | 20 Dec 2026 | New work can no longer land on a matter in the instant it closes | B12.6 |

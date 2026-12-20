@@ -7,9 +7,9 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 104 |
-| Not planned | 3 |
-| Not scheduled yet (later modules) | 96 |
+| Built | 121 |
+| Not planned | 7 |
+| Not scheduled yet (later modules) | 75 |
 | **Total** | **203** |
 
 Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_log`,
@@ -17,7 +17,7 @@ Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_l
 `matter_custom_fields`, `matter_custom_values`, `matter_events` (the timeline) and
 `matter_access` (ethical walls), and from group 9 `workflow_steps` (the steps
 within a workflow version's stages), and `engagement_documents` (the signed letter
-behind an acceptance).
+behind an acceptance), and from group 15 `estate_distribution_lines`.
 
 Tables named only in the knowledge chapters, to settle when their group is
 specified: `contact_names` (historical names, A04, now built), `matter_type_jurisdictions`
@@ -161,27 +161,27 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | D04 Records Governance | `legal_holds` | Built, one matter per hold |
 | D04 Records Governance | `legal_hold_records` | Not planned: each hold is on one matter |
 | D04 Records Governance | `disposal_reviews` | Not scheduled |
-| E01 Wills and Estate Planning | `will_details` | Not scheduled |
-| E01 Wills and Estate Planning | `will_appointments` | Not scheduled |
-| E01 Wills and Estate Planning | `will_gifts` | Not scheduled |
-| E01 Wills and Estate Planning | `will_residue_shares` | Not scheduled |
-| E01 Wills and Estate Planning | `custody_records` | Not scheduled |
-| E02 Probate | `estates` | Not scheduled |
-| E02 Probate | `estate_matters` | Not scheduled |
-| E02 Probate | `probate_applications` | Not scheduled |
-| E02 Probate | `probate_grants` | Not scheduled |
-| E02 Probate | `probate_requisitions` | Not scheduled |
-| E03 Estate Administration | `estate_assets` | Not scheduled |
-| E03 Estate Administration | `estate_valuations` | Not scheduled |
-| E03 Estate Administration | `estate_liabilities` | Not scheduled |
-| E03 Estate Administration | `estate_realisations` | Not scheduled |
-| E03 Estate Administration | `estate_income` | Not scheduled |
-| E03 Estate Administration | `estate_expenses` | Not scheduled |
-| E03 Estate Administration | `estate_entitlements` | Not scheduled |
-| E03 Estate Administration | `estate_distribution_plans` | Not scheduled |
-| E03 Estate Administration | `estate_distributions` | Not scheduled |
-| E03 Estate Administration | `estate_journals` | Not scheduled |
-| E03 Estate Administration | `estate_journal_lines` | Not scheduled |
+| E01 Wills and Estate Planning | `will_details` | Built, as `wills` |
+| E01 Wills and Estate Planning | `will_appointments` | Built |
+| E01 Wills and Estate Planning | `will_gifts` | Built |
+| E01 Wills and Estate Planning | `will_residue_shares` | Built |
+| E01 Wills and Estate Planning | `custody_records` | Built |
+| E02 Probate | `estates` | Built |
+| E02 Probate | `estate_matters` | Built |
+| E02 Probate | `probate_applications` | Built |
+| E02 Probate | `probate_grants` | Built |
+| E02 Probate | `probate_requisitions` | Built |
+| E03 Estate Administration | `estate_assets` | Built |
+| E03 Estate Administration | `estate_valuations` | Built |
+| E03 Estate Administration | `estate_liabilities` | Built |
+| E03 Estate Administration | `estate_realisations` | Not planned: a kind of `estate_journals` |
+| E03 Estate Administration | `estate_income` | Not planned: a kind of `estate_journals` |
+| E03 Estate Administration | `estate_expenses` | Not planned: a kind of `estate_journals` |
+| E03 Estate Administration | `estate_entitlements` | Built |
+| E03 Estate Administration | `estate_distribution_plans` | Built |
+| E03 Estate Administration | `estate_distributions` | Not planned: a kind of `estate_journals` |
+| E03 Estate Administration | `estate_journals` | Built |
+| E03 Estate Administration | `estate_journal_lines` | Built |
 | E04 Conveyancing and Property | `properties` | Not scheduled |
 | E04 Conveyancing and Property | `conveyancing_details` | Not scheduled |
 | E04 Conveyancing and Property | `settlement_adjustments` | Not scheduled |

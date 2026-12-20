@@ -28,6 +28,7 @@ Looking for what is built and what is still to come? See the
 | [Documents and templates](documents-and-templates.md) | Uploading, versions, approval, and generating documents |
 | [Billing](billing.md) | Rates, costs agreements, time, disbursements, invoices and payments |
 | [Trust money](trust.md) | Trust accounts, ledgers, receipts, payments and reconciliation |
+| [Wills and estates](wills-and-estates.md) | Wills, safe custody of originals, probate, and an estate's assets, debts, money and beneficiaries |
 
 ## How it fits together
 
@@ -75,6 +76,9 @@ reached from the matter's page.
 | Receipt trust money | [Receipt trust money](trust.md#receipt-trust-money) |
 | Pay our bill from trust | [Pay costs from trust](trust.md#pay-our-costs-from-trust) |
 | Do the monthly trust reconciliation | [Reconcile a month](trust.md#reconcile-a-month) |
+| Prepare a will | [Prepare a will](wills-and-estates.md#prepare-a-will) |
+| Find or give back an original will | [Safe custody](wills-and-estates.md#keep-an-original-in-safe-custody) |
+| Look after someone's estate | [Start an estate](wills-and-estates.md#start-an-estate) |
 
 ## Words used in the software
 
@@ -97,4 +101,5 @@ reached from the matter's page.
 | **Listing** | A date the court has listed the case for (a hearing) |
 | **Disbursement** | Money spent on a matter, such as a filing fee |
 | **Trust ledger** | The record of trust money held for one person on one matter |
+| **Estate** | What someone who has died owned and owed, and everything done about it |
 | **Vacate** | To mark a deadline or listing as no longer applying |

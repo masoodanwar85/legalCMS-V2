@@ -239,7 +239,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					var results = resultsOf( closing );
 
 					// One check from each module, so a module that stops registering is noticed.
-					expect( results.keyArray().sort( "text" ) ).toBe( [ "custody", "deadlines", "invoices", "proceedings", "sub_matters", "tasks", "trust_money", "unbilled_work" ] );
+					expect( results.keyArray().sort( "text" ) ).toBe( [ "custody", "deadlines", "estate", "invoices", "proceedings", "safe_custody", "sub_matters", "tasks", "trust_money", "unbilled_work", "wills" ] );
 					expect( results.custody ).toBe( "confirm" );
 					expect( results.filter( ( key, result ) => result != "clear" ).count() ).toBe( 1 );
 					expect( closing.canClose ).toBeFalse();

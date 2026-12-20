@@ -84,6 +84,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | `setup` | Jurisdictions, practice areas, matter types, numbering. Built in group 5: see [setup.md](setup.md) |
 | `billing` | Rates, charging rules, estimates, disclosures and costs agreements; time, timers, disbursements, invoices, credit notes and payments. Built in group 12: see [billing.md](billing.md) |
 | `trust` | Trust accounts, ledgers, receipts, payments, transfers, authorities, reconciliation and statements. Built in group 13, not yet for real trust money: see [trust.md](trust.md) |
+| `estates` | Wills, safe custody, probate and estate administration. Built in group 15: see [estates.md](estates.md) |
 | `notes` | Notes and activity timeline |
 | `reports` | Reports across matters and billing |
 | `notifications` | Email and SMS |
@@ -106,7 +107,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | 12 | Billing: costs, time, disbursements, invoices and payments (plan C01 to C04). See [billing.md](billing.md) |
 | 13 | Trust accounting (plan C05), not for real trust money until assessed and reviewed. See [trust.md](trust.md) |
 | 14 | Engagement and closure (plan B03 and B12). See [engagement-and-closure.md](engagement-and-closure.md) |
-| then | Wills and estate planning, probate, estate administration (plan E01 to E03) |
+| 15 | Wills and estate planning, probate, estate administration (plan E01 to E03). See [estates.md](estates.md) |
 | later | Trust in production, after the Law Society assessment and a specialist review. Until then a firm's existing system stays authoritative for trust money |
 
 **Decided 15 December 2026: the first product is a wills and estates add-on**

@@ -27,6 +27,7 @@ import MatterDocumentsPanel from '@/modules/documents/components/MatterDocuments
 import MatterBillingPanel from '@/modules/billing/components/MatterBillingPanel.vue'
 import MatterCostsPanel from '@/modules/billing/components/MatterCostsPanel.vue'
 import MatterTrustPanel from '@/modules/trust/components/MatterTrustPanel.vue'
+import MatterEstatePanel from '@/modules/estates/components/MatterEstatePanel.vue'
 import {
   PARTICIPANT_ROLES,
   STATUSES,
@@ -511,6 +512,8 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
         <MatterCostsPanel v-if="auth.can('billing.view')" :matter="matter" />
 
         <MatterTrustPanel v-if="auth.can('trust.view')" :matter="matter" />
+
+        <MatterEstatePanel v-if="auth.can('estates.view')" :matter="matter" @changed="reload" />
 
         <ClosurePanel :matter="matter" @changed="reload" />
 

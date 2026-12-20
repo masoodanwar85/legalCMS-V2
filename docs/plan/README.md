@@ -52,6 +52,7 @@ not need 50 `ModuleConfig.cfc` files. Proposed mapping (see REVIEW.md, item 3):
 | `notes` | B10 communications and file notes |
 | `billing` | C01 costs agreements, C02 time, C03 disbursements, C04 invoices and payments |
 | `trust` | C05 trust accounting (separate on purpose: see REVIEW.md) |
+| `estates` | E01 wills, E02 probate, E03 estate administration |
 | `notifications` | A07 |
 | `reports` | F03 reporting, F05 dashboard |
-| later | A08 integrations, C06 office accounting (Xero/MYOB), D01/D02/D04 governance, E01 to E09 practice areas, F01 portal, F02 CRM, F04 research, G01 to G06 AI |
+| later | A08 integrations, C06 office accounting (Xero/MYOB), D01/D02/D04 governance, E04 to E09 practice areas, F01 portal, F02 CRM, F04 research, G01 to G06 AI |

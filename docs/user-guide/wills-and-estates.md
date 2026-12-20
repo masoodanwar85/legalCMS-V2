@@ -1,0 +1,152 @@
+# Wills and estates
+
+Prepare wills, keep track of the originals you hold, and look after the estate
+of someone who has died.
+
+> The software records what you decide and checks the sums. It does not know
+> whether a will is valid, who inherits when there is no will, or how long you
+> must wait before paying anyone. Those stay with the lawyer.
+
+**Permissions:** View wills and estates, Manage wills and estates, and Approve
+wills and estates. The starting staff role has the first two.
+
+## Screens
+
+| Screen | What it shows |
+| --- | --- |
+| Wills & estates › Wills | Every will and codicil, by name, matter or status |
+| Wills & estates › Safe custody | Every original document held or released |
+| Wills & estates › Estates | Every estate |
+| Matter page › Wills and estate card | What belongs to this matter, and where you start new ones |
+
+You see an estate only if you may see every matter linked to it.
+
+## Prepare a will
+
+1. Open the client's matter. On the **Wills and estate** card, choose **Prepare a
+   will**.
+2. Choose **Whose will** and the **Kind**, then **Start**. Two spouses need two
+   wills.
+3. Fill in the instructions, then add the executors and other appointments, the
+   gifts, and who shares what is left. For a person, pick a contact or just type
+   a name.
+4. Give each share as a fraction, such as 1 of 3. Together they must make exactly
+   one whole.
+5. If a gift depends on something, say so in **Only if**, and say what happens
+   otherwise in **If not, then**.
+6. Choose **Save**.
+
+Messages at the top list what must be fixed before the will can be approved.
+
+## Approve and sign a will
+
+1. Someone with the approving permission opens the will and chooses **Approve**.
+   If it has no executor, or nobody is named for what is left, they must say why
+   in the note.
+2. To change an approved will, choose **Back to draft**. It then needs approving
+   again.
+3. After the client has signed, choose **Record signing** and enter the date,
+   place and witnesses.
+4. When a will no longer counts, choose **Retire** and say why. Signing a new will
+   does not retire the old one for you.
+
+Preparing the document itself is still done in
+[Documents and templates](documents-and-templates.md). The answers here are not
+copied into it.
+
+## Keep an original in safe custody
+
+1. On the matter's **Wills and estate** card, choose **Take into safe custody**.
+2. Say what it is, whose it is, where it is kept, and when and from whom you
+   received it.
+
+To find one later, search Wills & estates › Safe custody by owner, packet number
+or place.
+
+### Release an original
+
+Choose **Release** beside it. Enter who took it and on whose authority. This
+cannot be undone, and is refused while the matter is on a
+[legal hold](matters.md#place-a-legal-hold). You can release a document after its
+matter has closed.
+
+## Start an estate
+
+1. On the matter's **Wills and estate** card, choose **Start an estate**.
+2. Enter who died and when. They need not be a client, and you can say the will is
+   not known yet.
+3. If other matters work on the same estate, such as the sale of the house, choose
+   **Link another matter** on the estate's page.
+
+## Follow a probate application
+
+All on the estate's **Probate** card:
+
+1. Choose **New application** and fill in the court, the applicants and any notice
+   published.
+2. When it has been filed, choose **Lodged**.
+3. If the court raises a question, choose **Court asked something**. Choose
+   **Answer** once it is dealt with. The day to respond by is only a note, so
+   [add a deadline](calendar-and-deadlines.md#add-a-deadline) to be reminded.
+4. When the grant is made, choose **Record a grant**. Use this too for a grant
+   someone else obtained. If it was refused or withdrawn, choose **Refused or
+   withdrawn**.
+
+## Record assets and debts
+
+- **Add an asset**, then **Value** to record what it is worth, as at which day and
+  who says so. Values are added, never changed.
+- Clear **Part of the estate** for something that passes another way, such as a
+  joint bank account. It stays listed but is never counted.
+- **Add a debt** for each debt or claim. Until it is paid or rejected, it holds
+  money back from the beneficiaries.
+
+## Record the estate's money
+
+The **Estate account** covers all the estate's money, wherever it is held.
+
+> It is not the firm's trust account. Money held in trust must also be receipted
+> and paid on the [trust ledger](trust.md).
+
+| What happened | Where |
+| --- | --- |
+| An asset was sold, or a bank account closed | **Sold or collected**, beside the asset |
+| Rent, interest or a dividend came in | **Income** |
+| The funeral, a valuer or a fee was paid | **Expense** |
+| A debt was paid | **Pay**, beside the debt |
+
+You cannot pay out more than the estate has in hand. Entries are never edited. If
+one is wrong, someone with the approving permission chooses **Reverse**, and you
+enter it again.
+
+## Pay the beneficiaries
+
+1. **Add a beneficiary** for each person: what they are entitled to, under what,
+   and where it says so.
+2. Someone with the approving permission compares each one with its source and
+   chooses **Check**. If the beneficiary is changed later, it must be checked
+   again.
+3. Choose **New plan**. Enter what to **Hold back** and what for, and an amount for
+   each person to be paid. Leave the others blank.
+4. Someone with the approving permission chooses **Approve**. The plan cannot pay
+   more than is left after debts and the amount held back.
+5. Choose **Pay** beside each person when the money goes out.
+
+If a new debt turns up, payments stop as soon as too little is left. A new plan
+replaces the old one, and whatever the old one had not paid lapses.
+
+To give someone the asset itself, choose **Hand over** beside it. This is not held
+back by debts or the plan, so check first what is still owed.
+
+## Close the matter
+
+[Closing a matter](matters.md#close-a-matter) also looks for unsigned wills,
+originals still held and an unfinished estate.
+
+## Not available yet
+
+- Putting the will's answers into a document, or filling in beneficiaries from a
+  will.
+- A printed estate account for the beneficiaries.
+- Court forms, online lodgement, tax, interest and commission.
+- Selling part of an asset. Record it as two assets first.

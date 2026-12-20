@@ -58,6 +58,20 @@ export const NAVIGATION: NavEntry[] = [
     ],
   },
   {
+    label: 'Wills & estates',
+    icon: 'pi pi-bookmark',
+    items: [
+      { label: 'Wills', icon: 'pi pi-file', route: '/wills', permission: 'estates.view' },
+      {
+        label: 'Safe custody',
+        icon: 'pi pi-lock',
+        route: '/safe-custody',
+        permission: 'estates.view',
+      },
+      { label: 'Estates', icon: 'pi pi-folder', route: '/estates', permission: 'estates.view' },
+    ],
+  },
+  {
     label: 'Calendar',
     icon: 'pi pi-calendar',
     items: [

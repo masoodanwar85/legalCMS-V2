@@ -31,6 +31,7 @@ The cards on a matter's page:
 | Billing | Time, disbursements and invoices | [Billing](billing.md) |
 | Costs | How it is charged, estimates, disclosures, agreements | [Billing](billing.md#set-up-costs-on-a-matter) |
 | Trust money | Trust ledgers and what they hold | [Trust money](trust.md) |
+| Wills and estate | Wills, originals in safe custody, and the estate | [Wills and estates](wills-and-estates.md) |
 | Closing | The checks before closing, and every earlier closing | This page |
 | Keeping this file | How long the file is kept, and its legal holds | This page |
 | Timeline | What happened and when, and your notes | This page |
@@ -101,11 +102,12 @@ Instructions cannot be edited. If the client changes their mind, choose
 
 1. On the **Closing** card, choose **Start closing**, type how the matter ended,
    and choose **Run the checks**. It looks for open sub-matters, tasks,
-   deadlines and proceedings, unbilled work, unpaid invoices and trust money.
+   deadlines and proceedings, unbilled work, unpaid invoices, trust money,
+   unsigned wills, originals in safe custody and an unfinished estate.
    It does not count matters behind an ethical wall, so check those yourself.
 2. Finish what is still open, then choose **Check again**. If something may stay
    open, type a note saying why. You must always say what happened to original
-   documents, because the software does not track them, and on a fixed-fee
+   documents, because not every one need be in the safe custody register, and on a fixed-fee
    matter whether the fee has been billed.
 3. Choose **Save notes**.
 4. Someone with the **Close matters** permission chooses **Close matter**.
@@ -142,7 +144,8 @@ expected. It is not the same as the status **On hold**.
 2. Say why, and choose **Place hold**.
 
 While it lasts, nobody can remove the matter's court orders, obligations,
-filings, service records, parties or calendar events, or take a signed letter off its
+filings, service records, parties, calendar events or estate records, release an
+original from safe custody, or take a signed letter off its
 engagement. Everyday work carries on, including changes to draft invoices and to
 the people on the matter.
 

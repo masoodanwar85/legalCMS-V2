@@ -142,3 +142,5 @@ below. A person with several roles has the permissions of all of them.
 | | Withdraw trust money | Authorities, payments, transfers and reversals | |
 | | Reconcile trust accounts | Reconciliations and statements | |
 | | Keep trust accounts | Add and close accounts, close ledgers, holidays, trust settings | |
+| Wills & estates | View wills and estates, Manage wills and estates | Wills, safe custody, probate and estates, including the estate's money | ✓ |
+| | Approve wills and estates | Approve wills and distribution plans, check beneficiaries, hand over assets, reverse entries | |

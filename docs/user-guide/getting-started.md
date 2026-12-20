@@ -21,6 +21,7 @@ password" link yet: ask someone who manages users to
 | **Dashboard** | A welcome page, with the number of users and roles |
 | **Clients** | Enquiries, Contacts, Clients |
 | **Matters** | Matters, Tasks |
+| **Wills & estates** | Wills, Safe custody, Estates |
 | **Calendar** | Calendar, Deadlines |
 | **Billing** | My time, Invoices, Payments |
 | **Trust** | Ledgers, Cash book, Reconciliations |
