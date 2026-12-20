@@ -1,4 +1,5 @@
 import { api, apiRequest } from '@/api/client'
+import type { Generated, GenerateFormInput } from '@/modules/documents/api'
 import type { PageMeta } from '@/api/types'
 import type { Money } from '@/modules/billing/api'
 
@@ -125,6 +126,11 @@ export const createWill = async (input: { matterId: number; clientId: number; ki
   (await api.post<Will>('/wills', input)).data
 export const updateWill = async (id: number, input: Partial<Will> & { version: number }) =>
   (await api.patch<Will>(`/wills/${id}`, input)).data
+export const generateWill = async (
+  id: number,
+  templateId: number,
+  input: GenerateFormInput & { version: number },
+) => (await api.post<Generated>(`/wills/${id}/generate`, { ...input, templateId })).data
 export const commandWill = async (id: number, command: WillCommand, input: object) =>
   (await api.post<Will>(`/wills/${id}/${command}`, input)).data
 

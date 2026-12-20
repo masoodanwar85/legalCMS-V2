@@ -10,7 +10,8 @@
  * trust module's tables. See docs/architecture/estates.md.
  *
  * Depends on Core, Clients (contacts), Matters (walls, timeline, legal
- * holds) and Billing (money arithmetic, the Sydney date).
+ * holds), Billing (money arithmetic, the Sydney date) and Documents (a will's
+ * answers in a template).
  */
 component {
 
@@ -26,13 +27,14 @@ component {
 	this.entryPoint        = "";
 	this.inheritEntryPoint = false;
 
-	this.dependencies = [ "core", "clients", "matters", "billing" ];
+	this.dependencies = [ "core", "clients", "matters", "billing", "documents" ];
 
 	function configure(){
 	}
 
 	function onLoad(){
 		wirebox.getInstance( "ClosureCheckRegistry@matters" ).register( "EstateClosureCheck@estates" );
+		wirebox.getInstance( "MergeFields@documents" ).register( "will", wirebox.getInstance( "WillMergeFields@estates" ).catalogue() );
 
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
@@ -41,7 +43,7 @@ component {
 				module        = "estates",
 				handler       = "WillsApi",
 				only          = "index,show,create,update",
-				memberActions = "approve,redraft,sign,retire"
+				memberActions = "approve,redraft,sign,retire,generate"
 			)
 			.resource(
 				name          = "custody-records",

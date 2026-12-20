@@ -10,6 +10,9 @@
  *     POST  /api/v1/wills/:id/redraft                    estates.manage   { version }
  *     POST  /api/v1/wills/:id/sign                       estates.manage   { signedOn, signedAtPlace?, witnessNames?, signingNote?, version }
  *     POST  /api/v1/wills/:id/retire                     estates.manage   { retiredOn, reason, version }
+ *     POST  /api/v1/wills/:id/generate                   documents.manage and estates.view
+ *                                                                         { templateId, documentId?, title?, category?, inputs?, note?, version }
+ *                                                                         a .docx and a PDF from the answers: { document, run }
  *
  *     appointments  [ { role, contactId or personName, note? } ]
  *     gifts         [ { kind, description, amount?, contactId or recipientName, conditionText?, ifFails? } ]
@@ -17,17 +20,20 @@
  */
 component extends="billing.models.BillingHandler" {
 
-	property name="willService" inject="WillService@estates";
+	property name="willService"     inject="WillService@estates";
+	property name="documentService" inject="DocumentService@documents";
 
 	variables.permissions = {
-		"index"   : "estates.view",
-		"show"    : "estates.view",
-		"create"  : "estates.manage",
-		"update"  : "estates.manage",
-		"approve" : "estates.approve",
-		"redraft" : "estates.manage",
-		"sign"    : "estates.manage",
-		"retire"  : "estates.manage"
+		"index"    : "estates.view",
+		"show"     : "estates.view",
+		"create"   : "estates.manage",
+		"update"   : "estates.manage",
+		"approve"  : "estates.approve",
+		"redraft"  : "estates.manage",
+		"sign"     : "estates.manage",
+		"retire"   : "estates.manage",
+		// generate() asks for estates.view as well.
+		"generate" : "documents.manage"
 	};
 
 	function index( event, rc, prc ){
@@ -141,6 +147,40 @@ component extends="billing.models.BillingHandler" {
 			work            = () => willService.retire( prc.currentFirm.getId(), currentUser( prc ), before.id, before.version, rc ),
 			versionRequired = true
 		);
+	}
+
+	function generate( event, rc, prc ){
+		var firmId = prc.currentFirm.getId();
+
+		if ( !authorization.can( prc.currentUser, "estates.view", firmId ) ) {
+			return fail( event, 403, "forbidden", "You do not have permission to see wills." );
+		}
+
+		var will = willService.get( firmId, currentUser( prc ), routeId( rc ) );
+
+		if ( will.isEmpty() ) {
+			return fail( event, 404, "not_found", "No such will." );
+		}
+
+		if ( refuseMissing( event, rc, [ "templateId", "version" ] ) || refuseIfStale( event, rc, will.version ) ) {
+			return;
+		}
+
+		// The document as it was, when a version is added to an existing one.
+		var before = structKeyExists( rc, "documentId" ) && isNumeric( rc.documentId ) && val( rc.documentId ) > 0
+			? documentService.get( firmId, currentUser( prc ), val( rc.documentId ) )
+			: {};
+
+		try {
+			var made = willService.generate( firmId, currentUser( prc ), will, rc );
+		} catch ( any e ) {
+			return failFromException( event, e );
+		}
+
+		recordChange( prc, "create", "generation_run", made.run.id, {}, made.run );
+		recordChange( prc, before.isEmpty() ? "create" : "update", "document", made.document.id, before, made.document );
+
+		return respond( event = event, data = made, statusCode = 201 );
 	}
 
 }

@@ -14,16 +14,14 @@ import {
   ACCEPTED_FILES,
   DOCUMENT_KINDS,
   generateDocument,
-  inputsUsed,
   labelOf,
   listDocuments,
-  listTemplates,
-  getTemplate,
   uploadDocument,
   type DocumentKind,
-  type DocumentTemplate,
+  type GenerateFormInput,
   type LegalDocument,
 } from '../api'
+import GenerateForm from './GenerateForm.vue'
 
 /**
  * The documents of a matter: each with its latest version and whether a
@@ -96,66 +94,8 @@ async function upload() {
 
 // ---- generate ------------------------------------------------------------------------
 
-const templates = ref<DocumentTemplate[]>([])
-const templateId = ref<number | null>(null)
-const inputNames = ref<string[]>([])
-const inputs = reactive<Record<string, string>>({})
-const generateTitle = ref('')
-
-const templateOptions = computed(() =>
-  templates.value
-    .filter((t) => t.approvedVersionNumber !== '')
-    .map((t) => ({ label: t.name, value: t.id })),
-)
-
-async function startGenerate() {
-  mode.value = 'generate'
-  errors.value = {}
-  try {
-    templates.value = (await listTemplates(true)).templates
-  } catch (e) {
-    failure.value = messageOf(e)
-  }
-}
-
-watch(templateId, async (id) => {
-  inputNames.value = []
-  if (!id) return
-  try {
-    const found = await getTemplate(id)
-    const approved = found.versions?.find((v) => v.status === 'approved')
-    inputNames.value = approved ? inputsUsed(approved.body) : []
-    for (const name of inputNames.value) {
-      if (!(name in inputs)) inputs[name] = ''
-    }
-  } catch (e) {
-    failure.value = messageOf(e)
-  }
-})
-
-async function generate() {
-  if (!templateId.value) {
-    errors.value = { templateId: 'Choose a template.' }
-    return
-  }
-  busy.value = true
-  errors.value = {}
-  try {
-    const picked: Record<string, string> = {}
-    for (const name of inputNames.value) picked[name] = inputs[name] ?? ''
-    const made = await generateDocument(templateId.value, {
-      matterId: props.matter.id,
-      title: generateTitle.value || undefined,
-      inputs: picked,
-    })
-    router.push({ name: 'document', params: { id: made.document.id } })
-  } catch (e) {
-    errors.value = fieldErrorsOf(e)
-    if (!Object.keys(errors.value).length) failure.value = messageOf(e)
-  } finally {
-    busy.value = false
-  }
-}
+const generate = (templateId: number, input: GenerateFormInput) =>
+  generateDocument(templateId, { ...input, matterId: props.matter.id })
 </script>
 
 <template>
@@ -188,7 +128,7 @@ async function generate() {
           icon="pi pi-file-edit"
           text
           size="small"
-          @click="startGenerate"
+          @click="mode = 'generate'"
         />
       </div>
 
@@ -222,35 +162,7 @@ async function generate() {
         </div>
       </form>
 
-      <form v-if="mode === 'generate'" class="grid" @submit.prevent="generate">
-        <label class="wide">
-          Template
-          <Select
-            v-model="templateId"
-            :options="templateOptions"
-            option-label="label"
-            option-value="value"
-            placeholder="Choose an approved template"
-            :invalid="!!errors.templateId"
-          />
-          <small v-if="errors.templateId" class="error">{{ errors.templateId }}</small>
-          <small v-if="!templateOptions.length" class="hint">No approved templates yet.</small>
-        </label>
-        <label class="wide">
-          Title
-          <InputText v-model="generateTitle" placeholder="The template's name" />
-        </label>
-        <label v-for="name in inputNames" :key="name" class="wide">
-          {{ labelOf(name.replace(/([A-Z])/g, ' $1').toLowerCase()) }}
-          <InputText v-model="inputs[name]" />
-        </label>
-        <small v-if="errors.inputs" class="wide error">{{ errors.inputs }}</small>
-        <p class="wide hint small">Makes a Word document and a PDF as a new document.</p>
-        <div class="wide row">
-          <Button type="submit" label="Generate" size="small" :loading="busy" />
-          <Button label="Cancel" size="small" text severity="secondary" @click="mode = 'none'" />
-        </div>
-      </form>
+      <GenerateForm v-if="mode === 'generate'" :generate="generate" @cancel="mode = 'none'" />
     </template>
   </Card>
 </template>

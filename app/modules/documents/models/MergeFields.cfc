@@ -13,6 +13,11 @@
  *   list     `{{#each clients}} {{item.name}} {{/each}}`, with the item
  *            fields listed against it
  *
+ * A module that depends on this one can bring fields of its own under one
+ * prefix (`will.`), with register(). Their values are handed to
+ * TemplateService.generate() by that module, because only it knows the record
+ * they come from.
+ *
  * plus `input.<name>`: text typed by the person generating the document
  * (an executor's name, a gift), letters and digits only in the name.
  */
@@ -48,6 +53,45 @@ component singleton {
 	};
 
 	variables.INPUT_NAME = "^input\.[a-zA-Z][a-zA-Z0-9]{0,39}$";
+
+	variables.SOURCES = {};
+
+	/**
+	 * Add another module's fields. Call it in the module's onLoad.
+	 *
+	 * @source what every name starts with: "will" for `will.name`
+	 * @fields { text, flags, lists, refusal }: as above; `refusal` is said when
+	 *         a template that uses them is generated without their values
+	 */
+	function register( required string source, required struct fields ){
+		structAppend( variables.TEXT, arguments.fields.text );
+		structAppend( variables.FLAGS, arguments.fields.flags );
+		structAppend( variables.LISTS, arguments.fields.lists );
+		variables.SOURCES[ arguments.source ] = arguments.fields.refusal;
+
+		return this;
+	}
+
+	/** The registered sources a template's or clause's text takes fields from. */
+	array function sourcesIn( required string body ){
+		var found = [];
+
+		for ( var source in variables.SOURCES ) {
+			if ( reFindNoCase( "\{\{\s*(##[a-z]+\s+)?#source#\.", arguments.body ) ) {
+				found.append( source );
+			}
+		}
+
+		return found;
+	}
+
+	string function refusalFor( required string source ){
+		return variables.SOURCES[ arguments.source ];
+	}
+
+	string function listNames(){
+		return listSort( structKeyList( variables.LISTS ), "textnocase" ).listChangeDelims( ", " );
+	}
 
 	/** The catalogue, for the template editor. */
 	struct function catalogue(){

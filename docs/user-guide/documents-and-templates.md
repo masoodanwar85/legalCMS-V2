@@ -56,7 +56,9 @@ an archived one takes no new versions.
 ## Generate a document from a template
 
 1. On the matter, under **Documents**, choose **Generate from template**.
-2. Choose the **Template**. Only approved ones are offered.
+2. Choose the **Template**. Only approved ones are offered. One that uses a
+   will's answers is offered [on the will's page](wills-and-estates.md#generate-the-will-document)
+   instead.
 3. Fill in any extra boxes the template asks for, such as the executor's name.
 4. Choose **Generate**.
 
@@ -89,6 +91,7 @@ The page lists every field under **Fields you can use**.
 | Show words only in some cases | `{{#if clients.many}}We act for both of you.{{#else}}We act for you.{{/if}}` |
 | Repeat for each client | `{{#each clients}}{{item.name}}{{/each}}` |
 | Include a clause | `{{clause:revocation}}` |
+| Use a will's answers | `{{will.executorNames}}`: see [Write a will template](wills-and-estates.md#write-a-will-template) |
 | Make a heading | Start the line with `# ` or `## ` |
 
 Example:

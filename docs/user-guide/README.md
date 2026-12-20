@@ -77,6 +77,7 @@ reached from the matter's page.
 | Pay our bill from trust | [Pay costs from trust](trust.md#pay-our-costs-from-trust) |
 | Do the monthly trust reconciliation | [Reconcile a month](trust.md#reconcile-a-month) |
 | Prepare a will | [Prepare a will](wills-and-estates.md#prepare-a-will) |
+| Turn a will's answers into a document | [Generate the will document](wills-and-estates.md#generate-the-will-document) |
 | Find or give back an original will | [Safe custody](wills-and-estates.md#keep-an-original-in-safe-custody) |
 | Look after someone's estate | [Start an estate](wills-and-estates.md#start-an-estate) |
 

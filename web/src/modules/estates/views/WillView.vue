@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
+import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
@@ -14,6 +15,8 @@ import { useAuthStore } from '@/stores/auth'
 import { fieldErrorsOf, isStale, messageOf } from '@/modules/admin/errors'
 import { labelOf } from '@/modules/billing/api'
 import { sydneyToday } from '@/modules/trust/api'
+import { listDocuments, type GenerateFormInput, type LegalDocument } from '@/modules/documents/api'
+import GenerateForm from '@/modules/documents/components/GenerateForm.vue'
 import FormDialog from '../components/FormDialog.vue'
 import PickInput from '../components/PickInput.vue'
 import { choicesOf, searchContacts, type FormSpec, type Picked } from '../forms'
@@ -21,6 +24,7 @@ import {
   APPOINTMENT_ROLES,
   GIFT_KINDS,
   commandWill,
+  generateWill,
   getWill,
   residueTotal,
   updateWill,
@@ -283,7 +287,28 @@ function open(step: WillCommand) {
   }
   command.value = open[step]
 }
+
+// ---- the document --------------------------------------------------------------------
+
+const generating = ref(false)
+const documents = ref<LegalDocument[]>([])
+const canGenerate = computed(
+  () => auth.can('documents.manage') && ['draft', 'approved'].includes(will.value?.status ?? ''),
+)
+async function startGenerate() {
+  if (!will.value) return
+  try {
+    documents.value = auth.can('documents.view') ? await listDocuments(will.value.matterId) : []
+    generating.value = true
+  } catch (e) {
+    failure.value = messageOf(e)
+  }
+}
+const generate = (templateId: number, input: GenerateFormInput) =>
+  generateWill(will.value!.id, templateId, { ...input, version: will.value!.version })
+
 async function stale() {
+  generating.value = false
   await load()
   failure.value = 'Someone else changed this will. It has been reloaded; try again.'
 }
@@ -331,8 +356,16 @@ async function stale() {
             :disabled="unsaved || will.issues.some((i) => i.blocking)"
             @click="open('approve')"
           />
-          <small v-if="unsaved" class="hint">Save your changes first.</small>
         </template>
+        <Button
+          v-if="canGenerate"
+          label="Generate document"
+          icon="pi pi-file-edit"
+          severity="secondary"
+          :disabled="unsaved"
+          @click="startGenerate"
+        />
+        <small v-if="unsaved" class="hint">Save your changes first.</small>
         <template v-if="canManage">
           <Button v-if="will.status === 'approved'" label="Record signing" @click="open('sign')" />
           <Button
@@ -541,6 +574,22 @@ async function stale() {
       </form>
     </template>
 
+    <Dialog
+      v-model:visible="generating"
+      modal
+      header="Generate document"
+      :style="{ width: 'min(36rem, 95vw)' }"
+    >
+      <GenerateForm
+        v-if="will"
+        source="will"
+        :title="`${labelOf(will.kind)} of ${will.testatorName}`"
+        :documents="documents"
+        :generate="generate"
+        @cancel="generating = false"
+        @stale="stale"
+      />
+    </Dialog>
     <FormDialog v-model="command" @done="load" @stale="stale" />
   </div>
 </template>

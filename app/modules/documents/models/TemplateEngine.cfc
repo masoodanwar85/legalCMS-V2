@@ -84,7 +84,7 @@ component singleton {
 				var listName = trim( listRest( tag, " " ) );
 
 				if ( fields.sortOf( listName ) != "list" ) {
-					refuse( """#listName#"" is not a list. Lists: clients, team.", token.line );
+					refuse( """#listName#"" is not a list. Lists: #fields.listNames()#.", token.line );
 				}
 
 				if ( insideEach( stack ) ) {

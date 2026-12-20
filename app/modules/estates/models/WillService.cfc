@@ -31,6 +31,8 @@ component singleton {
 	property name="clock"        inject="MatterClock@matters";
 	property name="reader"       inject="ValueReader@clients";
 	property name="money"        inject="Money@billing";
+	property name="mergeFields"  inject="WillMergeFields@estates";
+	property name="templates"    inject="TemplateService@documents";
 
 	variables.ERROR      = "Estates.InvalidWill";
 	variables.KINDS      = [ "will", "codicil" ];
@@ -269,6 +271,34 @@ component singleton {
 		}
 
 		return get( arguments.firmId, arguments.user, current.id );
+	}
+
+	/**
+	 * Fill a document template from the answers: a .docx and a PDF on the
+	 * will's matter. The will itself does not change.
+	 *
+	 * Not for a signed or retired will: a fresh copy with the same words could
+	 * be taken for the original.
+	 *
+	 * @input templateId, and as TemplateService.generate(), without matterId
+	 * @return { document, run }
+	 */
+	struct function generate( required numeric firmId, required struct user, required struct will, required struct input ){
+		if ( !listFind( "draft,approved", arguments.will.status ) ) {
+			invalid( "status", "Only a draft or approved will can be put into a document. Use the signed original." );
+		}
+
+		var given = duplicate( arguments.input );
+
+		given[ "matterId" ] = arguments.will.matterId;
+
+		return variables.templates.generate(
+			arguments.firmId,
+			arguments.user,
+			reader.readId( reader.valueOf( arguments.input, "templateId" ), "templateId", variables.ERROR ),
+			given,
+			{ "will" : { "reference" : { "id" : arguments.will.id, "version" : arguments.will.version }, "values" : variables.mergeFields.valuesOf( arguments.will ) } }
+		);
 	}
 
 	/* ----------------------------------------------------------- internals */

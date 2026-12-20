@@ -234,7 +234,7 @@ at the end of their table. Database tables are tracked separately in
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
 | B09.1 | Templates and clauses, drafted then approved | ✅ | |
-| B09.2 | Fields, conditions, repeats and typed answers | ✅ | |
+| B09.2 | Fields, conditions, repeats and typed answers | ✅ | Includes the answers of a will |
 | B09.3 | Word and PDF output | ✅ | |
 | B09.4 | Generate again with the same result | ✅ | |
 | B09.5 | Bold, tables and numbering in templates | ⬜ | |
@@ -354,7 +354,7 @@ at the end of their table. Database tables are tracked separately in
 | E01.4 | Shares of what is left, as exact fractions | ✅ | Must make one whole before approval |
 | E01.5 | Approve, record signing and witnesses, retire | ✅ | Whether it was validly signed is for the lawyer |
 | E01.6 | Safe custody register, with release on an authority | ✅ | Refused during a legal hold |
-| E01.7 | Put the answers into a will document | ⬜ | Templates exist: see [B09](#b09-document-automation) |
+| E01.7 | Put the answers into a will document | ✅ | Word and PDF, from your own approved template. Later changes can go in as a new version |
 | E01.8 | Link the exact signed document to the will | ⬜ | |
 | E01.9 | Powers of attorney and similar documents | 🟡 | Held in safe custody; no instructions of their own |
 
@@ -433,6 +433,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 20 Dec 2026 | Generate a will document from the will's answers | E01.7, B09.2 |
 | 20 Dec 2026 | Group 15: wills, safe custody, probate and estate administration | E01, E02, E03, B12.2 |
 | 20 Dec 2026 | How long closed files are kept, legal holds, and the signed letter attached to an engagement | B03.5, B12.5, B12.7, A06.4 |
 | 20 Dec 2026 | A closed matter refuses reopened tasks and deadlines, and new court proceedings | B12.6 |

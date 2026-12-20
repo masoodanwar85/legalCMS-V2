@@ -57,6 +57,7 @@ component singleton {
 
 			template[ "approvedVersionNumber" ] = approved.isEmpty() ? "" : approved.versionNumber;
 			template[ "hasDraft" ]              = !draft.isEmpty();
+			template[ "sources" ]               = approved.isEmpty() ? [] : sourcesOf( arguments.firmId, approved.body );
 			found.append( template );
 		}
 
@@ -244,9 +245,18 @@ component singleton {
 	 * @input matterId, and optionally documentId (a new version of that
 	 *        document instead of a new document), title, category,
 	 *        inputs { name : text }, note
+	 * @given the fields another module registered: { source : { reference, values } }.
+	 *        `reference` says which record they are from and is kept in the
+	 *        snapshot. Only that module may pass it, never a request.
 	 * @return { document, run }
 	 */
-	struct function generate( required numeric firmId, required struct user, required numeric templateId, required struct input ){
+	struct function generate(
+		required numeric firmId,
+		required struct user,
+		required numeric templateId,
+		required struct input,
+		struct given = {}
+	){
 		var template = requireTemplate( arguments.firmId, arguments.templateId );
 
 		if ( !template.isActive ) {
@@ -267,6 +277,12 @@ component singleton {
 
 		variables.walls.requireVisible( arguments.firmId, arguments.user, matterId );
 
+		for ( var source in sourcesOf( arguments.firmId, approved.body ) ) {
+			if ( !structKeyExists( arguments.given, source ) ) {
+				throw( type = "Templates.InvalidInput", message = variables.fields.refusalFor( source ), extendedInfo = "templateId" );
+			}
+		}
+
 		var documentId = reader.readId( reader.valueOf( arguments.input, "documentId" ), "documentId", "Templates.InvalidInput" );
 		var details    = {};
 
@@ -281,13 +297,13 @@ component singleton {
 		} else {
 			var typedTitle    = reader.readText( reader.valueOf( arguments.input, "title" ), "title", 255, "Templates.InvalidInput" );
 			var typedCategory = reader.readText( reader.valueOf( arguments.input, "category" ), "category", 100, "Templates.InvalidInput" );
-			var given         = {
+			var described     = {
 				"title"    : len( typedTitle ) ? typedTitle : template.name,
 				"kind"     : template.documentKind,
 				"category" : len( typedCategory ) ? typedCategory : template.category
 			};
 
-			details = variables.documentService.cleanNewDocument( arguments.firmId, arguments.user, given, matterId );
+			details = variables.documentService.cleanNewDocument( arguments.firmId, arguments.user, described, matterId );
 		}
 
 		var inputs = reader.valueOf( arguments.input, "inputs", {} );
@@ -324,6 +340,11 @@ component singleton {
 			"values"             : variables.fields.valuesFor( arguments.firmId, arguments.user, matterId, inputs ),
 			"title"              : details.title
 		};
+
+		for ( var from in arguments.given ) {
+			snapshot[ "sources" ][ from ] = arguments.given[ from ].reference;
+			structAppend( snapshot.values, arguments.given[ from ].values );
+		}
 
 		// Filled from the snapshot as it will be stored, so a regeneration
 		// fills exactly what this one did.
@@ -483,6 +504,23 @@ component singleton {
 		run[ "snapshot" ] = snapshot;
 
 		return { "document" : variables.documentService.get( arguments.firmId, arguments.user, made.documentId ), "run" : run };
+	}
+
+	/** The registered field sources an approved text needs, its clauses' included. */
+	private array function sourcesOf( required numeric firmId, required string body ){
+		var text = arguments.body;
+
+		for ( var tag in reMatchNoCase( "\{\{\s*clause:[^{}]+\}\}", arguments.body ) ) {
+			var clause = variables.clauses.findByKey( arguments.firmId, lCase( trim( replace( listRest( tag, ":" ), "}}", "" ) ) ) );
+
+			if ( !clause.isEmpty() ) {
+				var current = variables.clauseVersions.approvedOf( arguments.firmId, clause.id );
+
+				text &= current.isEmpty() ? "" : current.body;
+			}
+		}
+
+		return variables.fields.sourcesIn( text );
 	}
 
 	private struct function requireRun( required numeric firmId, required struct user, required numeric id ){

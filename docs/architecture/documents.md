@@ -112,6 +112,13 @@ is saved; a template whose clauses have no approved text cannot be approved.
 Values are text, never markup: the .docx escapes them as XML and the PDF as
 HTML.
 
+**Another module can bring its own fields.** It registers them under one prefix
+with `MergeFields.register()` in its `onLoad`, and passes their values to
+`TemplateService.generate()` from its own endpoint. The estates module does this
+for `will.`. A template that uses such fields is refused by the plain
+`generate` endpoint, so it can never come out with the answers left blank, and
+the template list says in `sources` which fields each template needs.
+
 **Generation is reproducible.** A generation freezes what it used: the
 template version and its text hash, each clause version and its hash, and
 every merged value, as JSON with its own hash. A line break inside a value

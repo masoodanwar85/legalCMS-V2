@@ -259,6 +259,8 @@ export interface DocumentTemplate {
   latestVersionNumber: number
   approvedVersionNumber: number | ''
   hasDraft?: boolean
+  /** In a list: the records its approved text is filled from, such as `will`. */
+  sources?: string[]
   versions?: TextVersion[]
   version: number
 }
@@ -401,13 +403,16 @@ export interface GenerateInput {
   note?: string
 }
 
+export interface Generated {
+  document: LegalDocument
+  run: GenerationRun
+}
+
+/** What GenerateForm asks for; where the document goes is up to its parent. */
+export type GenerateFormInput = Pick<GenerateInput, 'documentId' | 'title' | 'inputs'>
+
 export const generateDocument = async (templateId: number, input: GenerateInput) =>
-  (
-    await api.post<{ document: LegalDocument; run: GenerationRun }>(
-      `/document-templates/${templateId}/generate`,
-      input,
-    )
-  ).data
+  (await api.post<Generated>(`/document-templates/${templateId}/generate`, input)).data
 
 export const getRun = async (id: number) =>
   (await api.get<GenerationRun>(`/generation-runs/${id}`)).data

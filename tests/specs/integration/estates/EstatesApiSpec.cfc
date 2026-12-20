@@ -151,6 +151,123 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "a will's document", function(){
+
+				it( "fills an approved template from the answers, and adds later changes as a new version", function(){
+					var matter = openMatter( "Greta Generate", "Will" );
+					var will   = made( "wills", willFor( matter ) );
+					var uri    = "/api/v1/wills/#will.id#";
+					var clause = made( "clauses", {
+						clauseKey : "zzt-executors",
+						name      : "Executors",
+						body      : "I appoint {{will.executorNames}} as my executor{{##if will.manyExecutors}}s{{/if}}."
+					} );
+					sent( "/api/v1/clauses/#clause.id#/approve", { versionId : clause.versions[ 1 ].id } );
+
+					will = changed( uri, {
+						version      : will.version,
+						appointments : [
+							{ role : "executor", personName : "Ann Able" },
+							{ role : "executor", personName : "Bo <Best> & Co" },
+							{ role : "executor", personName : "Cy Clear" }
+						],
+						gifts : [
+							{ kind : "money", description : "Cash", amount : "1234567.50", recipientName : "Example Charity", conditionText : "it still exists", ifFails : "it falls into the rest" },
+							{ kind : "item", description : "My piano", recipientName : "Dee" }
+						]
+					} );
+
+					var template = approvedTemplate( arrayToList( [
+						"{{##if will.draft}}DRAFT ONLY{{/if}}",
+						"This is the {{will.kind}} of {{will.name}}.",
+						"{{clause:zzt-executors}}",
+						"{{##if will.guardianNames}}Guardians: {{will.guardianNames}}{{##else}}No guardian.{{/if}}",
+						"{{##each will.gifts}}",
+						"({{item.position}}) {{item.description}}{{##if item.amount}} ${{item.amount}}{{/if}} to {{item.recipient}}{{##if item.condition}} if {{item.condition}}, otherwise {{item.ifFails}}{{/if}}.",
+						"{{/each}}",
+						"{{##each will.residue}}",
+						"{{item.share}} to {{item.recipient}};",
+						"{{/each}}",
+						"Address: {{input.address}}"
+					], chr( 10 ) ) );
+
+					var listed = call( "/api/v1/document-templates", "GET", {}, clerkToken ).body.data.filter( ( t ) => t.id == template.id )[ 1 ];
+					expect( listed.sources ).toBe( [ "will" ] );
+
+					// Without a will there is nothing to fill it from.
+					var bare = call( "/api/v1/document-templates/#template.id#/generate", "POST", { matterId : matter.id }, clerkToken );
+					expect( bare.status ).toBe( 422 );
+					expect( bare.body.error.fieldErrors ).toHaveKey( "templateId" );
+
+					var input = { templateId : template.id, title : "Will of Greta", inputs : { address : "1 Example Street" }, version : will.version };
+					var first = call( uri & "/generate", "POST", input, clerkToken );
+
+					expect( first.status ).toBe( 201, serializeJSON( first.body ) );
+					expect( first.body.data.document.matterId ).toBe( matter.id );
+					expect( first.body.data.run.snapshot.sources.will.id ).toBe( will.id );
+
+					var text = wordText( first.body.data.document );
+
+					expect( text ).toInclude( "DRAFT ONLY" );
+					expect( text ).toInclude( "This is the will of Greta Generate." );
+					expect( text ).toInclude( "I appoint Ann Able, Bo &lt;Best&gt; &amp; Co and Cy Clear as my executors." );
+					expect( text ).toInclude( "No guardian." );
+					expect( text ).toInclude( "(1) Cash $1,234,567.50 to Example Charity if it still exists, otherwise it falls into the rest." );
+					expect( text ).toInclude( "(2) My piano to Dee." );
+					expect( text ).toInclude( "1/3 to A;" );
+					expect( text ).toInclude( "Address: 1 Example Street" );
+
+					// The will itself is untouched, and a stale screen generates nothing.
+					expect( read( uri ).version ).toBe( will.version );
+					var approved = sent( uri & "/approve", { version : will.version } );
+					expect( call( uri & "/generate", "POST", input, clerkToken ).status ).toBe( 409 );
+
+					var second = call( uri & "/generate", "POST", { templateId : template.id, documentId : first.body.data.document.id, version : approved.version }, clerkToken );
+					expect( second.status ).toBe( 201, serializeJSON( second.body ) );
+					expect( second.body.data.document.id ).toBe( first.body.data.document.id );
+					expect( second.body.data.document.versions.len() ).toBe( 2 );
+					expect( wordText( second.body.data.document ) ).notToInclude( "DRAFT ONLY" );
+
+					// Run again, the first one still says what it said.
+					var again = call( "/api/v1/generation-runs/#first.body.data.run.id#/regenerate", "POST", {}, clerkToken );
+					expect( again.body.data.reproduced ).toBeTrue();
+
+					// Never from a signed will.
+					var signed = sent( uri & "/sign", { signedOn : "2026-02-01", version : approved.version } );
+					expect( call( uri & "/generate", "POST", { templateId : template.id, version : signed.version }, clerkToken ).status ).toBe( 422 );
+				} );
+
+				it( "needs both permissions and sight of the matter, and stays in the firm and on the matter", function(){
+					var matter   = openMatter( "Wanda Walled", "Will" );
+					var will     = made( "wills", willFor( matter ) );
+					var uri      = "/api/v1/wills/#will.id#/generate";
+					var template = approvedTemplate( "Will of {{will.name}}" );
+					var input    = { templateId : template.id, version : will.version };
+
+					expect( call( uri, "POST", input, nobodyToken ).status ).toBe( 403 );
+
+					// documents.manage without estates.view
+					var role = roles.createRole( firm.getId(), "Filing", "filing" );
+					roles.grantPermission( role.getId(), "documents.manage" );
+					users.assignRole( nobody.getId(), role.getId() );
+					expect( call( uri, "POST", input, nobodyToken ).status ).toBe( 403 );
+
+					expect( call( uri, "POST", input, otherOwnerToken, THEIRS ).status ).toBe( 404 );
+					expect( call( uri, "POST", { version : will.version }, clerkToken ).status ).toBe( 422 );
+					expect( call( uri, "POST", { templateId : template.id }, clerkToken ).status ).toBe( 422 );
+
+					// Another matter cannot be named: the document goes on the will's own.
+					var elsewhere = openMatter( "Else Where", "Other" );
+					var there     = call( "/api/v1/document-templates/#approvedTemplate( 'Hello' ).id#/generate", "POST", { matterId : elsewhere.id }, clerkToken ).body.data.document;
+					expect( call( uri, "POST", { templateId : template.id, documentId : there.id, version : will.version }, clerkToken ).status ).toBe( 422 );
+					expect( call( uri, "POST", { templateId : template.id, matterId : elsewhere.id, version : will.version }, clerkToken ).body.data.document.matterId ).toBe( matter.id );
+
+					expect( call( "/api/v1/matter-access", "POST", { matterId : matter.id, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
+					expect( call( uri, "POST", input, clerkToken ).status ).toBe( 404 );
+				} );
+
+			} );
+
 			describe( "safe custody", function(){
 
 				it( "releases an original once, on an authority, and never during a legal hold", function(){
@@ -766,6 +883,29 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		};
 	}
 
+	private struct function approvedTemplate( required string body ){
+		var template = made( "document-templates", { name : "Template #createUUID()#", body : arguments.body } );
+
+		return sent( "/api/v1/document-templates/#template.id#/approve", { versionId : template.versions[ 1 ].id } );
+	}
+
+	/** The text inside the Word file of a document's newest version, read from the store. */
+	private string function wordText( required struct document ){
+		var file = queryExecute(
+			"SELECT f.storage_key FROM stored_files f JOIN document_version_files v ON v.stored_file_id = f.id WHERE v.document_version_id = :id AND v.role = 'original'",
+			{ id : arguments.document.versions[ 1 ].id }
+		);
+		var bytes = fileReadBinary( getInstance( "FileStore@documents" ).pathOf( firm.getId(), file.storage_key ) );
+		var zip   = createObject( "java", "java.util.zip.ZipInputStream" ).init( createObject( "java", "java.io.ByteArrayInputStream" ).init( bytes ) );
+		var entry = zip.getNextEntry();
+
+		while ( !isNull( entry ) && entry.getName() != "word/document.xml" ) {
+			entry = zip.getNextEntry();
+		}
+
+		return reReplace( createObject( "java", "java.util.Scanner" ).init( zip, "UTF-8" ).useDelimiter( "\A" ).next(), "<[^>]+>", "", "all" );
+	}
+
 	private struct function custodyFor( required struct matter, required numeric willId ){
 		return {
 			matterId     : arguments.matter.id,
@@ -854,7 +994,10 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 	private function cleanup(){
 		var firmIds = "SELECT id FROM firms WHERE slug LIKE :p";
 
-		queryExecute( "DELETE FROM estates WHERE firm_id IN (#firmIds#)", { p : PREFIX & "%" } );
+		for ( var tableName in [ "generation_runs", "documents", "stored_files", "document_templates", "clauses", "estates" ] ) {
+			queryExecute( "DELETE FROM `#tableName#` WHERE firm_id IN (#firmIds#)", { p : PREFIX & "%" } );
+		}
+
 		queryExecute( "DELETE FROM matters WHERE firm_id IN (#firmIds#)", { p : PREFIX & "%" } );
 		queryExecute( "DELETE FROM firms WHERE slug LIKE :p", { p : PREFIX & "%" } );
 	}

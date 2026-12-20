@@ -45,6 +45,19 @@ are kinds of journal instead, so one amount is never stored twice.
 - **Signing a will does not retire an older one.** That is a legal question, so
   a person does it. A will can be retired after its matter closes.
 
+### A will's document
+
+- **Filled through the documents module.** `WillMergeFields` registers the
+  `will.` fields with `MergeFields@documents`, and `POST /wills/:id/generate`
+  hands over their values. The snapshot keeps the will's id and version.
+- **Needs `documents.manage` and `estates.view`.** The result is an ordinary
+  document of the matter, read with `documents.view`.
+- **From a draft or approved will only**, at the version on screen. A fresh copy
+  of a signed will could be taken for the original.
+- **The background notes have no field.** They are instructions, not wording.
+- **No wording is built in**, and nothing checks that a template uses every
+  answer. The lawyer reads the result.
+
 ### Safe custody
 
 - **Released once, on a recorded authority**, and never during a legal hold. A
@@ -104,6 +117,7 @@ unfinished). They give counts, never amounts.
 | `GET /api/v1/wills`, `/custody-records`, `/estates` (`?q=&status=&matterId=&page=`) and `/:id` | `estates.view` |
 | `POST /wills`, `PATCH /wills/:id`, `POST .../redraft`, `.../sign`, `.../retire` | `estates.manage` |
 | `POST /wills/:id/approve` | `estates.approve` |
+| `POST /wills/:id/generate` | `documents.manage` and `estates.view` |
 | `POST /custody-records`, `PATCH .../:id`, `POST .../:id/release` | `estates.manage` |
 | `POST /estates`, `PATCH .../:id`, `POST .../:id/link`, `.../unlink` | `estates.manage` |
 | `POST` and `PATCH /probate-applications` (`/lodge`, `/decide`), `/probate-requisitions` (`/answer`), `/probate-grants` | `estates.manage` |
@@ -147,8 +161,7 @@ from the **Wills and estate** card on a matter. The forms are data
 
 ## Not built yet
 
-- Putting a will's answers into a document template, and linking the exact
-  signed document version to the will.
+- Linking the exact signed document version to the will.
 - Filling in the beneficiaries from a will.
 - Reminders. The day to answer a requisition is only noted: add a deadline.
 - A printed estate account or statement for beneficiaries.

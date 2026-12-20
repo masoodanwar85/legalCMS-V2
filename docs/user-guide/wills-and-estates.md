@@ -50,9 +50,56 @@ Messages at the top list what must be fixed before the will can be approved.
 4. When a will no longer counts, choose **Retire** and say why. Signing a new will
    does not retire the old one for you.
 
-Preparing the document itself is still done in
-[Documents and templates](documents-and-templates.md). The answers here are not
-copied into it.
+## Generate the will document
+
+You need one approved template that uses the will's answers. The software comes
+with no will wording: see [Write a will template](#write-a-will-template).
+
+1. Save the will, then choose **Generate document**.
+2. Choose the **Template**. Only templates that use a will's answers are listed.
+3. If you generated this will before, choose under **Make** whether to add a new
+   version of that document or start a new one.
+4. Fill in anything else the template asks for, and choose **Generate**.
+
+You get a Word file and a PDF on the matter, under **Documents**. **Read it
+against the instructions before anyone signs it.** If you change the will
+afterwards, generate it again: the document does not update itself.
+
+You can generate from a draft or an approved will, not from a signed or retired
+one. You need the **Manage documents** permission. Anyone who can see the
+matter's documents can open the result.
+
+## Write a will template
+
+Write it like [any other template](documents-and-templates.md#write-a-template),
+using these as well. The template's page lists every one.
+
+| To put in | Write |
+| --- | --- |
+| The person's name | `{{will.name}}` |
+| The executors, as "A, B and C" | `{{will.executorNames}}` |
+| Words only when there are several | `executor{{#if will.manyExecutors}}s{{/if}}` |
+| Words only when a guardian is named | `{{#if will.guardianNames}}...{{/if}}` |
+| A mark on an unapproved will | `{{#if will.draft}}DRAFT{{/if}}` |
+
+Gifts and shares repeat, one for each:
+
+```
+{{#each will.gifts}}
+({{item.position}}) To {{item.recipient}}: {{item.description}}{{#if item.amount}} (${{item.amount}}){{/if}}
+{{#if item.condition}}
+Only if {{item.condition}}. If not, {{item.ifFails}}.
+{{/if}}
+{{/each}}
+
+{{#each will.residue}}
+{{item.share}} to {{item.recipient}}
+{{/each}}
+```
+
+**Include the conditions.** Nothing warns you if a template leaves out an answer.
+Background notes cannot be put into a document. Wishes typed as several
+paragraphs come out as one.
 
 ## Keep an original in safe custody
 
@@ -145,8 +192,7 @@ originals still held and an unfinished estate.
 
 ## Not available yet
 
-- Putting the will's answers into a document, or filling in beneficiaries from a
-  will.
+- Filling in beneficiaries from a will, and linking the signed document to it.
 - A printed estate account for the beneficiaries.
 - Court forms, online lodgement, tax, interest and commission.
 - Selling part of an asset. Record it as two assets first.
