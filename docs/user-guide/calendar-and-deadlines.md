@@ -77,7 +77,7 @@ Changing the source also clears the check.
 
 - **Mark met** when it has been done.
 - **Vacate**, with a reason, when it no longer applies.
-- **Reopen**, with a reason, to undo either.
+- **Reopen**, with a reason, to undo either, unless the matter is closed.
 
 Deadlines are never deleted.
 

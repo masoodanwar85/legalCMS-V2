@@ -426,6 +426,40 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					}
 				} );
 
+				it( "stops finished work being reopened, and proceedings being added, once closed", function(){
+					var matter     = openMatter( "Petra Past", "Finished work" );
+					var elsewhere  = openMatter( "Olive Other", "Another matter" );
+					var task       = call( "/api/v1/tasks", "POST", { matterId : matter.id, title : "Done" }, ownerToken ).body.data;
+					var deadline   = addDeadline( matter, "Met" );
+					var proceeding = call( "/api/v1/proceedings", "POST", { matterId : elsewhere.id, title : "Other v Example", courtName : "Example Court" }, ownerToken ).body.data;
+
+					task     = call( "/api/v1/tasks/#task.id#/complete", "POST", { version : task.version }, ownerToken ).body.data;
+					deadline = call( "/api/v1/deadlines/#deadline.id#/complete", "POST", { version : deadline.version }, ownerToken ).body.data;
+					expect( task.status ).toBe( "done" );
+					expect( deadline.status ).toBe( "met" );
+					closeMatter( matter );
+
+					var attempts = [
+						{ path : "tasks/#task.id#/reopen", params : { version : task.version } },
+						{ path : "deadlines/#deadline.id#/reopen", params : { version : deadline.version, reason : "Again" } },
+						{ path : "proceedings", params : { matterId : matter.id, title : "Late v Example", courtName : "Example Court" } },
+						{ path : "matter-proceedings", params : { matterId : matter.id, proceedingId : proceeding.id } }
+					];
+
+					for ( var attempt in attempts ) {
+						var late = call( "/api/v1/#attempt.path#", "POST", attempt.params, ownerToken );
+
+						expect( late.status ).toBe( 422, attempt.path & serializeJSON( late.body ) );
+						expect( late.body.error.fieldErrors ).toHaveKey( "matterId", attempt.path );
+					}
+
+					expect( call( "/api/v1/matters/#matter.id#/reopen", "POST", { reason : "More to do" }, ownerToken ).status ).toBe( 200 );
+
+					for ( var attempt in attempts ) {
+						expect( call( "/api/v1/#attempt.path#", "POST", attempt.params, ownerToken ).status ).toBeLT( 300, attempt.path );
+					}
+				} );
+
 				it( "can be called off, and started again", function(){
 					var matter  = openMatter( "Cal Calloff", "Not yet" );
 					var closing = start( matter ).body.data;

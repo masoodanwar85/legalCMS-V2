@@ -124,6 +124,7 @@ component singleton {
 		var made = {};
 
 		transaction {
+			variables.walls.requireOpen( arguments.firmId, matterId, variables.ERROR, "add a proceeding" );
 			made = variables.proceedings.insert( arguments.firmId, data );
 			variables.links.linkMatter( arguments.firmId, made.id, matterId );
 			note( arguments.firmId, arguments.user, made.id, "Proceeding added: #made.title#", trim( made.courtName & " " & made.fileNumber ) );
@@ -149,7 +150,11 @@ component singleton {
 		var text     = reader.readText( reader.valueOf( arguments.input, "note" ), "note", 255, variables.ERROR );
 
 		variables.walls.requireVisible( arguments.firmId, arguments.user, matterId );
-		variables.links.linkMatter( arguments.firmId, found.id, matterId, text );
+
+		transaction {
+			variables.walls.requireOpen( arguments.firmId, matterId, variables.ERROR, "add a proceeding" );
+			variables.links.linkMatter( arguments.firmId, found.id, matterId, text );
+		}
 
 		return get( arguments.firmId, arguments.user, found.id );
 	}

@@ -352,6 +352,7 @@ component singleton {
 		}
 
 		transaction {
+			variables.walls.requireOpen( arguments.firmId, found.matterId, variables.ERROR, "reopen a deadline" );
 			variables.deadlines.updateInFirm( arguments.firmId, found.id, arguments.version, { status : "open", completedAt : "", completedBy : "", closedReason : "" } );
 			note( arguments.firmId, arguments.user, found.matterId, "Deadline reopened: #found.title#", reason );
 		}

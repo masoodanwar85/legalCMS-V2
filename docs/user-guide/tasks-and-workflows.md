@@ -47,7 +47,8 @@ you can add any active staff member who can see the matter.
 2. Choose **Mark done**.
 
 If **Mark done** is missing, the task is waiting for another one, listed under
-**Waits for**. Finish that first. Choose **Reopen** to undo.
+**Waits for**. Finish that first. Choose **Reopen** to undo,
+unless the matter is closed.
 
 A task marked "Needs approval" goes to Awaiting approval instead of done.
 

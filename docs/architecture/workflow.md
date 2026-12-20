@@ -80,7 +80,8 @@ Permissions migration `2026_12_18_100100_seed_workflow_permissions`.
 - **A task changes only while it is open.** Its details, checklist and
   dependencies are frozen while it waits for approval (send it back first)
   and once it is done or cancelled (reopen it first). A task whose workflow
-  was cancelled cannot be reopened. No task is added to a closed matter.
+  was cancelled cannot be reopened. No task is added or
+  reopened on a closed matter.
 - **Only active staff who can see the matter** are put on a task: by hand
   (422 otherwise), from a step's team role, or by escalation (skipped).
 - **Reminders** are a computed state, not a message: each task shows

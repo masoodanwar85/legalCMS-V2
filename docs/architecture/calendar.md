@@ -96,7 +96,8 @@ permissions below.
   clears the verification.
 - **Never deleted.** A deadline is met, or vacated with a reason (kept in
   `closed_reason`). Reopening needs a reason too.
-- **A closed matter takes no new deadline**, from the form or from an order.
+- **A closed matter takes no new deadline**, from the form or from an order, no
+  reopened one, and no new or linked proceeding.
 - **Reminders are computed, not sent.** `dueState` (overdue, today,
   reminder, upcoming, finished) and the `due=reminders` list come from
   `remind_days_before`. There is no email or SMS yet.

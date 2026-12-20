@@ -316,6 +316,7 @@ component singleton {
 		}
 
 		transaction {
+			variables.walls.requireOpen( arguments.firmId, task.matterId, variables.ERROR, "reopen a task" );
 			variables.tasks.updateInFirm(
 				arguments.firmId,
 				task.id,

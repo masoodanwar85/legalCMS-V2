@@ -105,9 +105,12 @@ Instructions cannot be edited. If the client changes their mind, choose
 The checks run once more at that moment. If something has changed, the matter
 stays open and that point needs a new note. **Stop closing** abandons it.
 
-A closed matter takes no new tasks, deadlines, time, disbursements, engagements
-or instructions. A matter is never deleted, and closing does not say when its
-file may be destroyed.
+A closed matter takes no new tasks, deadlines, court proceedings, time,
+disbursements, engagements or instructions, and its finished tasks and deadlines
+cannot be reopened. Reopen the matter first.
+
+A matter is never deleted, and closing does not say when its file may be
+destroyed.
 
 ## Reopen a matter
 
