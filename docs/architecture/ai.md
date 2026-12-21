@@ -63,8 +63,9 @@ a key can reach (`POST /ai-providers/:id/models`), and **Test** does the same
 call, so testing spends nothing.
 
 An `openai_compatible` address goes through `UrlPolicy` when saved and before
-every call. Production takes only https to a public address (no localhost,
-private ranges, `.internal` and the like, checked after resolving the name), so
+every call. Production takes only https on port 443 to a public address (no localhost,
+private or reserved ranges, carrier-grade NAT, `.internal` and the like,
+checked after resolving the name), so
 a firm cannot point the server at machines inside its network. Development also
 takes http and local addresses, for Ollama or LM Studio.
 
