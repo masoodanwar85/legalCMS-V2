@@ -375,11 +375,11 @@ at the end of their table. Database tables are tracked separately in
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
 | E03.1 | Assets, with each valuation and its source | ✅ | Joint assets can be kept out of the estate |
-| E03.2 | Debts and claims | ✅ | Hold money back until paid or rejected |
+| E03.2 | Debts and claims | ✅ | Pending a lawyer's review: staff can reject a debt without anyone approving it, which frees money for beneficiaries. Hold money back until paid or rejected |
 | E03.3 | Estate account: sales, income, expenses, debts, payments | ✅ | Double entry. Never edited, only reversed. Not the trust account |
 | E03.4 | Beneficiaries, checked by someone who may approve | ✅ | |
 | E03.5 | Distribution plans, with an amount held back | ✅ | Cannot pay more than is left after debts |
-| E03.6 | Hand an asset over as it is | ✅ | Not held back by debts: the form shows what is owed |
+| E03.6 | Hand an asset over as it is | ✅ | Pending a lawyer's review: unpaid debts do not block handing an asset over. The form shows what is owed |
 | E03.7 | Sell part of an asset | ⬜ | Record it as two assets |
 | E03.8 | Fill in beneficiaries from the will | ⬜ | |
 | E03.9 | Printed estate account for beneficiaries | ⬜ | |
@@ -433,6 +433,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 21 Dec 2026 | Two estate rules marked as awaiting a lawyer's review: rejecting a debt alone, and handing over an asset while debts are unpaid | E03.2, E03.6 |
 | 21 Dec 2026 | The signed copy of a will, and a deadline to answer the court | E01.8, E02.6 |
 | 20 Dec 2026 | Generate a will document from the will's answers | E01.7, B09.2 |
 | 20 Dec 2026 | Group 15: wills, safe custody, probate and estate administration | E01, E02, E03, B12.2 |
