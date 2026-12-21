@@ -5,7 +5,7 @@
  *     GET   /api/v1/users/:id    users.view
  *     POST  /api/v1/users        users.create
  *     PATCH /api/v1/users/:id    users.update
- *     POST  /api/v1/users/:id/reset-two-step   users.update
+ *     POST  /api/v1/users/:id/reset-two-step   users.update (an owner's: owners only)
  *
  * Resetting two-step turns it off for someone who has lost both their phone
  * and their recovery codes; they set it up again on their next sign-in if the
@@ -171,7 +171,11 @@ component extends="core.models.api.ApiHandler" {
 
 		var before = present( user );
 
-		twoStep.reset( user.getId() );
+		try {
+			twoStep.reset( user, prc.currentUser );
+		} catch ( any e ) {
+			return failFromException( event, e );
+		}
 
 		var after = present( user );
 

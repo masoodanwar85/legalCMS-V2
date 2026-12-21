@@ -32,6 +32,12 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		variables.owner      = makeUser( firm, "owner", "owner" );
 		variables.staff      = makeUser( firm, "staff", "staff" );
 		variables.otherOwner = makeUser( other, "owner", "owner2" );
+
+		// Can manage users but is not an owner.
+		var adminRole = roles.createRole( firm.getId(), "User admin" );
+		roles.grantPermissions( adminRole.getId(), [ "users.view", "users.update" ] );
+		variables.admin = users.createUser( firm.getId(), "admin", "admin@#ONE#", PASSWORD );
+		users.assignRole( admin.getId(), adminRole.getId() );
 	}
 
 	function afterAll(){
@@ -304,6 +310,43 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 				expect( result.status ).toBe( 403 );
 				expect( getInstance( "TwoStepService@core" ).isEnabled( user.getId() ) ).toBeTrue();
+			} );
+
+			it( "refuses a non-owner resetting an owner's two-step", function(){
+				var target = makeUser( firm, "owner", "ownerkept" );
+				turnOn( target );
+
+				var result = call( ONE, "/api/v1/users/#target.getId()#/reset-two-step", "POST", {}, signIn( ONE, admin.getEmail() ).token );
+
+				expect( result.status ).toBe( 403 );
+				expect( result.body.error.code ).toBe( "forbidden" );
+				expect( getInstance( "TwoStepService@core" ).isEnabled( target.getId() ) ).toBeTrue();
+				expect(
+					queryExecute(
+						"SELECT 1 FROM api_change_log WHERE firm_id = :f AND resource_type = 'user' AND resource_id = :id",
+						{ f : firm.getId(), id : target.getId() }
+					).recordCount
+				).toBe( 0 );
+			} );
+
+			it( "lets an owner reset another owner's two-step", function(){
+				var target = makeUser( firm, "owner", "ownerreset" );
+				turnOn( target );
+
+				var result = call( ONE, "/api/v1/users/#target.getId()#/reset-two-step", "POST", {}, signIn( ONE, owner.getEmail() ).token );
+
+				expect( result.status ).toBe( 200 );
+				expect( getInstance( "TwoStepService@core" ).isEnabled( target.getId() ) ).toBeFalse();
+			} );
+
+			it( "lets a non-owner with users.update reset a non-owner", function(){
+				var target = makeUser( firm, "staff", "staffreset" );
+				turnOn( target );
+
+				var result = call( ONE, "/api/v1/users/#target.getId()#/reset-two-step", "POST", {}, signIn( ONE, admin.getEmail() ).token );
+
+				expect( result.status ).toBe( 200 );
+				expect( getInstance( "TwoStepService@core" ).isEnabled( target.getId() ) ).toBeFalse();
 			} );
 
 			it( "cannot reach another firm's user", function(){
