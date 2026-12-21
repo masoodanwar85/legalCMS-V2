@@ -44,6 +44,30 @@ over https: `api.openai.com`, `api.anthropic.com`,
 service a firm adds. On a live server that address must be https and public;
 an address inside your own network is refused.
 
+## Behind a proxy or load balancer
+
+LegalCMS limits "Forgot password?" requests by the visitor's IP address. When
+a load balancer, Cloudflare or nginx sits in front of the server, every request
+arrives from the proxy's address, so all visitors share one limit. List the
+proxies in `TRUSTED_PROXIES` and LegalCMS takes the visitor's address from the
+`X-Forwarded-For` header they add:
+
+| Setting | Example | |
+| --- | --- | --- |
+| `TRUSTED_PROXIES` | `10.0.0.0/8, 127.0.0.1` | Addresses or CIDR ranges (IPv4 or IPv6), comma-separated. Empty: the header is ignored |
+
+Leave it empty until there is a proxy. List only addresses your own proxies
+connect from: the header is believed for any request from a listed address, so
+listing too wide a range (or a public one) lets visitors fake their address and
+get around the limit. For Cloudflare, list its published ranges, and make the
+server refuse connections that do not come through Cloudflare. An entry that
+is not a valid address or range is ignored. A proxy that adds a port to the
+address (`203.0.113.7:51234`, as Azure Application Gateway does) is not
+supported yet: visitors then share the proxy's limit, as with the setting off.
+
+With a proxy in front, a server error page never shows the debugging detail it
+otherwise shows to requests from the server itself.
+
 ## Outgoing mail
 
 "Forgot password?" sends a link by email. Set an SMTP account the server can

@@ -31,8 +31,10 @@
  * ## Scope
  *
  * `cgi.remote_addr` is the real client address behind Apache and mod_jk. Behind
- * a CDN it would be the edge node instead, and this gate would then be wrong —
- * check `X-Forwarded-For` if that ever becomes the topology.
+ * a proxy on the same machine (nginx) it is 127.0.0.1 for every visitor, so a
+ * request that carries any proxy header (`X-Forwarded-For`, `X-Real-IP`,
+ * `Forwarded`, `Via`) never sees detail. Deliberately not
+ * ClientAddress: this page also renders when the framework failed to load.
  */
 
 // -------------------------------------------------------------------------
@@ -43,7 +45,7 @@
 cbxDebugIPs = "127.0.0.1,::1,0:0:0:0:0:0:0:1";
 
 cbxRemoteIP   = trim( cgi.remote_addr ?: "" );
-cbxShowDetail = len( cbxRemoteIP ) && listFindNoCase( cbxDebugIPs, cbxRemoteIP ) > 0;
+cbxShowDetail = len( cbxRemoteIP ) && listFindNoCase( cbxDebugIPs, cbxRemoteIP ) > 0 && !len( cgi.http_x_forwarded_for & cgi.http_x_real_ip & cgi.http_forwarded & cgi.http_via );
 </cfscript>
 <cfif cbxShowDetail>
 	<cfoutput>

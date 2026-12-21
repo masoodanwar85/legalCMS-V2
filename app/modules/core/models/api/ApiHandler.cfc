@@ -236,6 +236,11 @@ component extends="coldbox.system.EventHandler" {
 			return fail( arguments.event, 404, "not_found", message );
 		}
 
+		if ( reFindNoCase( "Forbidden$", suffix ) ) {
+			// Has the permission, but the rule refuses this particular target.
+			return fail( arguments.event, 403, "forbidden", message );
+		}
+
 		if ( reFindNoCase( "Stale$", suffix ) ) {
 			// Someone saved this record after the caller read it. Distinct from
 			// `conflict` so a client can offer "reload" rather than "try again".
