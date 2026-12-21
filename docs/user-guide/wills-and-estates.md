@@ -208,7 +208,6 @@ originals still held and an unfinished estate.
 ## Not available yet
 
 - Filling in beneficiaries from a will.
-- Reminders by email. Deadlines remind on screen only.
 - A printed estate account for the beneficiaries.
 - Court forms, online lodgement, tax, interest and commission.
 - Selling part of an asset. Record it as two assets first.

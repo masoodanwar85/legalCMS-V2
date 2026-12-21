@@ -87,11 +87,19 @@ Open Calendar › Deadlines and filter by **Overdue**, **Due within a week**,
 **Due within a month** or **Reminders due**. **Mine** shows those where you are
 the responsible person.
 
-> **Reminders appear on screen only.** The software does not send emails or
-> texts, so make checking this page part of someone's day.
+When a deadline's reminder window begins, its responsible person is also sent
+an email, once, and again if the deadline moves to a new date (see
+[Reminder emails](getting-started.md#reminder-emails)). With nobody
+responsible, or someone who has left or cannot see the matter, the matter's
+responsible person gets it. A deadline with no **Remind days before** is not
+emailed.
+
+> **An email is a help, not the safeguard.** It needs the server's email set
+> up and the person's address right, so keep checking this page part of
+> someone's day.
 
 ## Not available yet
 
-- Email and text reminders.
+- Text reminders.
 - Putting an appointment on a matter or under a person's name from the screen.
 - Sharing with Outlook or Google calendars.

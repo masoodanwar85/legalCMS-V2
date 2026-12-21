@@ -34,6 +34,7 @@ Read [tenancy.md](tenancy.md) first.
 | `2026_12_28_100200_create_password_resets` | `password_resets`: SHA-256 of the link's token, firm, user, expiry, use |
 | `2026_12_28_100100_mark_sign_in_tokens` | `api_tokens.is_sign_in`: a person's sign-in, as opposed to an integration token |
 | `2026_12_28_100000_create_two_step_tables` | `user_two_step` (encrypted secret), `user_recovery_codes` (SHA-256), `auth_challenges` |
+| `2026_12_29_100000_create_notification_tables` | `notification_preferences` (email reminders on or off), `notification_deliveries` (one per reminder per person, for sending once) |
 
 Emails are unique per firm, not globally: the same person can work for two
 firms with two separate accounts.
@@ -145,6 +146,28 @@ firms with two separate accounts.
 - The ZIP lives under `storage/exports/firm/<id>/`. A scheduled task deletes
   expired files hourly and marks them `expired`. Create and download are
   written to the change log.
+
+### Reminder emails (A07)
+
+| Endpoint | Permission | Notes |
+| --- | --- | --- |
+| `PUT /api/v1/profile/notifications` | signed in | `{ emailReminders }`, the caller's own; `GET /api/v1/profile` returns it with `emailAvailable` |
+
+- Core sends, and cannot know what a task or deadline is, so modules register
+  a source with `ReminderRegistry` from `onLoad` (`TaskReminders@workflow`,
+  `DeadlineReminders@calendar`). A source lists a firm's reminders due on a
+  local day, each with a key naming its date and the users it is for, having
+  already left out anyone a matter's wall hides it from.
+- `ReminderEmailService.run` is scheduled hourly. Per active firm, from
+  `REMINDER_EMAIL_HOUR` in the firm's time zone, it drops users who are
+  inactive, of another firm, without the source's permission or opted out,
+  and sends each person one email with what has not been sent.
+- Once: `notification_deliveries` is unique on (firm, user, channel, key). A
+  row is claimed by a conditional UPDATE to `sending`, so two runs or two
+  servers cannot both send it; a failed send is retried up to five times; a
+  claim left over an hour (a crash mid-send) can be taken again.
+- An opted-out person gets no delivery rows, so turning emails back on sends
+  what is due from then, not a backlog.
 
 ## 4. The API boundary: `ApiHandler`
 

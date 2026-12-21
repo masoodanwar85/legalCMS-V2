@@ -29,6 +29,7 @@ component {
 
 	function onLoad(){
 		wirebox.getInstance( "ClosureCheckRegistry@matters" ).register( "DeadlineClosureCheck@calendar" );
+		wirebox.getInstance( "ReminderRegistry@core" ).register( "deadlines", wirebox.getInstance( "DeadlineReminders@calendar" ) );
 
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )

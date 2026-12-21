@@ -30,7 +30,10 @@ A task is yours if it is assigned to the staff record linked to your login. If
 the list is wrongly empty, ask an administrator to
 [link them](firm-staff-and-access.md#add-a-staff-member).
 
-Reminders are shown here only. The software does not send emails or texts.
+When a task's reminder date comes, the people assigned to it are also sent an
+email, once (see [Reminder emails](getting-started.md#reminder-emails)). If
+nobody who can work on the matter is assigned, the matter's responsible person
+gets it instead. Escalation is shown on the task and the matter, not emailed.
 
 ## Add a task
 
@@ -114,5 +117,5 @@ deleted.
 
 ## Not available yet
 
-- Reminders and escalation notices by email or text.
+- Escalation notices by email, and any reminders by text.
 - Limiting approval to the approvers named on a task.

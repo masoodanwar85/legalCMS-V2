@@ -43,6 +43,18 @@ Choose your name at the top right, then under **Change password** enter your
 current password and the new one twice. You stay signed in here, and are signed
 out everywhere else.
 
+## Reminder emails
+
+When a reminder comes due on a task assigned to you, or on a deadline you are
+responsible for, you get an email that morning (from 7 am in your firm's time
+zone) listing everything that came due. Each reminder is emailed once. If a
+task gets a new reminder date, or a deadline moves, you are reminded again.
+
+To stop them, choose your name at the top right and turn off **Email me my
+reminders**. Reminders still show in Tasks and Deadlines. If the card says the
+server cannot send email, reminders show on screen only until an
+administrator sets that up.
+
 ## Two-step sign-in
 
 With two-step sign-in, someone who learns your password still cannot sign in

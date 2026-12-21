@@ -58,9 +58,9 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | A06 System Configuration | `matter_types` | Built |
 | A06 System Configuration | `matter_subtypes` | Built |
 | A06 System Configuration | `number_sequences` | Built |
-| A07 Notification Management | `notifications` | Not scheduled |
-| A07 Notification Management | `notification_preferences` | Not scheduled |
-| A07 Notification Management | `notification_deliveries` | Not scheduled |
+| A07 Notification Management | `notifications` | Not scheduled: reminders show in Tasks and Deadlines; no separate inbox yet |
+| A07 Notification Management | `notification_preferences` | Built |
+| A07 Notification Management | `notification_deliveries` | Built |
 | A08 Integration Management | `integration_connections` | Not scheduled |
 | A08 Integration Management | `integration_jobs` | Not scheduled |
 | A08 Integration Management | `external_references` | Not scheduled |

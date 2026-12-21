@@ -1,11 +1,13 @@
 /**
  * The signed-in person's own account.
  *
- *     GET  /api/v1/profile                     { user, twoStep: { enabled, required, available, recoveryCodesLeft } }
+ *     GET  /api/v1/profile                     { user, twoStep: { enabled, required, available, recoveryCodesLeft },
+ *                                                notifications: { emailReminders, emailAvailable } }
  *     POST /api/v1/profile/two-step/setup      -> { secret, uri }
  *     POST /api/v1/profile/two-step/confirm    { code } -> { recoveryCodes }
  *     POST /api/v1/profile/two-step/disable    { password }
  *     POST /api/v1/profile/password            { currentPassword, newPassword } -> ends the person's other sign-ins
+ *     PUT  /api/v1/profile/notifications       { emailReminders } -> { emailReminders, emailAvailable }
  *
  * Every action works on the user the token belongs to and takes no user id,
  * so nobody can reach another person's account through it.
@@ -14,6 +16,7 @@ component extends="core.models.api.ApiHandler" {
 
 	property name="twoStepService" inject="TwoStepService@core";
 	property name="resets"         inject="PasswordResetService@core";
+	property name="notifications"  inject="NotificationSettingsService@core";
 
 	variables.permissions = { "$every" : "$authenticated" };
 
@@ -22,7 +25,8 @@ component extends="core.models.api.ApiHandler" {
 			event = event,
 			data  = {
 				"user"    : prc.currentUser.getMemento(),
-				"twoStep" : twoStepService.statusFor( prc.currentUser )
+				"twoStep"       : twoStepService.statusFor( prc.currentUser ),
+				"notifications" : notifications.forUser( prc.currentUser )
 			}
 		);
 	}
@@ -88,6 +92,31 @@ component extends="core.models.api.ApiHandler" {
 		recordChange( prc, "update", "user", prc.currentUser.getId(), {}, { "password" : "changed by its owner" } );
 
 		return respond( event = event, data = { "message" : "Your password has been changed. Your other sign-ins have been ended." } );
+	}
+
+	function updateNotifications( event, rc, prc ){
+		if ( refuseMissing( event, rc, [ "emailReminders" ] ) ) {
+			return;
+		}
+
+		var before = notifications.forUser( prc.currentUser );
+
+		try {
+			var after = notifications.setEmailReminders( prc.currentUser, rc.emailReminders );
+		} catch ( any e ) {
+			return failProfile( event, e );
+		}
+
+		recordChange(
+			prc,
+			"update",
+			"notification_preference",
+			prc.currentUser.getId(),
+			{ "emailReminders" : before.emailReminders },
+			{ "emailReminders" : after.emailReminders }
+		);
+
+		return respond( event = event, data = after );
 	}
 
 	/* ---------------------------------------------------------------------- */

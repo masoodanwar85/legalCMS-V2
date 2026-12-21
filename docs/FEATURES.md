@@ -30,6 +30,7 @@ at the end of their table. Database tables are tracked separately in
 | [A04 Contacts and identity](#a04-contacts-and-identity) | 🟡 | [Contacts and clients](user-guide/contacts-and-clients.md) |
 | [A05 Clients](#a05-clients) | ✅ | [Contacts and clients](user-guide/contacts-and-clients.md) |
 | [A06 Setup](#a06-setup) | 🟡 | [Setup](user-guide/setup.md) |
+| [A07 Notifications](#a07-notifications) | 🟡 | [Getting started](user-guide/getting-started.md#reminder-emails) |
 | [B01 Client intake](#b01-client-intake) | 🟡 | [Enquiries](user-guide/enquiries-and-conflicts.md) |
 | [B02 Conflict checks](#b02-conflict-checks) | ✅ | [Enquiries](user-guide/enquiries-and-conflicts.md) |
 | [B03 Engagement](#b03-engagement) | 🟡 | [Matters](user-guide/matters.md#record-the-engagement) |
@@ -131,6 +132,16 @@ at the end of their table. Database tables are tracked separately in
 | A06.8 | Ready-made practice areas for a new firm | ⬜ | |
 | A06.9 | List of courts | ⬜ | Court names are typed |
 
+### A07 Notifications
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| A07.1 | Task and deadline reminders by email, sent once | ✅ | One email a morning per person, in the firm's time zone. Needs SMTP settings on the server |
+| A07.2 | Turn reminder emails off for yourself | ✅ | On your profile |
+| A07.3 | A failed email is tried again | ✅ | Hourly, up to five tries |
+| A07.4 | Inbox of notifications in the app | ⬜ | Reminders show in Tasks and Deadlines |
+| A07.5 | Text messages | ⬜ | |
+
 ## Legal work
 
 ### B01 Client intake
@@ -201,7 +212,7 @@ at the end of their table. Database tables are tracked separately in
 | B06.2 | Checklists, and tasks that wait for others | ✅ | |
 | B06.3 | Approval by a second person | ✅ | |
 | B06.4 | Escalation of late tasks to the supervisor | ✅ | |
-| B06.5 | Reminders | 🟡 | On screen only. Email needs A07 |
+| B06.5 | Reminders | ✅ | On screen, and by email to the assignees |
 | B06.6 | Only the named approver may approve | ⬜ | Anyone with the permission can |
 
 ### B07 Calendar and deadlines
@@ -212,7 +223,7 @@ at the end of their table. Database tables are tracked separately in
 | B07.2 | Deadlines with a source and a second person's check | ✅ | |
 | B07.3 | Every past date kept, with the reason | ✅ | |
 | B07.4 | Australian time zones shown as set | ✅ | |
-| B07.5 | Reminders | 🟡 | On screen only. Email needs A07 |
+| B07.5 | Reminders | ✅ | On screen, and by email to the responsible person |
 | B07.6 | Appointments on a matter or for a person | 🟡 | No screen |
 | B07.7 | Outlook, Google or iCal sharing | ⬜ | Needs A08 |
 | B07.8 | Work out legal dates from rules | 🚫 | A person enters and a second checks |
@@ -369,7 +380,7 @@ at the end of their table. Database tables are tracked separately in
 | E02.3 | Applications: notice, lodging, refusal, withdrawal | ✅ | |
 | E02.4 | Questions from the court, and their answers | ✅ | |
 | E02.5 | Grants, including one obtained elsewhere | ✅ | |
-| E02.6 | Reminder to answer the court | ✅ | As a legal deadline, checked by a second person, met when answered. On screen only |
+| E02.6 | Reminder to answer the court | ✅ | As a legal deadline, checked by a second person, met when answered. On screen and by email |
 | E02.7 | Court forms and online lodgement | ⬜ | |
 
 ### E03 Estate administration
@@ -414,7 +425,6 @@ at the end of their table. Database tables are tracked separately in
 
 | Module | What it will do | |
 | --- | --- | :---: |
-| A07 Notifications | Reminders in the app and by email, sent once | ⬜ |
 | A08 Integrations | Connections to other systems | ⬜ |
 | B10 Communications | Emails, calls and file notes on a matter | ⬜ |
 | C06 Office accounting | Link to Xero or MYOB; no ledger of our own | ⬜ |
@@ -447,6 +457,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 21 Dec 2026 | Task and deadline reminders are emailed once to the people they are for; each person can turn them off | A07.1, A07.2, A07.3, B06.5, B07.5, E02.6 |
 | 21 Dec 2026 | AI providers: each firm adds its own keys for OpenAI, Claude, Gemini and others, tests them, and chooses which are on and in what order | G01.1, G01.2, G01.3 |
 | 21 Dec 2026 | Scan again files stored while the malware scanner was missing or down: one file, or all the firm's waiting files from Firm details | B08.5 |
 | 21 Dec 2026 | Only an owner can reset an owner's two-step sign-in | A03.6 |
