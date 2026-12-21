@@ -67,7 +67,7 @@ component singleton {
 	 * answer is kept a minute, as the health endpoint needs no sign-in.
 	 */
 	string function health(){
-		if ( !len( trim( variables.settings.scanCommand ) ) ) {
+		if ( !isConfigured() ) {
 			return "not_configured";
 		}
 
@@ -89,6 +89,10 @@ component singleton {
 		variables.lastHealth = { "at" : now(), "status" : status };
 
 		return status;
+	}
+
+	boolean function isConfigured(){
+		return structKeyExists( variables.settings, "scanCommand" ) && len( trim( variables.settings.scanCommand ) ) > 0;
 	}
 
 	/** May a file with this scan status be downloaded? Infected never; clean always; the rest by setting. */

@@ -21,8 +21,10 @@ import {
   approveVersion,
   canApprove,
   getDocument,
+  isWaitingScan,
   labelOf,
   regenerate,
+  rescanFile,
   restoreVersion,
   saveFile,
   scanBadge,
@@ -132,6 +134,23 @@ async function download(file: VersionFile) {
     await saveFile(file.id)
   } catch (e) {
     report(e)
+  }
+}
+
+async function scanAgain(file: VersionFile) {
+  busy.value = true
+  try {
+    const after = await rescanFile(file.id)
+    toast.add({
+      severity: after.scanStatus === 'clean' ? 'success' : 'warn',
+      summary: after.scanStatus === 'clean' ? 'Scanned clean' : scanBadge(after.scanStatus).label,
+      life: 4000,
+    })
+    await load()
+  } catch (e) {
+    report(e)
+  } finally {
+    busy.value = false
   }
 }
 
@@ -292,6 +311,16 @@ async function approve() {
                     v-if="file.scanStatus !== 'clean'"
                     :value="scanBadge(file.scanStatus).label"
                     :severity="scanBadge(file.scanStatus).severity"
+                  />
+                  <Button
+                    v-if="canManage && isWaitingScan(file.scanStatus)"
+                    label="Scan again"
+                    icon="pi pi-refresh"
+                    text
+                    size="small"
+                    :loading="busy"
+                    :aria-label="`Scan ${file.originalName} again`"
+                    @click="scanAgain(file)"
                   />
                 </div>
               </template>

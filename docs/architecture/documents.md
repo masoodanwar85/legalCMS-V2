@@ -80,6 +80,18 @@ minute) and reports `ok`, `not_configured` or `not_answering` to Core's
 `HealthRegistry`, which `GET /api/v1/health` and Firm › Firm details show.
 A firm export carries only files `mayServe` allows.
 
+**A file stored while the scanner was down can be scanned again.** Only
+`not_scanned` and `failed` files (`pending` would be a scan still running): the repository's update has the
+status in its `WHERE`, so an `infected` (or `clean`) file is never
+overwritten, even by two rescans at once. `POST /document-files/:id/rescan`
+does one file, with the same firm and wall checks as a download.
+`POST /file-scans/rescan` does the firm's waiting files 25 at a time in id
+order; the caller sends `nextAfterId` back until `done`, so a file that fails
+again is not retried in the same run and no request is long. It is refused
+unless `health()` says `ok`. Both write the earlier and new result to the
+change log as `stored_file`, the bulk one file by file as each is recorded. A download does not rescan on its own: a GET
+stays a read, and the scan's result stays in the change log.
+
 **A version is never changed.** An upload, a generation or a restore takes
 the next number (the document row is locked while it does), so two uploads
 cannot share a number. Restoring version 2 makes a new version that points
@@ -158,6 +170,9 @@ error, logged with that instruction, rather than producing half the files.
 | `POST /documents/:id/restore` | `documents.manage` | `{ versionId, note? }`. A new version copying an earlier one |
 | `POST /documents/:id/approve` | `documents.approve` | `{ versionId, sha256, note? }` |
 | `GET /document-files/:id` | `documents.view` | The file, as an attachment |
+| `POST /document-files/:id/rescan` | `documents.manage` | Scan a waiting file again; infected or clean: 422 |
+| `GET /file-scans` | `firm.settings.manage` | `{ waiting }`: how many of the firm's files wait for a scan |
+| `POST /file-scans/rescan` | `firm.settings.manage` | `{ afterId? }`: scan a batch of them; `{ clean, infected, failed, nextAfterId, done, waiting }` |
 | `GET /engagement-documents?matterId=` | `documents.view` | The signed letters of the matter's engagements |
 | `POST /engagement-documents` | `documents.manage` | `{ acceptanceId, documentId, documentVersionId? }`: the latest version unless one is named, of a document on a matter the engagement covers |
 | `DELETE /engagement-documents/:id` | `documents.manage` | Takes it off; the document stays. Refused while the matter is on a legal hold |
