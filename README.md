@@ -25,6 +25,9 @@ Open http://demo.localhost:5173 and sign in as `owner@demo.localhost` /
 `demo-password-123` (created by the demo seed). Each firm is its own host;
 plain `localhost` is no firm.
 
+For a pilot or production server (two-step key, mail, virus scanner) see
+[docs/setup.md](docs/setup.md).
+
 ## Where to look
 
 | | |

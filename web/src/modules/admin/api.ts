@@ -86,6 +86,18 @@ export const deleteRole = async (id: number) => {
 
 export const listPermissions = async () => (await api.get<Permission[]>('/permissions')).data
 
+export const resetTwoStep = async (id: number) =>
+  (await api.post<User>(`/users/${id}/reset-two-step`, {})).data
+
+export interface SecuritySettings {
+  requireTwoStep: boolean
+}
+
+export const getSecuritySettings = async () =>
+  (await api.get<SecuritySettings>('/security-settings')).data
+export const saveSecuritySettings = async (input: Partial<SecuritySettings>) =>
+  (await api.put<SecuritySettings>('/security-settings', input)).data
+
 export const getFirm = async () => (await api.get<Firm>('/firm')).data
 export const updateFirm = async (input: FirmInput) => (await api.patch<Firm>('/firm', input)).data
 

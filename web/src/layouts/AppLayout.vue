@@ -38,7 +38,9 @@ async function signOut() {
         </a>
       </template>
       <template #end>
-        <span class="who">{{ auth.user?.name }}</span>
+        <RouterLink class="who" :to="{ name: 'profile' }" title="Your account">
+          <i class="pi pi-user" /> {{ auth.user?.name }}
+        </RouterLink>
         <Button
           label="Sign out"
           icon="pi pi-sign-out"
@@ -72,6 +74,7 @@ async function signOut() {
 .who {
   color: var(--p-text-muted-color);
   margin-right: 0.5rem;
+  text-decoration: none;
 }
 .content {
   max-width: 1200px;

@@ -13,11 +13,40 @@ import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import type { User } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
-import { createUser, listRoles, listUsers, updateUser, type Role, type UserInput } from '../api'
+import { useConfirm } from 'primevue/useconfirm'
+import {
+  createUser,
+  listRoles,
+  listUsers,
+  resetTwoStep,
+  updateUser,
+  type Role,
+  type UserInput,
+} from '../api'
 import { fieldErrorsOf, isStale, messageOf } from '../errors'
 
 const auth = useAuthStore()
 const toast = useToast()
+const confirm = useConfirm()
+
+/** For someone who has lost both their phone and their recovery codes. */
+function confirmResetTwoStep(user: User) {
+  confirm.require({
+    header: 'Reset two-step sign-in',
+    message: `Turn off two-step sign-in for ${user.name}? They can sign in with their password alone until they set it up again.`,
+    acceptLabel: 'Reset',
+    rejectLabel: 'Cancel',
+    accept: async () => {
+      try {
+        await resetTwoStep(user.id)
+        toast.add({ severity: 'success', summary: 'Two-step sign-in reset', life: 3000 })
+        await load()
+      } catch (e) {
+        toast.add({ severity: 'error', summary: 'Not reset', detail: messageOf(e), life: 6000 })
+      }
+    },
+  })
+}
 
 const users = ref<User[]>([])
 const roles = ref<Role[]>([])
@@ -171,6 +200,14 @@ async function save() {
           </span>
         </template>
       </Column>
+      <Column header="Two-step">
+        <template #body="{ data }">
+          <Tag
+            :value="(data as User).twoStepEnabled ? 'On' : 'Off'"
+            :severity="(data as User).twoStepEnabled ? 'success' : 'secondary'"
+          />
+        </template>
+      </Column>
       <Column header="Status">
         <template #body="{ data }">
           <Tag
@@ -187,6 +224,15 @@ async function save() {
             rounded
             :aria-label="`Edit ${(data as User).name}`"
             @click="openEdit(data as User)"
+          />
+          <Button
+            v-if="(data as User).twoStepEnabled"
+            icon="pi pi-shield"
+            text
+            rounded
+            severity="warn"
+            :aria-label="`Reset two-step sign-in for ${(data as User).name}`"
+            @click="confirmResetTwoStep(data as User)"
           />
         </template>
       </Column>

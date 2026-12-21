@@ -1,7 +1,15 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { api, ApiError, bindSession } from '@/api/client'
-import type { FirmSummary, Me, SignInResult, User } from '@/api/types'
+import type {
+  FirmSummary,
+  Me,
+  SecondStep,
+  SignInResponse,
+  SignInResult,
+  TwoStepSecret,
+  User,
+} from '@/api/types'
 
 /**
  * sessionStorage, not localStorage: the token dies with the tab, so a shared
@@ -42,9 +50,40 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value?.isSuperAdmin === true || permissions.value.includes(permission)
   }
 
-  async function signIn(email: string, password: string): Promise<void> {
-    const { data } = await api.post<SignInResult>('/auth/login', { email, password })
-    setToken(data.token)
+  /**
+   * @returns The second step to take, or null when signed in. No token is
+   *          kept until the second step is done.
+   */
+  async function signIn(email: string, password: string): Promise<SecondStep | null> {
+    const { data } = await api.post<SignInResponse>('/auth/login', { email, password })
+    if ('twoStep' in data) return data
+    await accept(data)
+    return null
+  }
+
+  /** Finish signing in with a code from the app, or a recovery code. */
+  async function completeTwoStep(
+    challenge: string,
+    answer: { code: string } | { recoveryCode: string },
+  ): Promise<void> {
+    const { data } = await api.post<SignInResult>('/auth/two-step', { challenge, ...answer })
+    await accept(data)
+  }
+
+  /** The firm requires two-step: a secret to set it up with, before signing in. */
+  async function beginRequiredSetup(challenge: string): Promise<TwoStepSecret> {
+    return (await api.post<TwoStepSecret>('/auth/two-step/setup', { challenge })).data
+  }
+
+  /** @returns The recovery codes, to be shown once. Signed in afterwards. */
+  async function confirmRequiredSetup(challenge: string, code: string): Promise<string[]> {
+    const { data } = await api.post<SignInResult>('/auth/two-step/confirm', { challenge, code })
+    await accept(data)
+    return data.recoveryCodes ?? []
+  }
+
+  async function accept(result: SignInResult): Promise<void> {
+    setToken(result.token)
     await load(true)
   }
 
@@ -80,7 +119,22 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { token, user, permissions, firm, loaded, isSignedIn, can, signIn, load, signOut, clear }
+  return {
+    token,
+    user,
+    permissions,
+    firm,
+    loaded,
+    isSignedIn,
+    can,
+    signIn,
+    completeTwoStep,
+    beginRequiredSetup,
+    confirmRequiredSetup,
+    load,
+    signOut,
+    clear,
+  }
 })
 
 /**

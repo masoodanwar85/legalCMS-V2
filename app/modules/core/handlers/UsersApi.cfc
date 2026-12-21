@@ -5,6 +5,11 @@
  *     GET   /api/v1/users/:id    users.view
  *     POST  /api/v1/users        users.create
  *     PATCH /api/v1/users/:id    users.update
+ *     POST  /api/v1/users/:id/reset-two-step   users.update
+ *
+ * Resetting two-step turns it off for someone who has lost both their phone
+ * and their recovery codes; they set it up again on their next sign-in if the
+ * firm requires it. Recorded in the change log like any other edit.
  *
  * An update may send back the `version` it read; if the user has been saved
  * since, it answers 409 `stale` rather than overwriting that change.
@@ -19,12 +24,14 @@ component extends="core.models.api.ApiHandler" {
 
 	property name="users"     inject="UserService@core";
 	property name="passwords" inject="PasswordService@core";
+	property name="twoStep"   inject="TwoStepService@core";
 
 	variables.permissions = {
 		"index"  : "users.view",
 		"show"   : "users.view",
 		"create" : "users.create",
-		"update" : "users.update"
+		"update" : "users.update",
+		"resetTwoStep" : "users.update"
 	};
 
 	function index( event, rc, prc ){
@@ -155,12 +162,32 @@ component extends="core.models.api.ApiHandler" {
 		return respond( event = event, data = after );
 	}
 
+	function resetTwoStep( event, rc, prc ){
+		var user = findInFirm( rc, prc );
+
+		if ( isNull( user ) ) {
+			return fail( event, 404, "not_found", "No such user." );
+		}
+
+		var before = present( user );
+
+		twoStep.reset( user.getId() );
+
+		var after = present( user );
+
+		recordChange( prc, "update", "user", user.getId(), before, after );
+
+		return respond( event = event, data = after );
+	}
+
 	/**
 	 * A user as the API shows it: the memento plus the roles it holds, so the
 	 * admin screen needs one request per page rather than one per row.
 	 */
 	private struct function present( required core.models.auth.User user ){
 		var memento = arguments.user.getMemento();
+
+		memento[ "twoStepEnabled" ] = twoStep.isEnabled( arguments.user.getId() );
 
 		memento[ "roles" ] = users
 			.getRoles( arguments.user.getId() )

@@ -77,6 +77,25 @@ does not remind you when a certificate is about to expire.
 
 People cannot change their own password unless they may update users.
 
+## Reset two-step sign-in
+
+For someone who has lost their phone and their recovery codes.
+
+1. Open Access › Users. The **Two-step** column shows who has it on.
+2. Choose the shield beside the person, then **Reset**.
+
+They can then sign in with their password alone and set two-step up again (at
+once, if the firm requires it). The reset is recorded in the change log.
+
+## Require two-step sign-in
+
+1. Open Access › Firm.
+2. Under **Sign-in rules**, turn on **Everyone must use two-step sign-in**.
+
+Only someone with *Manage firm settings* (the owner, unless given to another
+role) can change it. Nobody is signed out: each person is asked to set two-step
+up the next time they sign in. Integration tokens are not affected.
+
 ## Stop someone signing in
 
 1. Open Access › Users and edit the person.

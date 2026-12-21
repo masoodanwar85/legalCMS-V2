@@ -31,6 +31,7 @@ Read [tenancy.md](tenancy.md) first.
 | `2026_12_13_130100_seed_core_permissions` | Core's permission catalogue (`firm.*`, `users.*`, `roles.*`) |
 | `2026_12_13_140000_create_api_tokens` | `api_tokens`: SHA-256 hash only, prefix, firm, user, expiry, revocation |
 | `2026_12_13_140100_create_api_change_log` | `api_change_log`: before/after JSON for every API write |
+| `2026_12_28_100000_create_two_step_tables` | `user_two_step` (encrypted secret), `user_recovery_codes` (SHA-256), `auth_challenges` |
 
 Emails are unique per firm, not globally: the same person can work for two
 firms with two separate accounts.
@@ -52,6 +53,32 @@ firms with two separate accounts.
   Vue app decides how it stores them.
 - Tokens are `lcms_` plus 64 hex characters, BCrypt is used for passwords
   (`passwordWorkFactor`, default 12), and only a token's hash is stored.
+
+### Two-step sign-in (A03.6)
+
+| Request | Permission | Returns |
+| --- | --- | --- |
+| `POST /api/v1/auth/login` | none | as above, or `{ twoStep: "two_step"\|"setup", challenge, expiresAt }` and no token |
+| `POST /api/v1/auth/two-step` `{ challenge, code \| recoveryCode }` | none | as a sign-in |
+| `POST /api/v1/auth/two-step/setup` `{ challenge }` | none | `{ secret, uri }` (firm requires two-step) |
+| `POST /api/v1/auth/two-step/confirm` `{ challenge, code }` | none | as a sign-in, plus `recoveryCodes` |
+| `GET /api/v1/profile` | any valid token | `{ user, twoStep }` |
+| `POST /api/v1/profile/two-step/setup`, `/confirm` `{ code }`, `/disable` `{ password }` | any valid token | |
+| `POST /api/v1/users/:id/reset-two-step` | `users.update` | the user |
+| `GET`/`PUT /api/v1/security-settings` `{ requireTwoStep }` | `firm.view` / `firm.settings.manage` | |
+
+- TOTP, RFC 6238: SHA-1, 6 digits, 30 s, one step of drift either way
+  (`TotpService`). The step of the last accepted code is stored, and a code is
+  accepted only for a later step, in one `UPDATE`, so no code works twice.
+- The secret is AES-256-GCM under `TWO_STEP_ENCRYPTION_KEY` (`SecretBox`).
+  Without the key, setting up is refused (503 `two_step_unavailable`).
+- A challenge is 32 random bytes, stored as SHA-256, bound to the firm, single
+  use, 5 minutes (15 to set up), spent after 5 wrong codes. It is not a token:
+  `ApiHandler` never accepts it.
+- The QR code is drawn in the browser (`qrcode` npm package). The secret goes
+  nowhere else.
+- Integration tokens are issued by an admin, not by signing in, and are not
+  affected.
 
 ## 4. The API boundary: `ApiHandler`
 

@@ -5,14 +5,40 @@
 1. Open your firm's own web address. Each firm has its own; there is no shared
    sign-in page.
 2. Enter your **Email** and **Password** and choose **Sign in**.
+3. If you use two-step sign-in, type the 6-digit code your authenticator app
+   shows. Lost your phone? Choose **Use a recovery code** and type one of the
+   codes you saved. Each works once.
 
 You stay signed in for up to 12 hours, or until you close the browser tab. To
 leave sooner, choose **Sign out** at the top right.
+
+If your firm requires two-step sign-in and you have not set it up, you are
+asked to straight after your password (see
+[Two-step sign-in](#two-step-sign-in)). You cannot go further until you do.
 
 If sign-in is refused, the message is the same whether the email, the password
 or the account is the problem. This is on purpose. There is no "forgot
 password" link yet: ask someone who manages users to
 [reset it for you](firm-staff-and-access.md#reset-a-password).
+
+## Two-step sign-in
+
+With two-step sign-in, someone who learns your password still cannot sign in
+without your phone.
+
+1. Choose your name at the top right to open **Your account**.
+2. Under **Two-step sign-in**, choose **Set up two-step sign-in**.
+3. Scan the QR code with an authenticator app (Google Authenticator, Microsoft
+   Authenticator, 1Password and others), or type the key it shows.
+4. Type the 6-digit code the app shows. Two-step is on only once that code is
+   accepted.
+5. Save the ten **recovery codes** somewhere safe. They are shown once. Each
+   signs you in once if you lose your phone.
+
+To turn it off, choose **Turn off** and type your password. You cannot turn it
+off while your firm requires it. If you lose your phone and your recovery
+codes, someone who manages users can
+[reset your two-step sign-in](firm-staff-and-access.md#reset-two-step-sign-in).
 
 ## The menu
 
