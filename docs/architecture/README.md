@@ -27,6 +27,7 @@ deliberately not built yet.
 | [billing.md](billing.md) | `billing` | Staff rates, charging rules, cost estimates, disclosures and agreements; time entries and timers, adjustments and write-offs; disbursements; draft and issued invoices, credit notes, payments and allocation, with idempotent issue and payment (group 12) |
 | [trust.md](trust.md) | `trust` | General trust accounts, a ledger per person per matter, numbered receipts, payments and transfers on written authorities, reversals, monthly reconciliation reviewed by a second person, statements; not yet for real trust money (group 13) |
 | [estates.md](estates.md) | `estates` | Wills with approval and signing, the safe custody register, estates with their probate applications and grants, assets, debts, checked entitlements, distribution plans, and the estate's double-entry account (group 15) |
+| [ai.md](ai.md) | `ai` | AI providers with each firm's sealed keys, the three wire protocols, and the gateway that tries enabled providers in order (G01, first part) |
 
 The plan these follow is in [../plan/](../plan/README.md). When a new module
 is built, add its document here, and link it from the modules table in

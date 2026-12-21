@@ -50,6 +50,7 @@ at the end of their table. Database tables are tracked separately in
 | [E02 Probate](#e02-probate) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md#follow-a-probate-application) |
 | [E03 Estate administration](#e03-estate-administration) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md#record-assets-and-debts) |
 | [D03 Audit](#d03-audit) | 🟡 | |
+| [G01 AI foundation](#g01-ai-foundation) | 🟡 | [AI providers](user-guide/ai-providers.md) |
 | [Everything else in the plan](#modules-not-started) | ⬜ | |
 
 ## Foundation
@@ -396,6 +397,19 @@ at the end of their table. Database tables are tracked separately in
 | D03.2 | Screen to read the log | ⬜ | |
 | D03.3 | Log entry saved in the same step as a money posting | ✅ | If the entry cannot be saved, nothing is posted. Other changes are still logged just after they are saved |
 
+## AI
+
+### G01 AI foundation
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| G01.1 | AI providers, each with the firm's own API key, model and order | ✅ | OpenAI, Anthropic (Claude), Google Gemini, Mistral, DeepSeek, xAI, Groq, and any OpenAI-compatible service. Owner only by default. The key is stored encrypted and never shown again |
+| G01.2 | Test a provider, and choose from the models its key can use | ✅ | Spends nothing: it only asks for the list of models |
+| G01.3 | Only providers that are switched on are used, in order; if one fails the next is tried | 🟡 | No screen: nothing uses AI yet. Waits for G01.4 to G01.6 |
+| G01.4 | Cost of each AI request, and a limit per firm | ⬜ | |
+| G01.5 | A record of every AI request: who, what was sent, what came back | ⬜ | |
+| G01.6 | Personal details removed before anything is sent | ⬜ | Needed before any client document is sent to a provider |
+
 ## Modules not started
 
 | Module | What it will do | |
@@ -418,7 +432,6 @@ at the end of their table. Database tables are tracked separately in
 | F03 Reports | Reports and exports | ⬜ |
 | F04 Research and knowledge | Internal know-how and citations | ⬜ |
 | F05 Management dashboard | Key figures on the dashboard, which is only a welcome page today | ⬜ |
-| G01 AI foundation | Providers, cost, audit and redaction | ⬜ |
 | G02 Document intelligence | Read documents into data a person reviews | ⬜ |
 | G03 Legal AI assistant | Answers from what the user may see | ⬜ |
 | G04 Knowledge retrieval | Search with sources | ⬜ |
@@ -434,6 +447,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 21 Dec 2026 | AI providers: each firm adds its own keys for OpenAI, Claude, Gemini and others, tests them, and chooses which are on and in what order | G01.1, G01.2, G01.3 |
 | 21 Dec 2026 | Virus scanner status on Firm details and the health check; production ignores the allow-unscanned setting; ClamAV set-up written down | B08.5 |
 | 21 Dec 2026 | Export a firm's data as a ZIP, for the owner, deleted after 24 hours | A01.10 |
 | 21 Dec 2026 | Forgot password by email link, and changing your own password | A03.8 |
