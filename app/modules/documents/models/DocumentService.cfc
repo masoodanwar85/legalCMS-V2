@@ -36,6 +36,10 @@ component singleton {
 	variables.ERROR = "Documents.InvalidDocument";
 	variables.STATE = "Documents.InvalidState";
 
+	// Scan results that may be scanned again. Never `infected` or `clean`, and
+	// not `pending`, which would be a scan still running.
+	variables.WAITING  = [ "not_scanned", "failed" ];
+
 	variables.KINDS    = [ "draft", "executed", "received", "correspondence", "evidence", "other" ];
 	variables.STATUSES = [ "active", "final", "archived" ];
 
@@ -346,6 +350,111 @@ component singleton {
 		return { "path" : path, "name" : link.originalName, "mimeType" : file.mimeType, "extension" : file.extension };
 	}
 
+	/* ========================================================== rescans */
+
+	/**
+	 * Scan one file again: one stored while the scanner was missing or down.
+	 * Only a file still waiting may be rescanned; an infected one never is, so
+	 * trying again can never clear it.
+	 *
+	 * @fileId a version file's id, as for a download
+	 * @return { storedFileId, before, after }, each { scanStatus, scanDetail, scannedAt }; {} when not there or not visible
+	 * @throws Documents.UnusableFile    for a file that is infected or already clean
+	 * @throws Documents.Stale           when another rescan recorded a result first
+	 * @throws Documents.UnusableScanner when no scanner is set up
+	 */
+	struct function rescanFile( required numeric firmId, required struct user, required numeric fileId ){
+		var link = variables.files.findInFirm( arguments.firmId, arguments.fileId );
+
+		if ( link.isEmpty() ) {
+			return {};
+		}
+
+		var version = variables.versions.findInFirm( arguments.firmId, link.documentVersionId );
+		var found   = version.isEmpty() ? {} : variables.documents.findInFirm( arguments.firmId, version.documentId );
+
+		if ( found.isEmpty() || !variables.walls.canSee( arguments.firmId, arguments.user, found.matterId ) ) {
+			return {};
+		}
+
+		var file = variables.stored.findInFirm( arguments.firmId, link.storedFileId );
+
+		if ( file.isEmpty() ) {
+			return {};
+		}
+
+		if ( file.scanStatus == "infected" ) {
+			throw( type = "Documents.UnusableFile", message = "That file failed the malware scan. It is never scanned again." );
+		}
+
+		if ( !variables.WAITING.contains( file.scanStatus ) ) {
+			throw( type = "Documents.UnusableFile", message = "That file has already passed the malware scan." );
+		}
+
+		if ( !variables.scanner.isConfigured() ) {
+			throw( type = "Documents.UnusableScanner", message = "No malware scanner is set up on the server, so nothing can be scanned. Tell whoever runs the server." );
+		}
+
+		var change = rescanStored( arguments.firmId, file );
+
+		if ( change.isEmpty() ) {
+			throw( type = "Documents.Stale", message = "That file was scanned by someone else just now. Reload it to see the result." );
+		}
+
+		return change;
+	}
+
+	/**
+	 * Scan again a batch of the firm's files that are waiting for a scan, in id
+	 * order after `afterId`. A batch keeps one request short; the caller asks
+	 * again with `nextAfterId` until `done`. A file that fails again is not
+	 * picked up again in the same run, because the next batch starts after it.
+	 *
+	 * @audit  ApiHandler.auditor( prc ): each file's change is logged as it is
+	 *         recorded, so a batch cut short leaves no unlogged change
+	 * @return { clean, infected, failed, nextAfterId, done }
+	 * @throws Documents.UnusableScanner when the scanner is not set up or not answering
+	 */
+	struct function rescanWaiting( required numeric firmId, required any audit, numeric afterId = 0, numeric limit = 25 ){
+		var health = variables.scanner.health();
+
+		if ( health == "not_configured" ) {
+			throw( type = "Documents.UnusableScanner", message = "No malware scanner is set up on the server, so nothing can be scanned. Tell whoever runs the server." );
+		}
+
+		if ( health != "ok" ) {
+			throw( type = "Documents.UnusableScanner", message = "The malware scanner is not answering, so scanning again would fail. Tell whoever runs the server, and try again once it answers." );
+		}
+
+		var batch  = variables.stored.waitingForFirm( arguments.firmId, variables.WAITING, arguments.afterId, arguments.limit );
+		var result = { "clean" : 0, "infected" : 0, "failed" : 0, "nextAfterId" : arguments.afterId, "done" : batch.len() < arguments.limit };
+		var logChange = arguments.audit;
+
+		for ( var file in batch ) {
+			var change = rescanStored( arguments.firmId, file );
+
+			result.nextAfterId = file.id;
+
+			if ( change.isEmpty() ) {
+				continue;
+			}
+
+			logChange( "update", "stored_file", change.storedFileId, change.before, change.after );
+
+			switch ( change.after.scanStatus ) {
+				case "clean":    result.clean++;    break;
+				case "infected": result.infected++; break;
+				default:         result.failed++;
+			}
+		}
+
+		return result;
+	}
+
+	numeric function countWaiting( required numeric firmId ){
+		return variables.stored.countWaiting( arguments.firmId, variables.WAITING );
+	}
+
 	/**
 	 * The firm's stored files a firm export may carry, as `{ path, entry }`
 	 * with `entry` the storage key the tables refer to. Only files a download
@@ -539,6 +648,38 @@ component singleton {
 		}
 
 		return number;
+	}
+
+	/** Scan a stored file and record the answer. {} when it changed under us (another rescan got there first). */
+	private struct function rescanStored( required numeric firmId, required struct file ){
+		// A bad key is recorded as failed rather than thrown, or one row would stop every later batch.
+		var path = "";
+
+		try {
+			path = variables.store.pathOf( arguments.firmId, arguments.file.storageKey );
+		} catch ( any e ) {
+			path = "";
+		}
+
+		var scan = len( path ) && fileExists( path )
+			? variables.scanner.scan( path )
+			: { "status" : "failed", "detail" : "The file is missing from storage." };
+
+		if ( !variables.stored.recordRescan( arguments.firmId, arguments.file.id, variables.WAITING, scan.status, scan.detail ) ) {
+			return {};
+		}
+
+		var after = variables.stored.findInFirm( arguments.firmId, arguments.file.id );
+
+		return {
+			"storedFileId" : arguments.file.id,
+			"before"       : scanOf( arguments.file ),
+			"after"        : scanOf( after )
+		};
+	}
+
+	private struct function scanOf( required struct file ){
+		return { "scanStatus" : arguments.file.scanStatus, "scanDetail" : arguments.file.scanDetail, "scannedAt" : arguments.file.scannedAt };
 	}
 
 	/** @throws Documents.NotFound for a document not there or not visible */

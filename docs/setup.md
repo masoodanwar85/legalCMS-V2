@@ -73,8 +73,8 @@ and gets no email.
 Every uploaded and generated file is scanned before anyone can download it.
 On a production server (`ENVIRONMENT=production`) a file that has not passed
 the scan is never served, so **install the scanner before the first upload**:
-a file stored while the scanner is missing or down stays closed, and there is
-no rescan yet.
+a file stored while the scanner is missing or down stays closed until it is
+scanned again.
 
 LegalCMS runs `clamdscan`, which hands each file to the `clamd` daemon. Allow
 about 1.5 GB of memory for the daemon's signatures.
@@ -148,3 +148,14 @@ details shows **Malware scanner: Answering**. `not_configured` means
 `DOCUMENTS_SCAN_COMMAND` is empty; `not_answering` means the command ran but
 did not pass a clean file, which is usually `clamd` not running or its socket
 not readable.
+
+### After the scanner was missing or down
+
+Files stored meanwhile are `not_scanned` or `failed` and cannot be
+downloaded. Once the health check says `ok`, someone with the
+`firm.settings.manage` permission (an owner) opens Firm › Firm details and
+chooses **Scan waiting files** under **Malware scanner**, once for each firm.
+It scans in batches of 25 and is refused while the scanner is not answering.
+One file can also be scanned again from its document with **Scan again**. An
+infected file is never scanned again. Each new result, with the one before
+it, is in the change log.

@@ -4,6 +4,7 @@ import {
   canApprove,
   draftOf,
   inputsUsed,
+  isWaitingScan,
   labelOf,
   readableFile,
   scanBadge,
@@ -80,5 +81,9 @@ describe('documents api helpers', () => {
     expect(scanBadge('infected').severity).toBe('danger')
     expect(scanBadge('not_scanned').label).toBe('Not scanned')
     expect(labelOf('not_scanned')).toBe('Not scanned')
+    expect(isWaitingScan('failed')).toBe(true)
+    expect(isWaitingScan('not_scanned')).toBe(true)
+    expect(isWaitingScan('infected')).toBe(false)
+    expect(isWaitingScan('clean')).toBe(false)
   })
 })

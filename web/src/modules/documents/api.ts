@@ -57,6 +57,19 @@ export function scanBadge(status: ScanStatus): { label: string; severity: string
   }
 }
 
+/** Stored while the scanner was missing or down: may be scanned again. Never an infected file. */
+export const isWaitingScan = (status: ScanStatus): boolean =>
+  status === 'not_scanned' || status === 'failed'
+
+/** Scan a version file again. Answers its new scan result. */
+export const rescanFile = async (fileId: number) =>
+  (
+    await api.post<{ scanStatus: ScanStatus; scanDetail: string; scannedAt: string }>(
+      `/document-files/${fileId}/rescan`,
+      {},
+    )
+  ).data
+
 /** The first 12 characters of a hash, which is what a person compares. */
 export const shortHash = (sha: string): string => sha.slice(0, 12)
 
