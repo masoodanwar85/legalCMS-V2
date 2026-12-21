@@ -53,6 +53,9 @@ component {
 			// Without it, nobody can turn two-step on (see SecretBox).
 			"twoStepKey" : getSystemSetting( "TWO_STEP_ENCRYPTION_KEY", "" ),
 
+			// Proxies whose X-Forwarded-For we believe (ClientAddress). Empty: none.
+			"trustedProxies" : getSystemSetting( "TRUSTED_PROXIES", "" ),
+
 			// Outgoing mail (MailService). See docs/setup.md.
 			"mail" : {
 				"environment" : lCase( getSystemSetting( "ENVIRONMENT", "production" ) ),
