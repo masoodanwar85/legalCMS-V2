@@ -222,21 +222,31 @@ component singleton {
 	 *        (the order or letter that moved it)
 	 */
 	struct function reschedule( required numeric firmId, required struct user, required numeric id, required numeric version, required struct input ){
-		var found  = requireOpen( requireDeadline( arguments.firmId, arguments.user, arguments.id ) );
+		var found = requireOpen( requireDeadline( arguments.firmId, arguments.user, arguments.id ) );
+
+		transaction {
+			moveDate( arguments.firmId, arguments.user, found, arguments.version, arguments.input );
+		}
+
+		return get( arguments.firmId, arguments.user, found.id );
+	}
+
+	/** reschedule() for a module that owns the deadline's cause, inside its own transaction. @found an open deadline */
+	function moveDate( required numeric firmId, required struct user, required struct found, required numeric version, required struct input ){
 		var due    = cleanDue( arguments.input, true );
 		var reason = reader.readText( reader.valueOf( arguments.input, "reason" ), "reason", 1000, variables.ERROR, true );
 		var source = reader.readText( reader.valueOf( arguments.input, "sourceReference" ), "sourceReference", 255, variables.ERROR );
 
 		// What is not sent stays as it was: a new day keeps its 4pm and its zone.
 		if ( !structKeyExists( arguments.input, "dueTime" ) ) {
-			due[ "dueTime" ] = found.dueTime;
+			due[ "dueTime" ] = arguments.found.dueTime;
 		}
 
 		if ( !structKeyExists( arguments.input, "timezone" ) || ( isSimpleValue( arguments.input.timezone ) && !len( trim( arguments.input.timezone ) ) ) ) {
-			due[ "timezone" ] = found.timezone;
+			due[ "timezone" ] = arguments.found.timezone;
 		}
 
-		if ( due.dueOn == found.dueOn && due.dueTime == found.dueTime && due.timezone == found.timezone ) {
+		if ( due.dueOn == arguments.found.dueOn && due.dueTime == arguments.found.dueTime && due.timezone == arguments.found.timezone ) {
 			throw( type = variables.ERROR, message = "That is the date it already has.", extendedInfo = "dueOn" );
 		}
 
@@ -248,32 +258,28 @@ component singleton {
 			data[ "sourceReference" ] = source;
 		}
 
-		transaction {
-			variables.deadlines.updateInFirm( arguments.firmId, found.id, arguments.version, data );
-			variables.revisions.add(
-				arguments.firmId,
-				found.id,
-				found.dueOn,
-				found.dueTime,
-				due.dueOn,
-				due.dueTime,
-				due.timezone,
-				reason,
-				source,
-				arguments.user,
-				found.timezone,
-				len( source ) ? found.sourceReference : ""
-			);
-			note(
-				arguments.firmId,
-				arguments.user,
-				found.matterId,
-				"Deadline changed: #found.title#",
-				"#describeDue( found )# to #describeDue( due )#. Reason: #reason#"
-			);
-		}
-
-		return get( arguments.firmId, arguments.user, found.id );
+		variables.deadlines.updateInFirm( arguments.firmId, arguments.found.id, arguments.version, data );
+		variables.revisions.add(
+			arguments.firmId,
+			arguments.found.id,
+			arguments.found.dueOn,
+			arguments.found.dueTime,
+			due.dueOn,
+			due.dueTime,
+			due.timezone,
+			reason,
+			source,
+			arguments.user,
+			arguments.found.timezone,
+			len( source ) ? arguments.found.sourceReference : ""
+		);
+		note(
+			arguments.firmId,
+			arguments.user,
+			arguments.found.matterId,
+			"Deadline changed: #arguments.found.title#",
+			"#describeDue( arguments.found )# to #describeDue( due )#. Reason: #reason#"
+		);
 	}
 
 	/** Confirm the date against its source. Not by whoever last set the date. */
@@ -324,34 +330,45 @@ component singleton {
 		var found = requireOpen( requireDeadline( arguments.firmId, arguments.user, arguments.id ) );
 
 		transaction {
-			variables.deadlines.updateInFirm(
-				arguments.firmId,
-				found.id,
-				arguments.version,
-				{ status : "met", completedAt : now(), completedBy : left( arguments.user.name, 150 ) }
-			);
-			note( arguments.firmId, arguments.user, found.matterId, "Deadline met: #found.title#" );
+			markMet( arguments.firmId, arguments.user, found, arguments.version );
 		}
 
 		return get( arguments.firmId, arguments.user, found.id );
 	}
 
+	/** complete() inside the caller's transaction. @found an open deadline */
+	function markMet( required numeric firmId, required struct user, required struct found, required numeric version ){
+		variables.deadlines.updateInFirm(
+			arguments.firmId,
+			arguments.found.id,
+			arguments.version,
+			{ status : "met", completedAt : now(), completedBy : left( arguments.user.name, 150 ) }
+		);
+		note( arguments.firmId, arguments.user, arguments.found.matterId, "Deadline met: #arguments.found.title#" );
+	}
+
 	/** No longer applies (for example the order was set aside). @input reason */
 	struct function vacate( required numeric firmId, required struct user, required numeric id, required numeric version, required struct input ){
-		var found  = requireOpen( requireDeadline( arguments.firmId, arguments.user, arguments.id ) );
-		var reason = reader.readText( reader.valueOf( arguments.input, "reason" ), "reason", 1000, variables.ERROR, true );
+		var found = requireOpen( requireDeadline( arguments.firmId, arguments.user, arguments.id ) );
 
 		transaction {
-			variables.deadlines.updateInFirm(
-				arguments.firmId,
-				found.id,
-				arguments.version,
-				{ status : "vacated", completedAt : now(), completedBy : left( arguments.user.name, 150 ), closedReason : reason }
-			);
-			note( arguments.firmId, arguments.user, found.matterId, "Deadline vacated: #found.title#", reason );
+			markVacated( arguments.firmId, arguments.user, found, arguments.version, arguments.input );
 		}
 
 		return get( arguments.firmId, arguments.user, found.id );
+	}
+
+	/** vacate() inside the caller's transaction. @input reason. @found an open deadline */
+	function markVacated( required numeric firmId, required struct user, required struct found, required numeric version, required struct input ){
+		var reason = reader.readText( reader.valueOf( arguments.input, "reason" ), "reason", 1000, variables.ERROR, true );
+
+		variables.deadlines.updateInFirm(
+			arguments.firmId,
+			arguments.found.id,
+			arguments.version,
+			{ status : "vacated", completedAt : now(), completedBy : left( arguments.user.name, 150 ), closedReason : reason }
+		);
+		note( arguments.firmId, arguments.user, arguments.found.matterId, "Deadline vacated: #arguments.found.title#", reason );
 	}
 
 	/** Open again, with the reason. @input reason */

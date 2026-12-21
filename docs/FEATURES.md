@@ -367,7 +367,7 @@ at the end of their table. Database tables are tracked separately in
 | E02.3 | Applications: notice, lodging, refusal, withdrawal | ✅ | |
 | E02.4 | Questions from the court, and their answers | ✅ | |
 | E02.5 | Grants, including one obtained elsewhere | ✅ | |
-| E02.6 | Reminder to answer the court | ✅ | As a legal deadline, checked by a second person. On screen only |
+| E02.6 | Reminder to answer the court | ✅ | As a legal deadline, checked by a second person, met when answered. On screen only |
 | E02.7 | Court forms and online lodgement | ⬜ | |
 
 ### E03 Estate administration

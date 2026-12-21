@@ -384,6 +384,15 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( reqUri, "POST", { matterId : matter.id, version : withDeadline.version }, ownerToken ).status ).toBe( 422 );
 					expect( call( "/api/v1/probate-requisitions/#asked.id#/deadline", "POST", { matterId : matter.id, version : 2 }, ownerToken ).status ).toBe( 422 );
 
+					// It follows the requisition: moved with a new day, met when answered.
+					var moved = changed( "/api/v1/probate-requisitions/#second.id#", { respondBy : "2027-03-01", version : withDeadline.version } );
+					var after = read( "/api/v1/deadlines/#withDeadline.deadlineId#" );
+
+					expect( after.dueOn ).toBe( "2027-03-01" );
+					expect( after.revisions.len() ).toBe( 2 );
+					sent( "/api/v1/probate-requisitions/#second.id#/answer", { answeredOn : "2026-02-20", answer : "Done", version : moved.version } );
+					expect( read( "/api/v1/deadlines/#withDeadline.deadlineId#" ).status ).toBe( "met" );
+
 					made( "probate-grants", grantFor( estate, application.id ) );
 
 					var full = read( "/api/v1/estates/#estate.id#" );

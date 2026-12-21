@@ -372,6 +372,34 @@ component singleton {
 		return after;
 	}
 
+	/**
+	 * Keep the requisition's deadline in step: met once answered, moved with
+	 * a new respond-by day, vacated when there is none. Only while it is open:
+	 * one already met or vacated on the calendar is left as it is.
+	 */
+	private function followDeadline( required numeric firmId, required struct user, required struct requisition ){
+		if ( !( arguments.requisition.deadlineId > 0 ) ) {
+			return;
+		}
+
+		var due = variables.deadlines.requireDeadline( arguments.firmId, arguments.user, arguments.requisition.deadlineId );
+
+		if ( due.status != "open" ) {
+			return;
+		}
+
+		if ( len( arguments.requisition.answeredOn ) ) {
+			variables.deadlines.markMet( arguments.firmId, arguments.user, due, due.version );
+		} else if ( !len( arguments.requisition.respondBy ) ) {
+			variables.deadlines.markVacated( arguments.firmId, arguments.user, due, due.version, { "reason" : "The court's requisition no longer gives a day to respond by." } );
+		} else if ( arguments.requisition.respondBy != due.dueOn ) {
+			variables.deadlines.moveDate( arguments.firmId, arguments.user, due, due.version, {
+				"dueOn"  : arguments.requisition.respondBy,
+				"reason" : "The day to respond to the court's requisition changed."
+			} );
+		}
+	}
+
 	private struct function changeRequisition(
 		required numeric firmId,
 		required struct user,
@@ -400,6 +428,8 @@ component singleton {
 			if ( len( after.answeredOn ) && compare( after.answeredOn, after.raisedOn ) < 0 ) {
 				invalid( "answeredOn", "It was raised on #after.raisedOn#." );
 			}
+
+			followDeadline( arguments.firmId, arguments.user, after );
 		}
 
 		return after;

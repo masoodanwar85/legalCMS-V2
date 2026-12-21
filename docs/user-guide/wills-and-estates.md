@@ -139,7 +139,8 @@ All on the estate's **Probate** card:
    **Answer** once it is dealt with. If you gave a day to respond by, choose
    **Add a deadline** to have it listed and reminded with your other
    [deadlines](calendar-and-deadlines.md). A second person checks its date.
-   When you have answered, mark the deadline met: answering does not do it.
+   It follows the question: answering marks it met, and changing the day to
+   respond by moves it, which needs checking again.
 4. When the grant is made, choose **Record a grant**. Use this too for a grant
    someone else obtained. If it was refused or withdrawn, choose **Refused or
    withdrawn**.

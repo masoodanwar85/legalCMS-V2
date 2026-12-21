@@ -69,7 +69,10 @@ recorded; changing it is refused during a legal hold.
 Its respond-by day can become a legal deadline on one of the estate's matters,
 through `DeadlineService.add()` in the same transaction, linked by
 `probate_requisitions.deadline_id`. It is unverified until a second person
-checks it, like any deadline.
+checks it, like any deadline. While it is open it follows the requisition in
+the same transaction: answered marks it met, a new respond-by day moves it (and
+drops its verification), no day vacates it. Done with `estates.manage`, since
+the deadline was added by someone with `calendar.manage`.
 
 ### Safe custody
 
@@ -177,7 +180,5 @@ from the **Wills and estate** card on a matter. The forms are data
 ## Not built yet
 
 - Filling in the beneficiaries from a will.
-- Closing a requisition's deadline when it is answered, or moving it when the
-  respond-by day changes. Both are done on the deadline.
 - A printed estate account or statement for beneficiaries.
 - Court forms, online lodgement, tax, and calculating interest or commission.
