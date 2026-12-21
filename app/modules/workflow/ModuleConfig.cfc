@@ -30,6 +30,7 @@ component {
 
 	function onLoad(){
 		wirebox.getInstance( "ClosureCheckRegistry@matters" ).register( "TaskClosureCheck@workflow" );
+		wirebox.getInstance( "ReminderRegistry@core" ).register( "tasks", wirebox.getInstance( "TaskReminders@workflow" ) );
 
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )

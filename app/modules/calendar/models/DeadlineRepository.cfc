@@ -90,6 +90,36 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		return variables.matters.findInFirm( arguments.firmId, arguments.matterId );
 	}
 
+	/**
+	 * Open deadlines of this firm whose reminder window has begun by this
+	 * local day, overdue ones included, each with its matter's number and
+	 * title. The same test as the `reminders` filter.
+	 */
+	array function dueReminders( required numeric firmId, required string today ){
+		var found = [];
+
+		for ( var row in queryExecute(
+			"SELECT d.*, m.matter_number, m.title AS matter_title
+			 FROM deadlines d JOIN matters m ON m.id = d.matter_id AND m.firm_id = d.firm_id
+			 WHERE d.firm_id = :firmId AND d.status = 'open' AND d.remind_days_before IS NOT NULL
+			   AND DATE_SUB( d.due_on, INTERVAL d.remind_days_before DAY ) <= :today
+			 ORDER BY d.due_on, d.due_time, d.id",
+			{
+				firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
+				today  : { value : arguments.today, cfsqltype : "cf_sql_date" }
+			},
+			{ returntype : "array" }
+		) ) {
+			var record = toRecord( row );
+
+			record[ "matterNumber" ] = row.matter_number;
+			record[ "matterTitle" ]  = row.matter_title;
+			found.append( record );
+		}
+
+		return found;
+	}
+
 	/* ----------------------------------------------------------- internals */
 
 	private struct function whereFor(

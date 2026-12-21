@@ -27,6 +27,13 @@ component {
         task( "purge-firm-exports" )
             .call( () => getInstance( "FirmExportService@core" ).purgeExpired() )
             .everyHour();
+
+        // Hourly so each firm's morning comes round in its own time zone, and
+        // a failed send is tried again within the hour. Sends each reminder
+        // once however often it runs.
+        task( "reminder-emails" )
+            .call( () => getInstance( "ReminderEmailService@core" ).run( now() ) )
+            .everyHour();
     }
 
     /**

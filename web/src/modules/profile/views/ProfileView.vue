@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
+import ToggleSwitch from 'primevue/toggleswitch'
 import { useToast } from 'primevue/usetoast'
 import type { TwoStepSecret } from '@/api/types'
 import TwoStepSetup from '@/components/TwoStepSetup.vue'
@@ -17,6 +18,7 @@ import {
   confirmTwoStep,
   disableTwoStep,
   getProfile,
+  setEmailReminders,
   type Profile,
 } from '../api'
 
@@ -87,6 +89,27 @@ async function savePassword() {
   }
 }
 
+const remindersBusy = ref(false)
+
+async function saveEmailReminders(on: boolean) {
+  if (!profile.value) return
+  remindersBusy.value = true
+  failure.value = null
+  try {
+    profile.value.notifications = await setEmailReminders(on)
+    toast.add({
+      severity: 'success',
+      summary: on ? 'Reminder emails are on' : 'Reminder emails are off',
+      life: 3000,
+    })
+  } catch (e) {
+    failure.value = messageOf(e)
+    await load()
+  } finally {
+    remindersBusy.value = false
+  }
+}
+
 const turnOff = () =>
   act(async () => {
     await disableTwoStep(offPassword.value)
@@ -146,6 +169,33 @@ const turnOff = () =>
             <p class="muted">Changing it signs you out everywhere else.</p>
             <Button type="submit" label="Change password" icon="pi pi-key" :loading="pwBusy" />
           </form>
+        </template>
+      </Card>
+
+      <Card>
+        <template #title>Reminder emails</template>
+        <template #content>
+          <div class="stack">
+            <div class="switch-row">
+              <ToggleSwitch
+                v-model="profile.notifications.emailReminders"
+                input-id="p-email-reminders"
+                :disabled="remindersBusy"
+                data-test="email-reminders"
+                @update:model-value="saveEmailReminders"
+              />
+              <label for="p-email-reminders">Email me my reminders</label>
+            </div>
+            <p class="muted">
+              When a reminder comes due on a task you are assigned, or a deadline you are
+              responsible for, you get one email that morning. Each reminder is emailed once. They
+              still show in Tasks and Deadlines either way.
+            </p>
+            <Message v-if="!profile.notifications.emailAvailable" severity="warn">
+              This server cannot send email yet, so reminders show on screen only. Ask your
+              administrator.
+            </Message>
+          </div>
         </template>
       </Card>
 
@@ -232,6 +282,11 @@ h1 {
   flex-direction: column;
   gap: 0.5rem;
   align-items: flex-start;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 .field-error {
   color: var(--p-red-500);

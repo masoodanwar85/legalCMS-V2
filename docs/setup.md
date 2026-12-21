@@ -44,6 +44,16 @@ message, link included, to `app/logs/app.log` instead of sending it. Any other
 environment sends nothing and logs an error; the person sees the usual answer
 and gets no email.
 
+### Reminder emails
+
+The same settings send reminder emails for tasks and deadlines. A scheduled
+job runs every hour; each firm's are sent from `REMINDER_EMAIL_HOUR` (default
+`7`) in the firm's own time zone, set on Firm details. Each reminder goes to
+each person once, and a failed send is tried again on the next run, up to five
+times. Links in them use the firm's primary address with `MAIL_LINK_SCHEME`.
+Without SMTP outside development, nothing is sent and reminders show on screen
+only.
+
 ## Virus scanner (ClamAV)
 
 Every uploaded and generated file is scanned before anyone can download it.

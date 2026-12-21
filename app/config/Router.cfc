@@ -42,6 +42,7 @@ component {
         route( "/api/v1/profile/two-step/confirm" ).withVerbs( "POST" ).to( "core:Profile.twoStepConfirm" );
         route( "/api/v1/profile/two-step/disable" ).withVerbs( "POST" ).to( "core:Profile.twoStepDisable" );
         route( "/api/v1/profile/password" ).withVerbs( "POST" ).to( "core:Profile.changePassword" );
+        route( "/api/v1/profile/notifications" ).withVerbs( "PUT" ).to( "core:Profile.updateNotifications" );
         route( "/api/v1/profile" ).withVerbs( "GET" ).to( "core:Profile.show" );
 
         // One registration only: ColdBox normalises the trailing slash, so

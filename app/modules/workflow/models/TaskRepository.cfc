@@ -107,6 +107,36 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		return listForFirm( arguments.firmId, 0, 0, { "workflow_instance_id" : arguments.instanceId } );
 	}
 
+	/**
+	 * Unfinished tasks of this firm whose reminder date has come by this local
+	 * day, each with its matter's number and title. The same test as the
+	 * `reminders` filter.
+	 */
+	array function dueReminders( required numeric firmId, required string today ){
+		var found = [];
+
+		for ( var row in queryExecute(
+			"SELECT t.*, m.matter_number, m.title AS matter_title
+			 FROM tasks t JOIN matters m ON m.id = t.matter_id AND m.firm_id = t.firm_id
+			 WHERE t.firm_id = :firmId AND t.status IN ( 'open', 'awaiting_approval' )
+			   AND t.remind_on IS NOT NULL AND t.remind_on <= :today
+			 ORDER BY t.due_on, t.id",
+			{
+				firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
+				today  : { value : arguments.today, cfsqltype : "cf_sql_date" }
+			},
+			{ returntype : "array" }
+		) ) {
+			var record = toRecord( row );
+
+			record[ "matterNumber" ] = row.matter_number;
+			record[ "matterTitle" ]  = row.matter_title;
+			found.append( record );
+		}
+
+		return found;
+	}
+
 	/** Open tasks of this firm whose escalation date has come and that were not escalated yet. */
 	array function dueForEscalation( required numeric firmId, required string today ){
 		var found = [];

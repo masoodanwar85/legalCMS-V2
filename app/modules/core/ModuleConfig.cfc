@@ -53,6 +53,12 @@ component {
 			// Without it, nobody can turn two-step on (see SecretBox).
 			"twoStepKey" : getSystemSetting( "TWO_STEP_ENCRYPTION_KEY", "" ),
 
+			// Reminder emails (ReminderEmailService). Sent from this hour of
+			// the firm's own day, so nobody is emailed at midnight.
+			"reminders" : {
+				"sendFromHour" : getSystemSetting( "REMINDER_EMAIL_HOUR", "7" )
+			},
+
 			// Outgoing mail (MailService). See docs/setup.md.
 			"mail" : {
 				"environment" : lCase( getSystemSetting( "ENVIRONMENT", "production" ) ),

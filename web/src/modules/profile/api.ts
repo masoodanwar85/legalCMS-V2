@@ -1,9 +1,17 @@
 import { api } from '@/api/client'
 import type { TwoStepSecret, TwoStepStatus, User } from '@/api/types'
 
+export interface NotificationSettings {
+  /** Reminders due for you (tasks, deadlines) are emailed once, as well as shown on screen. */
+  emailReminders: boolean
+  /** False when this server cannot send mail, so the setting does nothing yet. */
+  emailAvailable: boolean
+}
+
 export interface Profile {
   user: User
   twoStep: TwoStepStatus
+  notifications: NotificationSettings
 }
 
 export const getProfile = async () => (await api.get<Profile>('/profile')).data
@@ -22,6 +30,9 @@ export const disableTwoStep = async (password: string) =>
 /** Ends your other sign-ins; this one stays. */
 export const changePassword = async (currentPassword: string, newPassword: string) =>
   (await api.post<{ message: string }>('/profile/password', { currentPassword, newPassword })).data
+
+export const setEmailReminders = async (emailReminders: boolean) =>
+  (await api.put<NotificationSettings>('/profile/notifications', { emailReminders })).data
 
 /** Answers the same whether or not the address is known. */
 export const requestPasswordReset = async (email: string) =>
