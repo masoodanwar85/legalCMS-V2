@@ -51,8 +51,8 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 	function afterAll(){
 		aiSettings.keyEncryptionKey = savedKey;
 		aiSettings.environment      = savedEnv;
-		service.$property( propertyName = "http", mock = realHttp );
-		gateway.$property( propertyName = "http", mock = realHttp );
+		service.$property( propertyName = "sender", mock = realHttp );
+		gateway.$property( propertyName = "sender", mock = realHttp );
 		cleanup();
 		super.afterAll();
 	}
@@ -427,8 +427,8 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 			return { "status" : 0, "body" : "", "error" : "The service could not be reached." };
 		} );
 
-		service.$property( propertyName = "http", mock = fake );
-		gateway.$property( propertyName = "http", mock = fake );
+		service.$property( propertyName = "sender", mock = fake );
+		gateway.$property( propertyName = "sender", mock = fake );
 	}
 
 	private array function sent(){

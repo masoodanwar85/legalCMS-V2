@@ -24,12 +24,12 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		describe( "Request bodies", function(){
 
 			it( "keep text as text, even when it looks like a number or a boolean", function(){
-				var out = deserializeJSON( json.encode( { "a" : "2024", "b" : "yes", "c" : javacast( "int", 7 ), "d" : true } ) );
+				var out = deserializeJSON( json.encode( { "a" : "2024", "b" : "yes", "c" : javacast( "int", 7 ), "d" : javacast( "boolean", true ) } ) );
 
 				expect( json.encode( { "a" : "2024" } ) ).toBe( "{""a"":""2024""}" );
 				expect( json.encode( { "b" : "yes" } ) ).toBe( "{""b"":""yes""}" );
 				expect( json.encode( { "c" : javacast( "int", 7 ) } ) ).toBe( "{""c"":7}" );
-				expect( json.encode( { "d" : true } ) ).toBe( "{""d"":true}" );
+				expect( json.encode( { "d" : javacast( "boolean", true ) } ) ).toBe( "{""d"":true}" );
 				expect( out.a ).toBe( "2024" );
 			} );
 

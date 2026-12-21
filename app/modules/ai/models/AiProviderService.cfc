@@ -13,7 +13,8 @@ component singleton {
 	property name="catalogue"  inject="ProviderCatalogue@ai";
 	property name="keyBox"     inject="AiKeyBox@ai";
 	property name="urlPolicy"  inject="UrlPolicy@ai";
-	property name="http"       inject="AiHttp@ai";
+	// Not `http`: unscoped, ACF reads that name from the CGI scope.
+	property name="sender"     inject="AiHttp@ai";
 	property name="wirebox"    inject="wirebox";
 
 	variables.MODEL_SHAPE = "^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$";
@@ -179,7 +180,7 @@ component singleton {
 		try {
 			var target   = targetFor( arguments.firmId, record );
 			var protocol = protocolFor( record.kind );
-			var reply    = http.send( outgoing = protocol.modelsRequest( target ) );
+			var reply    = variables.sender.send( outgoing = protocol.modelsRequest( target ) );
 
 			if ( reply.status == 200 ) {
 				var models = protocol.readModels( reply.body );
@@ -218,7 +219,7 @@ component singleton {
 		var record   = get( arguments.firmId, arguments.id );
 		var target   = targetFor( arguments.firmId, record );
 		var protocol = protocolFor( record.kind );
-		var reply    = http.send( outgoing = protocol.modelsRequest( target ) );
+		var reply    = variables.sender.send( outgoing = protocol.modelsRequest( target ) );
 
 		if ( reply.status != 200 ) {
 			throw( type = "Ai.ProviderFailed", message = describeFailure( reply, protocol, target.apiKey ) );

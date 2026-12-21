@@ -6,7 +6,9 @@
  * a boolean ("2024", "yes") as one, and a prompt or a model id that changes
  * type on the way out is a request the provider refuses, or worse, reads
  * differently. Here a CFML string is always a JSON string; a number is a
- * number only when it is one (pass counts through `javacast( "int", ... )`).
+ * number only when it is one (pass counts through `javacast( "int", ... )`),
+ * and a boolean only through `javacast( "boolean", ... )`: ACF keeps a bare
+ * `true` in a struct literal as the string "true".
  */
 component singleton {
 

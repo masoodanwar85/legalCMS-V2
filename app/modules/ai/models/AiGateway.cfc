@@ -18,7 +18,7 @@ component singleton {
 
 	property name="repository" inject="AiProviderRepository@ai";
 	property name="providers"  inject="AiProviderService@ai";
-	property name="http"       inject="AiHttp@ai";
+	property name="sender"     inject="AiHttp@ai";
 	property name="log"        inject="logbox:logger:{this}";
 
 	variables.DEFAULT_MAX_TOKENS = 1024;
@@ -50,7 +50,7 @@ component singleton {
 			try {
 				var target   = providers.targetFor( arguments.firmId, record );
 				var protocol = providers.protocolFor( record.kind );
-				var reply    = http.send( outgoing = protocol.completionRequest( target, ask ) );
+				var reply    = variables.sender.send( outgoing = protocol.completionRequest( target, ask ) );
 
 				if ( reply.status == 200 ) {
 					var answer = protocol.readCompletion( reply.body );
