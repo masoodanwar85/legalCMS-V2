@@ -408,6 +408,17 @@ component singleton accessors="true" {
 		return reFind( "^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$", arguments.email ) > 0;
 	}
 
+	/** Holds the firm's owner role. A super admin has no firm roles, so is not one. */
+	boolean function isOwner( required core.models.auth.User user ){
+		if ( arguments.user.isSuperAdmin() ) {
+			return false;
+		}
+
+		var owner = roleRepository.findBySlugForFirm( variables.OWNER_SLUG, arguments.user.getFirmId() );
+
+		return !isNull( owner ) && roleRepository.hasRoleAssignment( arguments.user.getId(), owner.getId() );
+	}
+
 	/**
 	 * Refuse a change that would leave the user's firm with no active owner,
 	 * which would leave nobody able to administer it.

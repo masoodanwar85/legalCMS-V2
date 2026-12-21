@@ -28,7 +28,8 @@
  * any connection that is not from the machine itself.
  */
 
-if ( !listFindNoCase( "127.0.0.1,::1,0:0:0:0:0:0:0:1", cgi.remote_addr ) ) {
+// A forwarded request came through a proxy, which may itself be on 127.0.0.1.
+if ( !listFindNoCase( "127.0.0.1,::1,0:0:0:0:0:0:0:1", cgi.remote_addr ) || len( cgi.http_x_forwarded_for & cgi.http_x_real_ip & cgi.http_forwarded & cgi.http_via ) ) {
 	writeOutput( "Refused: run this from the server itself, over 127.0.0.1." & chr( 10 ) );
 	abort;
 }

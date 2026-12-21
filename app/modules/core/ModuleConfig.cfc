@@ -59,6 +59,9 @@ component {
 				"sendFromHour" : getSystemSetting( "REMINDER_EMAIL_HOUR", "7" )
 			},
 
+			// Proxies whose X-Forwarded-For we believe (ClientAddress). Empty: none.
+			"trustedProxies" : getSystemSetting( "TRUSTED_PROXIES", "" ),
+
 			// Outgoing mail (MailService). See docs/setup.md.
 			"mail" : {
 				"environment" : lCase( getSystemSetting( "ENVIRONMENT", "production" ) ),

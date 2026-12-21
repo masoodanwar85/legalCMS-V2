@@ -88,6 +88,9 @@ For someone who has lost their phone and their recovery codes.
 They can then sign in with their password alone and set two-step up again (at
 once, if the firm requires it). The reset is recorded in the change log.
 
+Only an owner can reset an owner's two-step. Anyone else who can edit users
+can reset everyone else's.
+
 ## Sign-in rules: two-step and idle time
 
 1. Open Firm › Firm details.

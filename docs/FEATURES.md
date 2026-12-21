@@ -445,6 +445,8 @@ Newest first.
 | Date | What changed | Items |
 | --- | --- | --- |
 | 21 Dec 2026 | Task and deadline reminders are emailed once to the people they are for; each person can turn them off | A07.1, A07.2, A07.3, B06.5, B07.5, E02.6 |
+| 21 Dec 2026 | Only an owner can reset an owner's two-step sign-in | A03.6 |
+| 21 Dec 2026 | Setting for a proxy or load balancer in front of the server, so the password-reset limit counts each visitor, not the proxy (off until set) | A03.8 |
 | 21 Dec 2026 | Virus scanner status on Firm details and the health check; production ignores the allow-unscanned setting; ClamAV set-up written down | B08.5 |
 | 21 Dec 2026 | Export a firm's data as a ZIP, for the owner, deleted after 24 hours | A01.10 |
 | 21 Dec 2026 | Forgot password by email link, and changing your own password | A03.8 |

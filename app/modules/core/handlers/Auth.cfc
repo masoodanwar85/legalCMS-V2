@@ -22,6 +22,7 @@ component extends="core.models.api.ApiHandler" {
 	property name="security"       inject="SecuritySettingsService@core";
 	property name="resets"         inject="PasswordResetService@core";
 	property name="coreSettings"   inject="coldbox:moduleSettings:core";
+	property name="clientAddress"  inject="ClientAddress@core";
 
 	variables.publicActions = "login,twoStep,twoStepSetup,twoStepConfirm,forgotPassword,resetPassword";
 
@@ -112,7 +113,7 @@ component extends="core.models.api.ApiHandler" {
 			resets.requestReset(
 				email     = textOf( rc, "email" ),
 				linkBase  = linkBase( event ),
-				clientKey = cgi.remote_addr ?: ""
+				clientKey = clientAddress.resolve( cgi.remote_addr ?: "", forwardedFor( event ) )
 			);
 		} catch ( any e ) {
 			if ( e.type == "Auth.TooManyRequests" ) {
@@ -222,6 +223,22 @@ component extends="core.models.api.ApiHandler" {
 		}
 
 		return scheme & "://" & host;
+	}
+
+	/**
+	 * Every X-Forwarded-For line, joined in order. Some balancers (HAProxy's
+	 * `option forwardfor`) add their own line rather than appending, and
+	 * `getHTTPHeader` returns only the first, which is the visitor's to forge.
+	 */
+	private string function forwardedFor( event ){
+		var lines = [];
+		var found = getPageContext().getRequest().getHeaders( "X-Forwarded-For" );
+
+		while ( !isNull( found ) && found.hasMoreElements() ) {
+			lines.append( found.nextElement() );
+		}
+
+		return lines.len() ? lines.toList( "," ) : event.getHTTPHeader( "X-Forwarded-For", "" );
 	}
 
 	/** A body field as text; anything that is not a simple value reads as empty. */
