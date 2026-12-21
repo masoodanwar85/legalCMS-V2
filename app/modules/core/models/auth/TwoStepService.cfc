@@ -21,6 +21,7 @@ component singleton {
 	property name="passwords"     inject="PasswordService@core";
 	property name="firms"         inject="FirmService@core";
 	property name="tenantContext" inject="TenantContext@core";
+	property name="users"         inject="UserService@core";
 
 	variables.REQUIRE_KEY       = "security.require_two_step";
 	variables.CHALLENGE_MINUTES = { "two_step" : 5, "setup" : 15 };
@@ -127,9 +128,19 @@ component singleton {
 		return this;
 	}
 
-	/** An administrator's reset, for someone who lost their phone and their codes. */
-	function reset( required numeric userId ){
-		repository.removeAll( arguments.userId );
+	/**
+	 * An administrator's reset, for someone who lost their phone and their codes.
+	 * An owner's two-step can be reset only by another owner (or a super admin),
+	 * so `users.update` alone cannot strip an owner's second factor.
+	 *
+	 * @throws Auth.OwnerOnlyForbidden
+	 */
+	function reset( required core.models.auth.User user, required core.models.auth.User actor ){
+		if ( !arguments.actor.isSuperAdmin() && users.isOwner( arguments.user ) && !users.isOwner( arguments.actor ) ) {
+			throw( type = "Auth.OwnerOnlyForbidden", message = "Only an owner can reset an owner's two-step sign-in." );
+		}
+
+		repository.removeAll( arguments.user.getId() );
 
 		return this;
 	}
