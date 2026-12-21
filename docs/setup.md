@@ -20,6 +20,30 @@ two-step cannot sign anyone in who has not set it up. Do not change it once
 people use two-step: their secrets can no longer be read, and an administrator
 has to reset two-step for each of them.
 
+## AI providers
+
+Each firm adds its own AI services (OpenAI, Claude, Gemini and others) and
+their API keys under **Setup → AI providers**. `AI_KEY_ENCRYPTION_KEY` seals
+those keys in the database. Make one the same way, and keep it apart from the
+database backup:
+
+```bash
+openssl rand -base64 32
+```
+
+Without it no firm can save a key. Do not change it once keys are saved: every
+firm would have to enter its keys again.
+
+`AI_TIMEOUT_SECONDS` (default 60) is how long to wait for one provider before
+trying the firm's next one.
+
+The server calls the providers itself, so its firewall must let it reach them
+over https: `api.openai.com`, `api.anthropic.com`,
+`generativelanguage.googleapis.com`, `api.mistral.ai`, `api.deepseek.com`,
+`api.x.ai`, `api.groq.com`, and the address of any "Other (OpenAI-compatible)"
+service a firm adds. On a live server that address must be https and public;
+an address inside your own network is refused.
+
 ## Behind a proxy or load balancer
 
 LegalCMS limits "Forgot password?" requests by the visitor's IP address. When

@@ -85,6 +85,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | `billing` | Rates, charging rules, estimates, disclosures and costs agreements; time, timers, disbursements, invoices, credit notes and payments. Built in group 12: see [billing.md](billing.md) |
 | `trust` | Trust accounts, ledgers, receipts, payments, transfers, authorities, reconciliation and statements. Built in group 13, not yet for real trust money: see [trust.md](trust.md) |
 | `estates` | Wills, safe custody, probate and estate administration. Built in group 15: see [estates.md](estates.md) |
+| `ai` | AI providers with each firm's own keys, and the gateway every AI feature will call. Providers built (G01, first part): see [ai.md](ai.md) |
 | `notes` | Notes and activity timeline |
 | `reports` | Reports across matters and billing |
 | `notifications` | Email and SMS |
