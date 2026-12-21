@@ -138,18 +138,23 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( service.sendForFirm( firm, today ) ).toBe( 0 );
 			} );
 
-			it( "sends nothing to someone the matter's wall shuts out", function(){
+			it( "sends nothing to someone the matter's wall shuts out, and tells the responsible person instead", function(){
 				var matter = openMatter( "Wally Walled", "Walled reminder" );
 
 				newTask( matter.id, "Hidden task", lawyerB.id );
 
 				expect( call( "/api/v1/matter-access", "POST", { matterId : matter.id, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
+				expect( service.sendForFirm( firm, today ) ).toBe( 1 );
 
-				service.sendForFirm( firm, today );
+				var sent = mailMock.$callLog().send[ 1 ];
 
-				for ( var sent in mailMock.$callLog().send ) {
-					expect( sent.to ).notToBe( clerk.getEmail() );
-					expect( sent.body ).notToInclude( "Hidden task" );
+				// The assignee is walled out, so the matter's responsible person
+				// (the owner) is told: a reminder nobody gets is the failure.
+				expect( sent.to ).toBe( owner.getEmail() );
+				expect( sent.body ).toInclude( "Hidden task" );
+
+				for ( var each in mailMock.$callLog().send ) {
+					expect( each.to ).notToBe( clerk.getEmail() );
 				}
 			} );
 

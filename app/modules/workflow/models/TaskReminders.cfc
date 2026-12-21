@@ -108,10 +108,10 @@ component singleton {
 		return userIds;
 	}
 
-	/** "Due Wed 23 Dec 2026", "Overdue: was due ...", or "No due date". */
+	/** "Due Wed 23 Dec 2026", "Overdue: was due ...", or "Reminder for Mon 21 Dec 2026" when it has no due date. */
 	private string function whenText( required struct task, required string today ){
 		if ( !len( arguments.task.dueOn ) ) {
-			return "No due date";
+			return "Reminder for " & dateFormat( arguments.task.remindOn, "ddd d mmm yyyy" ) & ", no due date";
 		}
 
 		var text = dateFormat( arguments.task.dueOn, "ddd d mmm yyyy" );
