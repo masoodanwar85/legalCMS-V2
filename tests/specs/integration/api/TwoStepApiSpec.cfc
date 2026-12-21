@@ -162,13 +162,43 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				var setup     = turnOn( user );
 				var challenge = signIn( ONE, user.getEmail() ).challenge;
 
-				for ( var i = 1; i <= 5; i++ ) {
+				for ( var i = 1; i <= 4; i++ ) {
 					expect( call( ONE, "/api/v1/auth/two-step", "POST", { challenge : challenge, code : "000000" } ).status ).toBe( 401 );
 				}
+
+				// Four wrong codes still leave the fifth try.
+				expect( queryExecute( "SELECT used_at FROM auth_challenges WHERE user_id = :u", { u : user.getId() } ).used_at ).toBe( "" );
+				expect( call( ONE, "/api/v1/auth/two-step", "POST", { challenge : challenge, code : "000000" } ).status ).toBe( 401 );
 
 				var late = call( ONE, "/api/v1/auth/two-step", "POST", { challenge : challenge, code : codeFor( setup.secret, 0 ) } );
 				expect( late.status ).toBe( 401 );
 				expect( late.body.error.code ).toBe( "challenge_expired" );
+			} );
+
+			it( "stops giving challenges after ten wrong codes in half an hour, across sign-ins", function(){
+				var user  = makeUser( firm, "staff", "guesser" );
+				var setup = turnOn( user );
+
+				for ( var round = 1; round <= 2; round++ ) {
+					var challenge = signIn( ONE, user.getEmail() ).challenge;
+
+					for ( var i = 1; i <= 5; i++ ) {
+						call( ONE, "/api/v1/auth/two-step", "POST", { challenge : challenge, code : "000000" } );
+					}
+				}
+
+				var refused = call( ONE, "/api/v1/auth/login", "POST", { email : user.getEmail(), password : PASSWORD } );
+
+				expect( refused.status ).toBe( 429 );
+				expect( refused.body ).notToHaveKey( "data" );
+				expect(
+					queryExecute( "SELECT COUNT(*) AS n FROM auth_challenges WHERE user_id = :u", { u : user.getId() } ).n
+				).toBe( 2 );
+
+				// Someone else is not held up by it.
+				var bystander = makeUser( firm, "staff", "bystander" );
+				turnOn( bystander );
+				expect( signIn( ONE, bystander.getEmail() ).twoStep ).toBe( "two_step" );
 			} );
 
 			it( "will not take firm A's challenge on firm B's host", function(){

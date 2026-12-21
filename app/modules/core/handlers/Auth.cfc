@@ -193,6 +193,8 @@ component extends="core.models.api.ApiHandler" {
 				return fail( event, 401, "challenge_expired", arguments.exception.message );
 			case "Auth.TwoStepUnavailable":
 				return fail( event, 503, "two_step_unavailable", arguments.exception.message );
+			case "Auth.TooManyRequests":
+				return fail( event, 429, "too_many_requests", arguments.exception.message );
 		}
 
 		return failFromException( event, arguments.exception );

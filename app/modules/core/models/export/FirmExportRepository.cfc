@@ -49,12 +49,29 @@ component singleton extends="core.models.persistence.BaseRepository" {
 			.get();
 	}
 
-	boolean function hasUnfinished( required numeric firmId ){
+	/** An export still being made, touched since `since`: older ones died with their thread. */
+	boolean function hasUnfinished( required numeric firmId, required date since ){
 		return variables.query
 			.from( variables.TABLE )
 			.where( "firm_id", arguments.firmId )
 			.whereIn( "status", [ "pending", "running" ] )
+			.where( "updated_at", ">=", { value : arguments.since, cfsqltype : "cf_sql_timestamp" } )
 			.exists();
+	}
+
+	/** Mark exports whose thread died (a restart mid-build) failed, in every firm. */
+	function failStale( required date before ){
+		variables.query
+			.from( variables.TABLE )
+			.whereIn( "status", [ "pending", "running" ] )
+			.where( "updated_at", "<", { value : arguments.before, cfsqltype : "cf_sql_timestamp" } )
+			.update( {
+				"status"     : "failed",
+				"error"      : "The export stopped before it finished. Make another.",
+				"updated_at" : { value : now(), cfsqltype : "cf_sql_timestamp" }
+			} );
+
+		return this;
 	}
 
 	function setStatus( required numeric firmId, required numeric id, required string status, struct extra = {} ){

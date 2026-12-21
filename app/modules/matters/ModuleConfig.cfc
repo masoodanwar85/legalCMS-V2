@@ -31,6 +31,15 @@ component {
 	}
 
 	function onLoad(){
+		// A firm export holds every matter, so it must not get round a wall.
+		var walls = wirebox.getInstance( "MatterAccessService@matters" );
+
+		wirebox
+			.getInstance( "FirmExportRegistry@core" )
+			.registerGuard( "matters", ( firmId, userId ) => walls.countHiddenFrom( firmId, userId ) > 0
+				? "An ethical wall keeps you out of at least one matter, so you cannot export the whole firm."
+				: "" );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(

@@ -93,7 +93,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		return this;
 	}
 
-	/** End every sign-in of a user, except perhaps the one making the request. */
+	/** End every sign-in of a user, except perhaps the one making the request. By user id alone: a user belongs to one firm, so this cannot reach another. */
 	function revokeSignInsForUser( required numeric userId, numeric exceptId = 0 ){
 		variables.query
 			.from( variables.TABLE )

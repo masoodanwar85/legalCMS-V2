@@ -101,6 +101,15 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				}
 			} );
 
+			it( "changes nothing when one of two settings is refused", function(){
+				var ownerToken = signIn( ONE, "owner@#ONE#" );
+				var before     = call( ONE, "/api/v1/security-settings", "GET", {}, ownerToken ).body.data;
+				var result     = call( ONE, "/api/v1/security-settings", "PUT", { requireTwoStep : !before.requireTwoStep, idleMinutes : 999 }, ownerToken );
+
+				expect( result.status ).toBe( 422 );
+				expect( call( ONE, "/api/v1/security-settings", "GET", {}, ownerToken ).body.data.requireTwoStep ).toBe( before.requireTwoStep );
+			} );
+
 			it( "can be changed only with firm.settings.manage", function(){
 				firms.setSetting( firm.getId(), "security.idle_minutes", "30" );
 

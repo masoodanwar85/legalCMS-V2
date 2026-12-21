@@ -40,9 +40,12 @@ component singleton {
 	 * @firmId From TenantContext, on the request thread.
 	 * @return the new export's id.
 	 * @throws Export.AlreadyExists when one is still being built for this firm.
+	 * @throws Export.InvalidRequest when a module's guard refuses this person.
 	 */
 	numeric function start( required numeric firmId, required numeric userId ){
-		if ( repository.hasUnfinished( arguments.firmId ) ) {
+		refuseIfGuarded( arguments.firmId, arguments.userId );
+
+		if ( repository.hasUnfinished( arguments.firmId, staleBefore() ) ) {
 			throw( type = "Export.AlreadyExists", message = "An export of this firm is already being made. Wait for it to finish." );
 		}
 
@@ -69,9 +72,8 @@ component singleton {
 		var zip    = "";
 		var stream = "";
 
-		repository.setStatus( arguments.firmId, arguments.exportId, "running" );
-
 		try {
+			repository.setStatus( arguments.firmId, arguments.exportId, "running" );
 			ensureDirectory( getDirectoryFromPath( target ) );
 
 			stream = createObject( "java", "java.io.FileOutputStream" ).init( target );
@@ -136,7 +138,7 @@ component singleton {
 	}
 
 	/** @return the export, or an empty struct when it is not this firm's. */
-	struct function find( required numeric firmId, required numeric userId, required numeric exportId ){
+	struct function findForUser( required numeric firmId, required numeric userId, required numeric exportId ){
 		var row = repository.findForFirm( arguments.firmId, arguments.exportId );
 
 		return row.isEmpty() ? {} : present( row, arguments.userId );
@@ -149,6 +151,9 @@ component singleton {
 	 *         have: another firm's, someone else's, not ready, expired.
 	 */
 	struct function fileFor( required numeric firmId, required numeric userId, required numeric exportId ){
+		// Again here: a wall put up after the export was made still holds.
+		refuseIfGuarded( arguments.firmId, arguments.userId );
+
 		var row = repository.findForFirm( arguments.firmId, arguments.exportId );
 
 		if ( row.isEmpty() || row.requested_by != arguments.userId || row.status != "ready" || !isDate( row.expires_at ) || dateCompare( row.expires_at, now() ) <= 0 ) {
@@ -166,9 +171,11 @@ component singleton {
 		return { "path" : path, "name" : "#firm.getSlug()#-export-#dateFormat( row.completed_at, 'yyyy-mm-dd' )#.zip" };
 	}
 
-	/** Delete files past their time. Run hourly by the scheduler. @return how many. */
+	/** Delete files past their time, and fail exports that died. Run hourly by the scheduler. @return how many deleted. */
 	numeric function purgeExpired(){
 		var done = 0;
+
+		repository.failStale( staleBefore() );
 
 		for ( var row in repository.findExpired() ) {
 			try {
@@ -189,6 +196,20 @@ component singleton {
 	}
 
 	/* ---------------------------------------------------------------------- */
+
+	/** @throws Export.InvalidRequest when a module's guard (ethical walls) refuses this person. */
+	private function refuseIfGuarded( required numeric firmId, required numeric userId ){
+		var reason = registry.refusalFor( arguments.firmId, arguments.userId );
+
+		if ( len( reason ) ) {
+			throw( type = "Export.InvalidRequest", message = reason );
+		}
+	}
+
+	/** Unfinished exports not touched since this died with their thread: the thread's own timeout is an hour. */
+	private date function staleBefore(){
+		return dateAdd( "h", -2, now() );
+	}
 
 	/** One table as a JSON array, written a page at a time. @return the row count. */
 	private numeric function writeTable( required any zip, required string table, required string idColumn, required numeric firmId ){
@@ -285,8 +306,15 @@ component singleton {
 		out = replace( out, chr( 13 ), "\r", "all" );
 		out = replace( out, chr( 10 ), "\n", "all" );
 		out = replace( out, chr( 9 ), "\t", "all" );
-		// The other control characters, which JSON does not allow raw.
-		out = reReplace( out, "[\x00-\x08\x0B\x0C\x0E-\x1F]", "", "all" );
+		// The other control characters, which JSON does not allow raw: escaped, not dropped.
+		// NUL is dropped: ACF's chr( 0 ) is not a character to search for.
+		out = reReplace( out, "\x00", "", "all" );
+
+		for ( var code = 1; code <= 31; code++ ) {
+			if ( code != 9 && code != 10 && code != 13 ) {
+				out = replace( out, chr( code ), "\u" & right( "000" & formatBaseN( code, 16 ), 4 ), "all" );
+			}
+		}
 
 		return """" & out & """";
 	}

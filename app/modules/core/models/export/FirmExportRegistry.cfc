@@ -10,10 +10,15 @@
  *
  * A provider returns the firm's files only; `entry` is the path inside the
  * ZIP, under `files/<name>/`.
+ *
+ * A module whose rules hide records from some people (matters' ethical
+ * walls) registers a guard: given `( firmId, userId )` it returns "" or why
+ * that person may not export the whole firm.
  */
 component singleton {
 
 	variables.providers = {};
+	variables.guards    = {};
 
 	function registerFiles( required string name, required any provider ){
 		variables.providers[ arguments.name ] = arguments.provider;
@@ -23,6 +28,26 @@ component singleton {
 
 	struct function getFileProviders(){
 		return variables.providers;
+	}
+
+	function registerGuard( required string name, required any guard ){
+		variables.guards[ arguments.name ] = arguments.guard;
+
+		return this;
+	}
+
+	/** @return the first reason a guard gives, or "". */
+	string function refusalFor( required numeric firmId, required numeric userId ){
+		for ( var name in variables.guards ) {
+			var guard  = variables.guards[ name ];
+			var reason = guard( arguments.firmId, arguments.userId );
+
+			if ( len( reason ) ) {
+				return reason;
+			}
+		}
+
+		return "";
 	}
 
 }

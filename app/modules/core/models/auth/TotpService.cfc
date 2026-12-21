@@ -60,7 +60,7 @@ component singleton {
 		var current = stepAt( arguments.moment );
 
 		for ( var step = current - variables.DRIFT; step <= current + variables.DRIFT; step++ ) {
-			// Compared as hashes of equal length: no early exit to time.
+			// Constant-time comparison: no early exit for a guesser to time.
 			if ( createObject( "java", "java.security.MessageDigest" ).isEqual( codeAt( arguments.secret, step ).getBytes(), given.getBytes() ) ) {
 				return step;
 			}

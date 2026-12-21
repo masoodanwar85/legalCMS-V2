@@ -7,7 +7,8 @@
 2. Enter your **Email** and **Password** and choose **Sign in**.
 3. If you use two-step sign-in, type the 6-digit code your authenticator app
    shows. Lost your phone? Choose **Use a recovery code** and type one of the
-   codes you saved. Each works once.
+   codes you saved. Each works once. After ten wrong codes you must wait
+   half an hour before trying again.
 
 You stay signed in for up to 12 hours, or until you close the browser tab. To
 leave sooner, choose **Sign out** at the top right.

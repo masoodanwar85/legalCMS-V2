@@ -119,6 +119,18 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		return found;
 	}
 
+	/** How many of the firm's matters a wall hides from this viewer. */
+	numeric function countHiddenFrom( required numeric firmId, required numeric viewerId ){
+		var params = wallParams( arguments.viewerId );
+
+		params[ "firmId" ] = { value : arguments.firmId, cfsqltype : "cf_sql_bigint" };
+
+		return val( queryExecute(
+			"SELECT COUNT(*) AS n FROM matters m WHERE m.firm_id = :firmId AND NOT ( 1 = 1 " & wallClause() & " )",
+			params
+		).n );
+	}
+
 	/**
 	 * Of these matter ids, the ones with no wall of any kind. For a count
 	 * shown to everyone on another matter: a walled matter must not be given

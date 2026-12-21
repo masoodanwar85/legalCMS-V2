@@ -77,6 +77,9 @@ firms with two separate accounts.
 - A challenge is 32 random bytes, stored as SHA-256, bound to the firm, single
   use, 5 minutes (15 to set up), spent after 5 wrong codes. It is not a token:
   `ApiHandler` never accepts it.
+- After 10 wrong codes in 30 minutes, across all of a person's challenges,
+  signing in answers 429 `too_many_requests` until the half hour has passed,
+  so having the password is not enough to keep guessing.
 - The QR code is drawn in the browser (`qrcode` npm package). The secret goes
   nowhere else.
 - Integration tokens are issued by an admin, not by signing in, and are not
@@ -115,10 +118,10 @@ firms with two separate accounts.
 
 | Request | Permission | |
 | --- | --- | --- |
-| `GET /api/v1/firm-exports` | `firm.export` | The caller's own exports, newest first |
-| `GET /api/v1/firm-exports/:id` | `firm.export` | 404 when another person's or another firm's |
-| `POST /api/v1/firm-exports` | `firm.export` | 202; 409 while one of the firm's is still pending or running |
-| `GET /api/v1/firm-export-files/:id` | `firm.export` | The ZIP; 404 unless the caller asked for it, it is ready and not expired |
+| `GET /api/v1/firm-exports` | `firm.export` | The firm's last 20 exports, newest first, so each holder sees who exported what; `canDownload` marks the caller's own |
+| `GET /api/v1/firm-exports/:id` | `firm.export` | 404 when another firm's |
+| `POST /api/v1/firm-exports` | `firm.export` | 202; 409 while one of the firm's is still pending or running; 422 when an ethical wall keeps the caller out of any matter |
+| `GET /api/v1/firm-export-files/:id` | `firm.export` | The ZIP; 404 unless the caller asked for it, it is ready and not expired; 422 if a wall now keeps them out of a matter |
 
 - `FirmExportService.build` runs in a `cfthread`. It finds every table with a
   `firm_id` column in `information_schema`, so a new module's tables are
@@ -133,6 +136,12 @@ firms with two separate accounts.
   documents module's (`DocumentService.exportableFiles`) lists its
   `stored_files` rows and keeps only those `FileScanner.mayServe` allows, so
   an export never carries a file a download would refuse.
+- A module can refuse an export to a person through
+  `FirmExportRegistry.registerGuard`. Matters refuses anyone a wall hides a
+  matter from (owners included), as the export would otherwise get round it.
+- An export still `pending` or `running` after two hours died with its thread
+  (a restart mid-build): it no longer blocks a new one, and the hourly task
+  marks it `failed`.
 - The ZIP lives under `storage/exports/firm/<id>/`. A scheduled task deletes
   expired files hourly and marks them `expired`. Create and download are
   written to the change log.

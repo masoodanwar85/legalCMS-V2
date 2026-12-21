@@ -14,9 +14,15 @@ component extends="core.models.api.ApiHandler" {
 	variables.permissions = { "show" : "firm.export" };
 
 	function show( event, rc, prc ){
-		var file = structKeyExists( rc, "id" ) && isNumeric( rc.id )
-			? exports.fileFor( prc.currentFirm.getId(), prc.currentUser.getId(), val( rc.id ) )
-			: {};
+		var file = {};
+
+		try {
+			if ( structKeyExists( rc, "id" ) && isNumeric( rc.id ) ) {
+				file = exports.fileFor( prc.currentFirm.getId(), prc.currentUser.getId(), val( rc.id ) );
+			}
+		} catch ( any e ) {
+			return failFromException( event, e );
+		}
 
 		if ( file.isEmpty() ) {
 			return fail( event, 404, "not_found", "No such export, or it is not yours to download." );

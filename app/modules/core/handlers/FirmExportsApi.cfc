@@ -24,7 +24,7 @@ component extends="core.models.api.ApiHandler" {
 
 	function show( event, rc, prc ){
 		var found = structKeyExists( rc, "id" ) && isNumeric( rc.id )
-			? exports.find( prc.currentFirm.getId(), prc.currentUser.getId(), val( rc.id ) )
+			? exports.findForUser( prc.currentFirm.getId(), prc.currentUser.getId(), val( rc.id ) )
 			: {};
 
 		if ( found.isEmpty() ) {
@@ -41,7 +41,7 @@ component extends="core.models.api.ApiHandler" {
 			return failFromException( event, e );
 		}
 
-		var created = exports.find( prc.currentFirm.getId(), prc.currentUser.getId(), exportId );
+		var created = exports.findForUser( prc.currentFirm.getId(), prc.currentUser.getId(), exportId );
 
 		recordChange( prc, "create", "firm_export", exportId, {}, { "id" : exportId, "requestedBy" : prc.currentUser.getId() } );
 

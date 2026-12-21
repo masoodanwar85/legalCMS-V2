@@ -167,6 +167,21 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		return this;
 	}
 
+	/** Wrong codes this user has given on the current firm since `since`, across every challenge. */
+	numeric function failedAttemptsSince( required numeric userId, required date since ){
+		var rows = queryExecute(
+			"SELECT COALESCE( SUM( attempts ), 0 ) AS n FROM auth_challenges
+			 WHERE firm_id = :firmId AND user_id = :userId AND created_at >= :since",
+			{
+				firmId : { value : tenantContext.getCurrentTenantId(), cfsqltype : "cf_sql_bigint" },
+				userId : { value : arguments.userId, cfsqltype : "cf_sql_bigint" },
+				since  : { value : arguments.since, cfsqltype : "cf_sql_timestamp" }
+			}
+		);
+
+		return val( rows.n );
+	}
+
 	/** A live challenge on the current firm: unused, unexpired. @return struct or empty. */
 	struct function findLiveChallenge( required string tokenHash ){
 		var row = variables.query
@@ -183,16 +198,19 @@ component singleton extends="core.models.persistence.BaseRepository" {
 
 	/** One more wrong code; the challenge is spent once it reaches the limit. */
 	function recordFailedAttempt( required numeric challengeId, required numeric limit ){
-		variables.query
-			.from( "auth_challenges" )
-			.where( "firm_id", tenantContext.getCurrentTenantId() )
-			.where( "id", arguments.challengeId )
-			// Ordered, `used_at` first: MySQL applies SET left to right, so it
-			// must read `attempts` before it is incremented.
-			.update( [
-				"used_at"  : variables.query.raw( "IF( `attempts` + 1 >= #int( arguments.limit )#, NOW(), `used_at` )" ),
-				"attempts" : variables.query.raw( "`attempts` + 1" )
-			] );
+		// Plain SQL to fix the SET order: MySQL applies it left to right, so
+		// `used_at` sees the count after this attempt. (qb does not keep the order.)
+		queryExecute(
+			"UPDATE auth_challenges
+			    SET attempts = attempts + 1,
+			        used_at  = IF( attempts >= :limit, NOW(), used_at )
+			  WHERE firm_id = :firmId AND id = :id",
+			{
+				limit  : { value : arguments.limit, cfsqltype : "cf_sql_integer" },
+				firmId : { value : tenantContext.getCurrentTenantId(), cfsqltype : "cf_sql_bigint" },
+				id     : { value : arguments.challengeId, cfsqltype : "cf_sql_bigint" }
+			}
+		);
 
 		return this;
 	}

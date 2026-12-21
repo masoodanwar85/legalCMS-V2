@@ -120,7 +120,10 @@ and so is any file that has not passed the malware scan.
 
 Only the person who asked for an export can download it, and it is deleted
 24 hours after it is ready. Each export and each download is recorded in the
-change log. Only one export can be in progress at a time. Only someone with
+change log. Only one export can be in progress at a time. Everyone who can export sees
+the firm's exports and who made them, but can download only their own.
+Someone an ethical wall keeps out of any matter cannot export, because the
+export holds every matter. Only someone with
 *Export firm data* (the owner, unless given to another role) sees this.
 
 ## Stop someone signing in

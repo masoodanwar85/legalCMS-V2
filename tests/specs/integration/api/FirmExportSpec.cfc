@@ -120,6 +120,8 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			it( "keeps text that looks like a number as text", function(){
 				expect( entries[ "tables/firm_settings.json" ] ).toInclude( """0412 555 000""" );
+				// Control characters are escaped, so the copy is complete.
+				expect( exports.jsonText( "a" & chr( 1 ) & "b" & chr( 31 ) ) ).toBe( """a\u0001b\u001f""" );
 			} );
 
 			it( "holds firm A's stored files and not firm B's", function(){
@@ -215,6 +217,48 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( call( TWO, "/api/v1/firm-exports", "GET", {}, otherToken ).body.data.filter( ( e ) => e.id == exportId ) ).toBeEmpty();
 			} );
 
+			it( "is refused to someone an ethical wall shuts out of a matter, before and after it is made", function(){
+				var exportId = repo.create( firm.getId(), owner.getId() );
+				exports.build( exportId, firm.getId() );
+
+				var matterId = wallOut( owner.getId() );
+
+				try {
+					var before = repo.listForFirm( firm.getId() ).len();
+					var start  = call( ONE, "/api/v1/firm-exports", "POST", {}, signIn( ONE, owner ) );
+					var fetch  = download( ONE, exportId, signIn( ONE, owner ) );
+					var after  = repo.listForFirm( firm.getId() ).len();
+					// Someone the wall does not touch is unaffected.
+					var other  = call( ONE, "/api/v1/firm-exports", "POST", {}, signIn( ONE, secondOwner ) );
+				} finally {
+					queryExecute( "DELETE FROM matters WHERE id = :id", { id : matterId } );
+				}
+
+				expect( start.status ).toBe( 422 );
+				expect( start.body.error.message ).toInclude( "ethical wall" );
+				expect( after ).toBe( before );
+				expect( fetch.status ).toBe( 422 );
+				expect( other.status ).toBe( 202 );
+				waitFor( firm.getId(), other.body.data.id );
+			} );
+
+			it( "lets a new export start when an earlier one died mid-build", function(){
+				var dead = repo.create( firm.getId(), owner.getId() );
+
+				queryExecute(
+					"UPDATE firm_exports SET status = 'running', updated_at = :t WHERE id = :id",
+					{ t : { value : dateAdd( "h", -3, now() ), cfsqltype : "cf_sql_timestamp" }, id : dead }
+				);
+
+				var started = call( ONE, "/api/v1/firm-exports", "POST", {}, signIn( ONE, owner ) );
+
+				expect( started.status ).toBe( 202 );
+				waitFor( firm.getId(), started.body.data.id );
+
+				exports.purgeExpired();
+				expect( repo.findForFirm( firm.getId(), dead ).status ).toBe( "failed" );
+			} );
+
 			it( "deletes the file when its time is up and keeps the record", function(){
 				var exportId = repo.create( firm.getId(), owner.getId() );
 				exports.build( exportId, firm.getId() );
@@ -235,6 +279,24 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 	}
 
 	/* ---------------------------------------------------------------------- */
+
+	/** A matter of firm A with a `deny` wall on this user. @return the matter id. */
+	private numeric function wallOut( required numeric userId ){
+		queryExecute(
+			"INSERT INTO matters ( firm_id, matter_number, title, opened_on, created_at, updated_at )
+			 VALUES ( :f, :n, 'Walled matter', CURDATE(), NOW(), NOW() )",
+			{ f : firm.getId(), n : "ZZT-" & left( createUUID(), 8 ) },
+			{ result : "made" }
+		);
+
+		queryExecute(
+			"INSERT INTO matter_access ( firm_id, matter_id, user_id, access, recorded_by_name, created_at )
+			 VALUES ( :f, :m, :u, 'deny', 'Spec', NOW() )",
+			{ f : firm.getId(), m : made.generatedKey, u : arguments.userId }
+		);
+
+		return made.generatedKey;
+	}
 
 	private function makeUser( required any inFirm, required string roleSlug, required string name ){
 		var host = arguments.inFirm.getId() == firm.getId() ? ONE : TWO;

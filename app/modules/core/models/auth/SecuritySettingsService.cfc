@@ -41,17 +41,15 @@ component singleton {
 	 * @throws Auth.InvalidSetting naming the field.
 	 */
 	struct function saveSettings( required numeric firmId, required struct input ){
-		if ( structKeyExists( arguments.input, "requireTwoStep" ) ) {
-			var given = arguments.input.requireTwoStep;
+		var hasTwoStep = structKeyExists( arguments.input, "requireTwoStep" );
+		var hasIdle    = structKeyExists( arguments.input, "idleMinutes" );
 
-			if ( !isSimpleValue( given ) || !isBoolean( given ) ) {
-				throw( type = variables.ERROR, message = "Must be true or false.", extendedInfo = "requireTwoStep" );
-			}
-
-			twoStep.setRequired( arguments.firmId, given );
+		// Both checked before either is written, so a refusal changes nothing.
+		if ( hasTwoStep && ( !isSimpleValue( arguments.input.requireTwoStep ) || !isBoolean( arguments.input.requireTwoStep ) ) ) {
+			throw( type = variables.ERROR, message = "Must be true or false.", extendedInfo = "requireTwoStep" );
 		}
 
-		if ( structKeyExists( arguments.input, "idleMinutes" ) ) {
+		if ( hasIdle ) {
 			var minutes = arguments.input.idleMinutes;
 
 			if ( !isSimpleValue( minutes ) || !isValid( "integer", minutes ) || minutes < variables.IDLE.min || minutes > variables.IDLE.max ) {
@@ -61,8 +59,14 @@ component singleton {
 					extendedInfo = "idleMinutes"
 				);
 			}
+		}
 
-			firms.setSetting( arguments.firmId, variables.IDLE.key, int( minutes ) );
+		if ( hasTwoStep ) {
+			twoStep.setRequired( arguments.firmId, arguments.input.requireTwoStep );
+		}
+
+		if ( hasIdle ) {
+			firms.setSetting( arguments.firmId, variables.IDLE.key, int( arguments.input.idleMinutes ) );
 		}
 
 		return getSettings( arguments.firmId );

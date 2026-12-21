@@ -25,6 +25,8 @@ component singleton {
 	variables.REQUIRE_KEY       = "security.require_two_step";
 	variables.CHALLENGE_MINUTES = { "two_step" : 5, "setup" : 15 };
 	variables.MAX_ATTEMPTS      = 5;
+	variables.LOCK_ATTEMPTS     = 10;
+	variables.LOCK_MINUTES      = 30;
 	variables.RECOVERY_COUNT    = 10;
 
 	/* ------------------------------------------------------------ status */
@@ -156,7 +158,16 @@ component singleton {
 	/* -------------------------------------------------------- challenges */
 
 	/** @return { challenge, expiresAt } with the plain challenge, this once. */
+	/**
+	 * @throws Auth.TooManyRequests after LOCK_ATTEMPTS wrong codes in
+	 *         LOCK_MINUTES: each challenge allows five, so without this someone
+	 *         with the password could sign in again and again and keep guessing.
+	 */
 	struct function issueChallenge( required numeric userId, required string purpose ){
+		if ( repository.failedAttemptsSince( arguments.userId, dateAdd( "n", -variables.LOCK_MINUTES, now() ) ) >= variables.LOCK_ATTEMPTS ) {
+			throw( type = "Auth.TooManyRequests", message = "Too many wrong codes. Try again in #variables.LOCK_MINUTES# minutes." );
+		}
+
 		var plain     = "lcmc_" & randomHex( 32 );
 		var expiresAt = dateAdd( "n", variables.CHALLENGE_MINUTES[ arguments.purpose ], now() );
 

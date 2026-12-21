@@ -38,6 +38,11 @@ component singleton {
 		return record;
 	}
 
+	/** How many matters a wall hides from this user; a firm export is refused to them. */
+	numeric function countHiddenFrom( required numeric firmId, required numeric userId ){
+		return variables.matters.countHiddenFrom( arguments.firmId, arguments.userId );
+	}
+
 	boolean function canSee( required numeric firmId, required struct user, required numeric matterId ){
 		return variables.matters.isVisible( arguments.firmId, val( arguments.user.id ), arguments.matterId );
 	}
