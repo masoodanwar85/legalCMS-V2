@@ -5,6 +5,7 @@ import Menubar from 'primevue/menubar'
 import Button from 'primevue/button'
 import { useAuthStore } from '@/stores/auth'
 import { visibleNavigation } from './navigation'
+import IdleWatcher from '@/session/IdleWatcher.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -51,6 +52,7 @@ async function signOut() {
         />
       </template>
     </Menubar>
+    <IdleWatcher v-if="auth.isSignedIn" />
     <main class="content">
       <slot />
     </main>

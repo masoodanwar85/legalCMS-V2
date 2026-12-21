@@ -23,6 +23,7 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
   const permissions = ref<string[]>([])
   const firm = ref<FirmSummary | null>(null)
+  const idleMinutes = ref(30)
   /** Set once /auth/me has been asked, so the guard asks only once per load. */
   const loaded = ref(false)
 
@@ -99,6 +100,7 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = data.user
       permissions.value = data.permissions
       firm.value = data.firm
+      if (data.idleMinutes > 0) idleMinutes.value = data.idleMinutes
       loaded.value = true
     } catch (e) {
       if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
@@ -124,6 +126,7 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     permissions,
     firm,
+    idleMinutes,
     loaded,
     isSignedIn,
     can,

@@ -8,7 +8,7 @@
  *     POST /api/v1/auth/two-step/setup     { challenge } -> { secret, uri }   (firm requires two-step)
  *     POST /api/v1/auth/two-step/confirm   { challenge, code } -> as a sign-in, plus recoveryCodes
  *     POST /api/v1/auth/logout             revokes the presented token
- *     GET  /api/v1/auth/me                 { user, permissions, firm }
+ *     GET  /api/v1/auth/me                 { user, permissions, firm, idleMinutes }
  *
  * The firm comes from the host, never from the body, so a user of one firm
  * cannot sign in on another firm's address. A challenge is bound to its firm
@@ -17,6 +17,7 @@
 component extends="core.models.api.ApiHandler" {
 
 	property name="authentication" inject="AuthenticationService@core";
+	property name="security"       inject="SecuritySettingsService@core";
 
 	variables.publicActions = "login,twoStep,twoStepSetup,twoStepConfirm";
 
@@ -109,7 +110,9 @@ component extends="core.models.api.ApiHandler" {
 			data  = {
 				"user"        : prc.currentUser.getMemento(),
 				"permissions" : authorization.getPermissionsFor( prc.currentUser ),
-				"firm"        : { "name" : prc.currentFirm.getName(), "slug" : prc.currentFirm.getSlug() }
+				"firm"        : { "name" : prc.currentFirm.getName(), "slug" : prc.currentFirm.getSlug() },
+				// The Vue app warns before this and signs out at it (A03.7).
+				"idleMinutes" : javacast( "int", security.getIdleMinutes( prc.currentFirm.getId() ) )
 			}
 		);
 	}

@@ -67,6 +67,8 @@ export interface Me {
   user: User
   permissions: string[]
   firm: FirmSummary
+  /** The firm's idle limit: the app warns a minute before and signs out at it. */
+  idleMinutes: number
 }
 
 export interface PageMeta {

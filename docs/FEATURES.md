@@ -89,7 +89,7 @@ at the end of their table. Database tables are tracked separately in
 | A03.4 | A firm cannot lock itself out (always one active owner) | ✅ | |
 | A03.5 | Two people editing the same record cannot overwrite each other | ✅ | |
 | A03.6 | Multi-factor sign-in | ✅ | Two-step with an authenticator app, ten recovery codes; a firm can require it. Needs `TWO_STEP_ENCRYPTION_KEY` on the server |
-| A03.7 | Sign out after a short time idle | ⬜ | Needed before real client data |
+| A03.7 | Sign out after a short time idle | ✅ | 30 minutes unless the firm sets 5 to 240; a warning a minute before; across tabs |
 | A03.8 | "Forgot password" and changing your own password | ⬜ | |
 | A03.9 | One login for several firms | 🚫 | One account per firm |
 
@@ -433,6 +433,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 21 Dec 2026 | Sign out when idle, with a warning first; each firm sets the time | A03.7 |
 | 21 Dec 2026 | Two-step sign-in with an authenticator app; a firm can require it, and an admin can reset it | A03.6 |
 | 21 Dec 2026 | Two estate rules marked as awaiting a lawyer's review: rejecting a debt alone, and handing over an asset while debts are unpaid | E03.2, E03.6 |
 | 21 Dec 2026 | The signed copy of a will, and a deadline to answer the court | E01.8, E02.6 |

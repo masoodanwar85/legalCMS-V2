@@ -12,6 +12,11 @@
 You stay signed in for up to 12 hours, or until you close the browser tab. To
 leave sooner, choose **Sign out** at the top right.
 
+If nothing happens for a while (30 minutes, unless your firm chose otherwise),
+you are signed out. A minute before, a message asks **Still there?**: choose
+**Stay signed in** to carry on. Working in any open tab of the app counts, and
+being signed out this way signs out every tab.
+
 If your firm requires two-step sign-in and you have not set it up, you are
 asked to straight after your password (see
 [Two-step sign-in](#two-step-sign-in)). You cannot go further until you do.

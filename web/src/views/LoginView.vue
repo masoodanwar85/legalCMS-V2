@@ -30,6 +30,9 @@ const secret = ref<TwoStepSecret | null>(null)
 const recoveryCodes = ref<string[]>([])
 const busy = ref(false)
 const failure = ref<string | null>(null)
+const notice = ref(
+  route.query.reason === 'idle' ? 'You were signed out because nothing happened for a while.' : null,
+)
 
 async function run(action: () => Promise<void>) {
   failure.value = null
@@ -101,6 +104,7 @@ const confirmSetup = (value: string) =>
       <template #subtitle>Sign in to your firm</template>
       <template #content>
         <form v-if="step === 'password'" class="form" @submit.prevent="submitPassword">
+          <Message v-if="notice && !failure" severity="info" data-test="notice">{{ notice }}</Message>
           <Message v-if="failure" severity="error" data-test="failure">{{ failure }}</Message>
           <label for="email">Email</label>
           <InputText

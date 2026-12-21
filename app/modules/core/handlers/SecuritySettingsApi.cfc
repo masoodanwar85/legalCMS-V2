@@ -2,7 +2,7 @@
  * The firm's sign-in rules.
  *
  *     GET /api/v1/security-settings   firm.view
- *     PUT /api/v1/security-settings   firm.settings.manage   { requireTwoStep? }
+ *     PUT /api/v1/security-settings   firm.settings.manage   { requireTwoStep?, idleMinutes? }
  *
  * firm.settings.manage is the owner's by default. Turning on requireTwoStep
  * does not end anyone's session: each person is asked to set two-step up the

@@ -151,7 +151,8 @@ component singleton accessors="true" {
 			firmId    = firmId,
 			userId    = arguments.user.getId(),
 			name      = "Web sign-in",
-			expiresAt = expiresAt
+			expiresAt = expiresAt,
+			signIn    = true
 		);
 
 		log.info( "User [#arguments.user.getId()#] signed in on firm [#firmId#]." );

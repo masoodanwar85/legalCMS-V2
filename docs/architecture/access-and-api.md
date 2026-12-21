@@ -31,6 +31,7 @@ Read [tenancy.md](tenancy.md) first.
 | `2026_12_13_130100_seed_core_permissions` | Core's permission catalogue (`firm.*`, `users.*`, `roles.*`) |
 | `2026_12_13_140000_create_api_tokens` | `api_tokens`: SHA-256 hash only, prefix, firm, user, expiry, revocation |
 | `2026_12_13_140100_create_api_change_log` | `api_change_log`: before/after JSON for every API write |
+| `2026_12_28_100100_mark_sign_in_tokens` | `api_tokens.is_sign_in`: a person's sign-in, as opposed to an integration token |
 | `2026_12_28_100000_create_two_step_tables` | `user_two_step` (encrypted secret), `user_recovery_codes` (SHA-256), `auth_challenges` |
 
 Emails are unique per firm, not globally: the same person can work for two
@@ -79,6 +80,18 @@ firms with two separate accounts.
   nowhere else.
 - Integration tokens are issued by an admin, not by signing in, and are not
   affected.
+
+### Sign out when idle (A03.7)
+
+- `ApiTokenService.resolve()` refuses, and revokes, a sign-in token
+  (`is_sign_in`) whose `last_used_at` (or `created_at`) is older than the
+  firm's `security.idle_minutes` (default 30, allowed 5 to 240; anything else
+  stored reads as 30). Integration tokens are never idle-ended.
+- `/auth/me` returns `idleMinutes`. The Vue app (`src/session/`) keeps the
+  time of the last activity in localStorage, shared by every tab: it warns a
+  minute before the limit, signs every tab out at it, and calls `/auth/me`
+  every few minutes while someone is working so the server's clock does not
+  run out first.
 
 ## 4. The API boundary: `ApiHandler`
 

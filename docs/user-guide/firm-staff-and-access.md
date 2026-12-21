@@ -87,14 +87,20 @@ For someone who has lost their phone and their recovery codes.
 They can then sign in with their password alone and set two-step up again (at
 once, if the firm requires it). The reset is recorded in the change log.
 
-## Require two-step sign-in
+## Sign-in rules: two-step and idle time
 
 1. Open Access › Firm.
-2. Under **Sign-in rules**, turn on **Everyone must use two-step sign-in**.
+2. Under **Sign-in rules**, turn on **Everyone must use two-step sign-in**
+   to require it.
+
+Under the same heading, **Sign out after this many minutes without activity**
+sets how long a sign-in may go unused: from 5 to 240 minutes, 30 unless you
+change it. It does not apply to integration tokens.
 
 Only someone with *Manage firm settings* (the owner, unless given to another
-role) can change it. Nobody is signed out: each person is asked to set two-step
-up the next time they sign in. Integration tokens are not affected.
+role) can change these. Requiring two-step signs nobody out: each person is
+asked to set two-step up the next time they sign in. Integration tokens are
+not affected by either rule.
 
 ## Stop someone signing in
 

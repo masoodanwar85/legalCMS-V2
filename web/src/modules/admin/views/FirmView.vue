@@ -9,6 +9,7 @@ import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '@/stores/auth'
 import ToggleSwitch from 'primevue/toggleswitch'
+import InputNumber from 'primevue/inputnumber'
 import {
   getFirm,
   getSecuritySettings,
@@ -42,7 +43,7 @@ async function loadSecurity() {
   }
 }
 
-async function saveSecurity(changes: Partial<SecuritySettings>) {
+async function saveSecurity(changes: Partial<Pick<SecuritySettings, 'requireTwoStep' | 'idleMinutes'>>) {
   savingSecurity.value = true
   try {
     security.value = await saveSecuritySettings(changes)
@@ -187,6 +188,28 @@ async function save() {
             People who have not set it up are asked to straight after their password, and cannot
             go further until they do.
           </p>
+          <form class="form" @submit.prevent="saveSecurity({ idleMinutes: security.idleMinutes })">
+            <label for="f-idle">Sign out after this many minutes without activity</label>
+            <InputNumber
+              v-model="security.idleMinutes"
+              input-id="f-idle"
+              :min="security.idleRange.min"
+              :max="security.idleRange.max"
+              :disabled="!canManageSettings"
+              show-buttons
+            />
+            <small class="muted"
+              >From {{ security.idleRange.min }} to {{ security.idleRange.max }}. People are warned a
+              minute before.</small
+            >
+            <Button
+              v-if="canManageSettings"
+              type="submit"
+              label="Save"
+              icon="pi pi-check"
+              :loading="savingSecurity"
+            />
+          </form>
         </template>
       </Card>
 

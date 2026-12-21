@@ -91,11 +91,16 @@ export const resetTwoStep = async (id: number) =>
 
 export interface SecuritySettings {
   requireTwoStep: boolean
+  /** A sign-in unused this long is ended. */
+  idleMinutes: number
+  idleRange: { min: number; max: number }
 }
 
 export const getSecuritySettings = async () =>
   (await api.get<SecuritySettings>('/security-settings')).data
-export const saveSecuritySettings = async (input: Partial<SecuritySettings>) =>
+export const saveSecuritySettings = async (
+  input: Partial<Pick<SecuritySettings, 'requireTwoStep' | 'idleMinutes'>>,
+) =>
   (await api.put<SecuritySettings>('/security-settings', input)).data
 
 export const getFirm = async () => (await api.get<Firm>('/firm')).data
