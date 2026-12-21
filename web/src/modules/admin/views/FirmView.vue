@@ -20,6 +20,7 @@ import {
   type SecuritySettings,
 } from '../api'
 import { fieldErrorsOf, isStale, messageOf } from '../errors'
+import FirmExportCard from '../components/FirmExportCard.vue'
 
 const auth = useAuthStore()
 const toast = useToast()
@@ -212,6 +213,8 @@ async function save() {
           </form>
         </template>
       </Card>
+
+      <FirmExportCard v-if="auth.can('firm.export')" />
 
       <Card>
         <template #title>Domains</template>

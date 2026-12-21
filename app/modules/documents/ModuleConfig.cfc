@@ -57,6 +57,13 @@ component {
 	}
 
 	function onLoad(){
+		// A firm export (Core) includes this firm's stored files.
+		var documentService = wirebox.getInstance( "DocumentService@documents" );
+
+		wirebox
+			.getInstance( "FirmExportRegistry@core" )
+			.registerFiles( "documents", ( firmId ) => documentService.exportableFiles( firmId ) );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(

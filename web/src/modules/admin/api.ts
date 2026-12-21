@@ -1,4 +1,4 @@
-import { api } from '@/api/client'
+import { api, saveDownload } from '@/api/client'
 import type { PageMeta, User } from '@/api/types'
 
 export interface Role {
@@ -102,6 +102,25 @@ export const saveSecuritySettings = async (
   input: Partial<Pick<SecuritySettings, 'requireTwoStep' | 'idleMinutes'>>,
 ) =>
   (await api.put<SecuritySettings>('/security-settings', input)).data
+
+export interface FirmExport {
+  id: number
+  status: 'pending' | 'running' | 'ready' | 'failed' | 'expired'
+  requestedBy: number
+  isMine: boolean
+  /** Only the person who asked, and only while it is ready. */
+  canDownload: boolean
+  sizeBytes: number
+  summary: { tables?: Record<string, number>; files?: Record<string, number> }
+  error: string
+  createdAt: string
+  completedAt: string
+  expiresAt: string
+}
+
+export const listFirmExports = async () => (await api.get<FirmExport[]>('/firm-exports')).data
+export const startFirmExport = async () => (await api.post<FirmExport>('/firm-exports', {})).data
+export const downloadFirmExport = (id: number) => saveDownload(`/firm-export-files/${id}`)
 
 export const getFirm = async () => (await api.get<Firm>('/firm')).data
 export const updateFirm = async (input: FirmInput) => (await api.patch<Firm>('/firm', input)).data

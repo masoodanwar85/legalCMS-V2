@@ -12,7 +12,7 @@ what they can do.
 
 | Screen | What it shows |
 | --- | --- |
-| Firm › Firm details | The firm's name, time zone and language setting, and the web addresses it is reached on |
+| Firm › Firm details | The firm's name, time zone and language setting, the web addresses it is reached on, the sign-in rules and data exports |
 | Firm › Offices & teams | Lists of offices, departments and job titles |
 | Firm › Staff | Everyone who works at the firm, with their offices and practising certificates |
 | Access › Users | Everyone who can sign in, with their roles |
@@ -90,7 +90,7 @@ once, if the firm requires it). The reset is recorded in the change log.
 
 ## Sign-in rules: two-step and idle time
 
-1. Open Access › Firm.
+1. Open Firm › Firm details.
 2. Under **Sign-in rules**, turn on **Everyone must use two-step sign-in**
    to require it.
 
@@ -102,6 +102,26 @@ Only someone with *Manage firm settings* (the owner, unless given to another
 role) can change these. Requiring two-step signs nobody out: each person is
 asked to set two-step up the next time they sign in. Integration tokens are
 not affected by either rule.
+
+## Export the firm's data
+
+To take a full copy of everything the firm holds, for a backup of your own or
+to move to another system:
+
+1. Open Firm › Firm details.
+2. Under **Export the firm's data**, choose **Make an export**.
+3. Wait until its status reads **ready** (a minute or two for a large firm;
+   you can leave the page and come back), then choose **Download**.
+
+The ZIP holds every record as JSON, one file per table, every stored
+document, and a README listing the tables and how many rows each has.
+Passwords, sign-in secrets, two-step secrets and reset links are left out,
+and so is any file that has not passed the malware scan.
+
+Only the person who asked for an export can download it, and it is deleted
+24 hours after it is ready. Each export and each download is recorded in the
+change log. Only one export can be in progress at a time. Only someone with
+*Export firm data* (the owner, unless given to another role) sees this.
 
 ## Stop someone signing in
 
@@ -131,7 +151,9 @@ below. A person with several roles has the permissions of all of them.
 | Firm | View firm | See the firm's details, offices, departments and job titles | ✓ |
 | | Update firm | Change the firm's name, time zone and locale | |
 | | Manage firm structure | Change offices, departments and job titles | |
-| | Manage domains, Manage firm settings | Nothing yet: there is no screen for these | |
+| | Manage firm settings | Change the sign-in rules | |
+| | Export firm data | Download a copy of everything the firm holds | |
+| | Manage domains | Nothing yet: there is no screen for this | |
 | Staff | View staff | See staff and their certificates | ✓ |
 | | Create staff, Update staff | Add and change staff and certificates | |
 | Users | View users | See who can sign in | ✓ |

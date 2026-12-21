@@ -346,6 +346,23 @@ component singleton {
 		return { "path" : path, "name" : link.originalName, "mimeType" : file.mimeType, "extension" : file.extension };
 	}
 
+	/**
+	 * The firm's stored files a firm export may carry, as `{ path, entry }`
+	 * with `entry` the storage key the tables refer to. Only files a download
+	 * would serve: an export must not hand out what failed, or skipped, the scan.
+	 */
+	array function exportableFiles( required numeric firmId ){
+		var out = [];
+
+		for ( var file in variables.stored.listForFirm( arguments.firmId ) ) {
+			if ( variables.scanner.mayServe( file.scanStatus ) ) {
+				out.append( { "path" : variables.store.pathOf( arguments.firmId, file.storageKey ), "entry" : file.storageKey } );
+			}
+		}
+
+		return out;
+	}
+
 	/* =================================================== for generation */
 
 	/**

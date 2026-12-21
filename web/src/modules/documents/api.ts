@@ -1,4 +1,4 @@
-import { api, apiDownload, apiRequest } from '@/api/client'
+import { api, apiRequest, saveDownload } from '@/api/client'
 
 /**
  * Documents of a matter, and document automation.
@@ -195,17 +195,7 @@ export const approveVersion = async (id: number, versionId: number, sha256: stri
   (await api.post<LegalDocument>(`/documents/${id}/approve`, { versionId, sha256, note })).data
 
 /** Download a file and hand it to the browser to save. */
-export async function saveFile(fileId: number): Promise<void> {
-  const got = await apiDownload(`/document-files/${fileId}`)
-  const url = URL.createObjectURL(got.blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = got.filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
+export const saveFile = (fileId: number) => saveDownload(`/document-files/${fileId}`)
 
 /**
  * May this user approve this version? Never their own, never twice, and only

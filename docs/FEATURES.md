@@ -67,6 +67,7 @@ at the end of their table. Database tables are tracked separately in
 | A01.7 | Create a new firm from a screen | ⬜ | Done by a script |
 | A01.8 | Delete a firm | ⬜ | Needs each module to remove its own records first |
 | A01.9 | Use the firm's own time zone for "today" | ⬜ | "Today" is Sydney's; escalation uses the server's |
+| A01.10 | Export all of a firm's data | ✅ | A ZIP of every record as JSON and every stored file, without sign-in secrets. Owners only by default; kept 24 hours |
 
 ### A02 Staff management
 
@@ -433,6 +434,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 21 Dec 2026 | Export a firm's data as a ZIP, for the owner, deleted after 24 hours | A01.10 |
 | 21 Dec 2026 | Forgot password by email link, and changing your own password | A03.8 |
 | 21 Dec 2026 | Sign out when idle, with a warning first; each firm sets the time | A03.7 |
 | 21 Dec 2026 | Two-step sign-in with an authenticator app; a firm can require it, and an admin can reset it | A03.6 |

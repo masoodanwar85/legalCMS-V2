@@ -111,6 +111,32 @@ firms with two separate accounts.
   development without SMTP it logs the message instead. See
   [docs/setup.md](../setup.md).
 
+### Exporting a firm (A01.10)
+
+| Request | Permission | |
+| --- | --- | --- |
+| `GET /api/v1/firm-exports` | `firm.export` | The caller's own exports, newest first |
+| `GET /api/v1/firm-exports/:id` | `firm.export` | 404 when another person's or another firm's |
+| `POST /api/v1/firm-exports` | `firm.export` | 202; 409 while one of the firm's is still pending or running |
+| `GET /api/v1/firm-export-files/:id` | `firm.export` | The ZIP; 404 unless the caller asked for it, it is ready and not expired |
+
+- `FirmExportService.build` runs in a `cfthread`. It finds every table with a
+  `firm_id` column in `information_schema`, so a new module's tables are
+  included without a change here, and writes each as `tables/<name>.json`,
+  1,000 rows a page. JSON is written by hand so ids and amounts stay text.
+- Left out: the tables `auth_challenges`, `password_resets` and
+  `firm_exports`, and any column named like `password_hash`, `token_hash`,
+  `code_hash`, `secret_encrypted`, or holding `secret` or `password` as a
+  word. Tables without a `firm_id` (two-step secrets, recovery codes) are never
+  read.
+- Files come from providers registered with `FirmExportRegistry`. The
+  documents module's (`DocumentService.exportableFiles`) lists its
+  `stored_files` rows and keeps only those `FileScanner.mayServe` allows, so
+  an export never carries a file a download would refuse.
+- The ZIP lives under `storage/exports/firm/<id>/`. A scheduled task deletes
+  expired files hourly and marks them `expired`. Create and download are
+  written to the change log.
+
 ## 4. The API boundary: `ApiHandler`
 
 Every API handler extends `core.models.api.ApiHandler`, which on every request:

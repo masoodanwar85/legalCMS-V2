@@ -99,6 +99,8 @@ component {
 			.resource( name = "roles", module = "core", handler = "RolesApi" )
 			.resource( name = "permissions", module = "core", handler = "PermissionsApi", only = "index" )
 			.resource( name = "firm", module = "core", handler = "FirmApi", singular = true )
+			.resource( name = "firm-exports", module = "core", handler = "FirmExportsApi", only = "index,show,create" )
+			.resource( name = "firm-export-files", module = "core", handler = "FirmExportFilesApi", only = "show" )
 			.resource( name = "security-settings", module = "core", handler = "SecuritySettingsApi", singular = true, only = "show,update" )
 			.resource( name = "offices", module = "core", handler = "OfficesApi" )
 			.resource( name = "departments", module = "core", handler = "DepartmentsApi" )
