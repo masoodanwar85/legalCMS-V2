@@ -235,7 +235,7 @@ at the end of their table. Database tables are tracked separately in
 | B08.2 | Every version kept, with restore | ✅ | |
 | B08.3 | Approval of one exact version by a second person | ✅ | |
 | B08.4 | Dangerous file types refused | ✅ | |
-| B08.5 | Virus scanning | 🟡 | Built; production never serves an unscanned file, and the scanner's state shows on Firm details and `/api/v1/health`. **A scanner must be installed before going live**: see [setup](setup.md). No rescan of files stored while it was missing |
+| B08.5 | Virus scanning | 🟡 | Built; production never serves an unscanned file, and the scanner's state shows on Firm details and `/api/v1/health`. **A scanner must be installed before going live**: see [setup](setup.md). Files stored while it was missing or down can be scanned again, one at a time or all at once |
 | B08.6 | Link a document to a related one | 🟡 | No screen |
 | B08.7 | Encrypted storage and cloud storage (S3) | ⬜ | |
 | B08.8 | Record of who downloaded what | ⬜ | |
@@ -445,6 +445,7 @@ Newest first.
 | Date | What changed | Items |
 | --- | --- | --- |
 | 21 Dec 2026 | Task and deadline reminders are emailed once to the people they are for; each person can turn them off | A07.1, A07.2, A07.3, B06.5, B07.5, E02.6 |
+| 21 Dec 2026 | Scan again files stored while the malware scanner was missing or down: one file, or all the firm's waiting files from Firm details | B08.5 |
 | 21 Dec 2026 | Only an owner can reset an owner's two-step sign-in | A03.6 |
 | 21 Dec 2026 | Setting for a proxy or load balancer in front of the server, so the password-reset limit counts each visitor, not the proxy (off until set) | A03.8 |
 | 21 Dec 2026 | Virus scanner status on Firm details and the health check; production ignores the allow-unscanned setting; ClamAV set-up written down | B08.5 |

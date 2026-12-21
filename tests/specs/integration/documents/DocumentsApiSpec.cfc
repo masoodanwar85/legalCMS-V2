@@ -53,9 +53,18 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 		variables.work = getTempDirectory() & "zzt-documents-" & createUUID() & "/";
 		directoryCreate( work );
+
+		variables.documentService = getInstance( "DocumentService@documents" );
+		variables.scanner         = prepareMock( getInstance( "FileScanner@documents" ) );
+		variables.scanSettings    = getInstance( "coldbox:moduleSettings:documents" );
+		variables.savedScan       = { scanCommand : scanSettings.scanCommand, allowUnscanned : scanSettings.allowUnscanned };
+		variables.fakes           = expandPath( "/tests/resources/scanner" );
 	}
 
 	function afterAll(){
+		scanSettings.scanCommand    = savedScan.scanCommand;
+		scanSettings.allowUnscanned = savedScan.allowUnscanned;
+		forgetScannerHealth();
 		cleanup();
 
 		if ( directoryExists( work ) ) {
@@ -500,6 +509,163 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+
+			describe( "scanning a file again", function(){
+
+				beforeEach( function( currentSpec ){
+					// As production: a file that has not passed is never served.
+					scanSettings.allowUnscanned = false;
+					scanSettings.scanCommand    = fakes & "/clean.sh";
+					forgetScannerHealth();
+				} );
+
+				it( "scans a waiting file again, and serves it once it passes", function(){
+					var fileId = waitingFile( "Rhea Rescan", "rescan.pdf", "failed" );
+
+					expect( () => documentService.openFile( firm.getId(), ownerUser, fileId ) ).toThrow( "Documents.UnusableFile" );
+
+					var result = call( "/api/v1/document-files/#fileId#/rescan", "POST", {}, clerkToken );
+
+					expect( result.status ).toBe( 200, serializeJSON( result.body ) );
+					expect( result.body.data.scanStatus ).toBe( "clean" );
+					expect( result.body.data.scannedAt ).notToBeEmpty();
+					expect( documentService.openFile( firm.getId(), ownerUser, fileId ).path ).notToBeEmpty();
+
+					// The earlier result is kept in the change log.
+					var logged = queryExecute(
+						"SELECT before_json FROM api_change_log WHERE firm_id = :f AND resource_type = 'stored_file' AND resource_id = :id",
+						{ f : firm.getId(), id : storedIdOf( fileId ) }
+					);
+
+					expect( logged.recordCount ).toBe( 1 );
+					expect( logged.before_json ).toInclude( "failed" );
+				} );
+
+				it( "leaves a file the scanner still cannot pass undownloadable", function(){
+					var fileId = waitingFile( "Stella Still", "still.pdf", "not_scanned" );
+
+					scanSettings.scanCommand = fakes & "/no-such-scanner";
+
+					var result = call( "/api/v1/document-files/#fileId#/rescan", "POST", {}, clerkToken );
+
+					expect( result.status ).toBe( 200, serializeJSON( result.body ) );
+					expect( result.body.data.scanStatus ).toBe( "failed" );
+					expect( () => documentService.openFile( firm.getId(), ownerUser, fileId ) ).toThrow( "Documents.UnusableFile" );
+				} );
+
+				it( "never scans an infected or a clean file again", function(){
+					var infected = waitingFile( "Ivy Infected", "infected.pdf", "infected" );
+					var refused  = call( "/api/v1/document-files/#infected#/rescan", "POST", {}, ownerToken );
+
+					expect( refused.status ).toBe( 422 );
+					expect( scanStatusOf( infected ) ).toBe( "infected" );
+
+					var clean = waitingFile( "Cleo Clean", "clean.pdf", "clean" );
+
+					expect( call( "/api/v1/document-files/#clean#/rescan", "POST", {}, ownerToken ).status ).toBe( 422 );
+				} );
+
+				it( "records a file missing from storage as failed, never clean", function(){
+					var fileId = waitingFile( "Mona Missing", "missing.pdf", "failed" );
+					var key    = queryExecute( "SELECT storage_key FROM stored_files WHERE id = :id", { id : storedIdOf( fileId ) } ).storage_key;
+					var path   = getInstance( "FileStore@documents" ).pathOf( firm.getId(), key );
+
+					fileDelete( path );
+
+					var result = call( "/api/v1/document-files/#fileId#/rescan", "POST", {}, clerkToken );
+
+					expect( result.status ).toBe( 200, serializeJSON( result.body ) );
+					expect( result.body.data.scanStatus ).toBe( "failed" );
+					expect( result.body.data.scanDetail ).toInclude( "missing" );
+				} );
+
+				it( "refuses when no scanner is set up", function(){
+					var fileId = waitingFile( "Nell Noscan", "noscan.pdf", "not_scanned" );
+
+					scanSettings.scanCommand = "";
+
+					var result = call( "/api/v1/document-files/#fileId#/rescan", "POST", {}, clerkToken );
+
+					expect( result.status ).toBe( 422 );
+					expect( result.body.error.message ).toInclude( "No malware scanner" );
+					expect( scanStatusOf( fileId ) ).toBe( "not_scanned" );
+				} );
+
+				it( "needs documents.manage, and keeps walls and other firms out", function(){
+					var fileId = waitingFile( "Wally Wall", "walled.pdf", "failed" );
+
+					expect( call( "/api/v1/document-files/#fileId#/rescan", "POST", {}, nobodyToken ).status ).toBe( 403 );
+					expect( call( "/api/v1/document-files/#fileId#/rescan", "POST", {}, otherOwnerToken, "#PREFIX#two.test" ).status ).toBe( 404 );
+
+					var matterId = queryExecute(
+						"SELECT d.matter_id FROM documents d JOIN document_versions v ON v.document_id = d.id JOIN document_version_files f ON f.document_version_id = v.id WHERE f.id = :id",
+						{ id : fileId }
+					).matter_id;
+
+					expect( call( "/api/v1/matter-access", "POST", { matterId : matterId, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
+					expect( call( "/api/v1/document-files/#fileId#/rescan", "POST", {}, clerkToken ).status ).toBe( 404 );
+					expect( scanStatusOf( fileId ) ).toBe( "failed" );
+				} );
+
+				it( "scans every waiting file of the firm, and only that firm's", function(){
+					var ours   = [ waitingFile( "Bea Bulk", "bulk-1.pdf", "failed" ), waitingFile( "Bo Bulk", "bulk-2.pdf", "not_scanned" ) ];
+					var infected = waitingFile( "Ina Bulk", "bulk-3.pdf", "infected" );
+					var theirs = theirMatterDocument().versions[ 1 ].files[ 1 ].id;
+
+					queryExecute(
+						"UPDATE stored_files SET scan_status = 'failed' WHERE id = :id",
+						{ id : storedIdOf( theirs ) }
+					);
+
+					expect( call( "/api/v1/file-scans", "GET", {}, clerkToken ).status ).toBe( 403 );
+					expect( call( "/api/v1/file-scans/rescan", "POST", {}, clerkToken ).status ).toBe( 403 );
+					expect( call( "/api/v1/file-scans", "GET", {}, ownerToken ).body.data.waiting ).toBeGTE( 2 );
+
+					var afterId = 0;
+					var clean   = 0;
+					var failed  = 0;
+					var done    = false;
+					var rounds  = 0;
+
+					while ( !done && rounds < 50 ) {
+						var batch = call( "/api/v1/file-scans/rescan", "POST", { afterId : afterId }, ownerToken );
+
+						expect( batch.status ).toBe( 200, serializeJSON( batch.body ) );
+						afterId = batch.body.data.nextAfterId;
+						clean  += batch.body.data.clean;
+						failed += batch.body.data.failed;
+						done    = batch.body.data.done;
+						rounds++;
+					}
+
+					expect( done ).toBeTrue();
+					expect( clean ).toBeGTE( 2 );
+
+					for ( var fileId in ours ) {
+						expect( scanStatusOf( fileId ) ).toBe( "clean" );
+					}
+
+					expect( scanStatusOf( infected ) ).toBe( "infected" );
+					expect( scanStatusOf( theirs ) ).toBe( "failed" );
+					// Only what the scanner still could not pass is left waiting.
+					expect( call( "/api/v1/file-scans", "GET", {}, ownerToken ).body.data.waiting ).toBe( failed );
+					expect( call( "/api/v1/file-scans", "GET", {}, otherOwnerToken, "#PREFIX#two.test" ).body.data.waiting ).toBeGTE( 1 );
+				} );
+
+				it( "refuses to scan everything while the scanner is not answering", function(){
+					var fileId = waitingFile( "Nia Nope", "nope.pdf", "failed" );
+
+					scanSettings.scanCommand = fakes & "/no-such-scanner";
+					forgetScannerHealth();
+
+					var result = call( "/api/v1/file-scans/rescan", "POST", {}, ownerToken );
+
+					expect( result.status ).toBe( 422 );
+					expect( result.body.error.message ).toInclude( "not answering" );
+					expect( scanStatusOf( fileId ) ).toBe( "failed" );
+				} );
+
+			} );
 		} );
 	}
 
@@ -617,6 +783,36 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 			"bytes"       : isBinary( response.fileContent ) ? response.fileContent : charsetDecode( toString( response.fileContent ), "utf-8" ),
 			"disposition" : structKeyExists( headers, "Content-Disposition" ) ? toString( headers[ "Content-Disposition" ] ) : ""
 		};
+	}
+
+	/** A file uploaded to a new matter, then given this scan status, as if the scanner had been down. @return its version file id */
+	private numeric function waitingFile( required string clientName, required string name, required string status ){
+		var matter = openMatter( arguments.clientName, "Scan " & arguments.name );
+		var made   = upload( "/api/v1/documents", clerkToken, pdfFile( arguments.name, arguments.name ), { matterId : matter.id, title : arguments.name } );
+
+		expect( made.status ).toBe( 201, serializeJSON( made.body ) );
+
+		var fileId = made.body.data.versions[ 1 ].files[ 1 ].id;
+
+		queryExecute(
+			"UPDATE stored_files SET scan_status = :s, scanned_at = NULL WHERE id = :id",
+			{ s : arguments.status, id : storedIdOf( fileId ) }
+		);
+
+		return fileId;
+	}
+
+	private numeric function storedIdOf( required numeric fileId ){
+		return queryExecute( "SELECT stored_file_id FROM document_version_files WHERE id = :id", { id : arguments.fileId } ).stored_file_id;
+	}
+
+	private string function scanStatusOf( required numeric fileId ){
+		return queryExecute( "SELECT scan_status FROM stored_files WHERE id = :id", { id : storedIdOf( arguments.fileId ) } ).scan_status;
+	}
+
+	/** The scanner's health answer is kept a minute; make the next call ask again. */
+	private function forgetScannerHealth(){
+		scanner.$property( propertyName = "lastHealth", mock = { "at" : dateAdd( "n", -5, now() ), "status" : "" } );
 	}
 
 	/** A document on a matter of the other firm (made once). */

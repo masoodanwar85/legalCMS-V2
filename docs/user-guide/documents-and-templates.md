@@ -33,6 +33,17 @@ file will not download, it has not passed that check. An administrator can see
 whether the scanner is working under **Malware scanner** on Firm › Firm
 details.
 
+A file stored while the scanner was not set up or not answering shows **Not
+scanned** or **Scan failed**. Once the scanner works again, choose **Scan
+again** beside the file (you need to be able to manage documents). If it
+passes, it can be downloaded. A file that **failed the malware scan** is
+never scanned again.
+
+An administrator can scan every waiting file at once: on Firm › Firm details,
+under **Malware scanner**, choose **Scan waiting files**. The card shows how
+many files are waiting, and the result says how many passed, how many were
+infected and how many still could not be scanned.
+
 ## Add a new version
 
 1. Open the document. Under **Versions**, choose the file and say what changed.
