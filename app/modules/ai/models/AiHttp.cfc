@@ -34,15 +34,20 @@ component singleton {
 					cfhttpparam( type = "body", value = call.body );
 				}
 			}
+
+			var status = val( response.statusCode ?: "" );
+			var body   = structKeyExists( response, "fileContent" ) ? response.fileContent : "";
+
+			// A reply with an unusual content type can arrive as bytes, or as a
+			// Java stream; inside the try, so an odd body is an unanswered
+			// call, not an exception that stops the gateway.
+			if ( isBinary( body ) ) {
+				body = charsetEncode( body, "utf-8" );
+			} else if ( !isSimpleValue( body ) ) {
+				body = body.toString( "UTF-8" );
+			}
 		} catch ( any e ) {
 			return { "status" : 0, "body" : "", "error" : "The service could not be reached." };
-		}
-
-		var status = val( response.statusCode ?: "" );
-		var body   = structKeyExists( response, "fileContent" ) ? response.fileContent : "";
-
-		if ( !isSimpleValue( body ) ) {
-			body = charsetEncode( body, "utf-8" );
 		}
 
 		return {

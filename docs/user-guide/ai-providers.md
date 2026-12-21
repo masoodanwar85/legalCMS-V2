@@ -53,7 +53,9 @@ with its switch to stop using it without losing its key.
 ## Change or remove a key
 
 Edit the provider and paste the new key. Leave the box empty to keep the saved
-key, or tick **Remove the saved key**. To remove a provider and its key
+key, or tick **Remove the saved key**. Changing the **Address** of an
+"Other" provider needs the key entered again, so a saved key is never sent
+somewhere new without someone who has it agreeing. To remove a provider and its key
 altogether, click the bin.
 
 ## If a key cannot be saved

@@ -179,8 +179,8 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				var named = add( { kind : "openai", apiKey : KEY, model : "gpt-zzt", baseUrl : "https://elsewhere.example/v1" } );
 				expect( named.baseUrl ).toBe( "" );
 
-				var local = add( { kind : "openai_compatible", name : "Local", model : "llama", baseUrl : "http://localhost:11434/v1/" } );
-				expect( local.baseUrl ).toBe( "http://localhost:11434/v1" );
+				var localServer = add( { kind : "openai_compatible", name : "Local", model : "llama", baseUrl : "http://localhost:11434/v1/" } );
+				expect( localServer.baseUrl ).toBe( "http://localhost:11434/v1" );
 
 				var withUser = call( ONE, "/api/v1/ai-providers", "POST", { kind : "openai_compatible", name : "U", baseUrl : "https://me:pw@api.example.com/v1" }, token );
 				expect( withUser.status ).toBe( 422 );
@@ -193,16 +193,37 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( missing.status ).toBe( 422 );
 
 				aiSettings.environment = "production";
-				for ( var unsafe in [ "http://api.example.com/v1", "https://localhost/v1", "https://127.0.0.1/v1", "https://10.1.2.3/v1", "https://[::1]/v1", "https://box.internal/v1" ] ) {
+				for ( var unsafe in [ "http://api.example.com/v1", "https://localhost/v1", "https://127.0.0.1/v1", "https://10.1.2.3/v1", "https://[::1]/v1", "https://box.internal/v1", "https://100.100.100.200/v1", "https://198.18.0.1/v1", "https://8.8.8.8:22/v1" ] ) {
 					var tried = call( ONE, "/api/v1/ai-providers", "POST", { kind : "openai_compatible", name : "P", baseUrl : unsafe }, token );
 					expect( tried.status ).toBe( 422, unsafe );
 				}
 
 				// And one saved in development is refused at the call, not used.
 				expect( function(){
-					service.targetFor( firm.getId(), service.get( firm.getId(), local.id ) );
+					service.targetFor( firm.getId(), service.get( firm.getId(), localServer.id ) );
 				} ).toThrow( "Ai.InvalidBaseUrl" );
 				expect( rowCount() ).toBe( 2 );
+			} );
+
+			it( "will not send a saved key to a new address unless it is entered again", function(){
+				var made  = add( { kind : "openai_compatible", name : "Hosted", apiKey : KEY, model : "m", baseUrl : "https://api.example.com/v1" } );
+				var token = signIn( ONE, owner );
+
+				var moved = call( ONE, "/api/v1/ai-providers/#made.id#", "PATCH", { baseUrl : "https://elsewhere.example.com/v1", version : made.version }, token );
+
+				expect( moved.status ).toBe( 422 );
+				expect( moved.body.error.fieldErrors ).toHaveKey( "apiKey" );
+				expect( service.get( firm.getId(), made.id ).baseUrl ).toBe( "https://api.example.com/v1" );
+
+				// With the key typed in again, the move is the person's own decision.
+				var rekeyed = call( ONE, "/api/v1/ai-providers/#made.id#", "PATCH", { baseUrl : "https://elsewhere.example.com/v1", apiKey : KEY2, version : made.version }, token );
+				expect( rekeyed.status ).toBe( 200 );
+				expect( rekeyed.body.data.keyHint ).toBe( "QRST" );
+
+				// Removing the key while moving is allowed too.
+				var cleared = call( ONE, "/api/v1/ai-providers/#made.id#", "PATCH", { baseUrl : "https://third.example.com/v1", removeKey : true, version : rekeyed.body.data.version }, token );
+				expect( cleared.status ).toBe( 200 );
+				expect( cleared.body.data.hasKey ).toBeFalse();
 			} );
 
 			it( "refuse a service that does not exist, and changing a provider's service", function(){

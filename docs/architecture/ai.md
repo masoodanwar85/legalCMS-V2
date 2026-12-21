@@ -39,6 +39,11 @@ person accepts, never as a decision (AGENTS.md).
   record built from a row can carry it. The API returns `hasKey` and `keyHint`.
 - An edit that leaves `apiKey` out keeps the saved key; `removeKey: true`
   removes it.
+- Changing an `openai_compatible` address needs the key in the same request
+  (or `removeKey`): otherwise anyone with the permission could repoint a
+  provider at their own server and press Test to receive the saved key.
+- A sealed key is not yet bound to its firm and row (no GCM associated data),
+  so someone with write access to the database could move one between rows.
 - A provider's error that quotes the key back has it replaced with `[key]`
   before it is shown or saved.
 

@@ -128,6 +128,13 @@ component singleton {
 
 		var key       = keyOf( arguments.input );
 		var removeKey = !len( key ) && flagOf( arguments.input, "removeKey", false );
+
+		// The saved key never follows a new address on its own: otherwise
+		// anyone allowed to edit providers could point one at their own
+		// server and press Test to receive a key they were never given.
+		if ( structKeyExists( changes, "baseUrl" ) && changes.baseUrl != current.baseUrl && current.hasKey && !len( key ) && !removeKey ) {
+			invalid( "apiKey", "Enter the API key again for the new address, or remove the saved key." );
+		}
 		var willHave  = len( key ) ? true : ( removeKey ? false : current.hasKey );
 		var merged    = duplicate( current );
 
@@ -274,6 +281,10 @@ component singleton {
 			lead = "The service refused the request (#status#)";
 		}
 
+		// Control characters out: the text is logged, and a server the firm
+		// points at could otherwise forge log lines.
+		said = trim( reReplace( said, "[\x00-\x1F\x7F]+", " ", "all" ) );
+
 		var message = len( said ) ? reReplace( lead, "\.$", "" ) & ": " & said : lead;
 
 		if ( len( arguments.apiKey ) >= 8 ) {
@@ -306,7 +317,7 @@ component singleton {
 
 		var model = arguments.values.model;
 
-		if ( len( model ) > 150 || ( len( model ) && !reFind( variables.MODEL_SHAPE, model ) ) ) {
+		if ( len( model ) > 150 || ( len( model ) && ( !reFind( variables.MODEL_SHAPE, model ) || find( "..", model ) ) ) ) {
 			invalid( "model", "That is not a model name. Choose one from the list, or copy it from the provider's site." );
 		}
 
