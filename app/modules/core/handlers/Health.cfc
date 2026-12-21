@@ -11,7 +11,8 @@
  */
 component extends="coldbox.system.EventHandler" {
 
-	property name="tenantContext" inject="TenantContext@core";
+	property name="tenantContext"  inject="TenantContext@core";
+	property name="healthRegistry" inject="HealthRegistry@core";
 
 	/**
 	 * Reports which firm, if any, the request's host resolved to. It reveals
@@ -23,7 +24,9 @@ component extends="coldbox.system.EventHandler" {
 		var payload = {
 			"status"  : "ok",
 			"name"    : "LegalCMS API",
-			"version" : "v1"
+			"version" : "v1",
+			// One word per module check, e.g. { malwareScanner : "ok" }.
+			"checks"  : healthRegistry.run()
 		};
 
 		// Assigned separately rather than as a ternary inside the literal: without

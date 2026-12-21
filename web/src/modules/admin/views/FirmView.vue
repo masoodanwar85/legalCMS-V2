@@ -21,6 +21,7 @@ import {
 } from '../api'
 import { fieldErrorsOf, isStale, messageOf } from '../errors'
 import FirmExportCard from '../components/FirmExportCard.vue'
+import MalwareScannerCard from '../components/MalwareScannerCard.vue'
 
 const auth = useAuthStore()
 const toast = useToast()
@@ -215,6 +216,8 @@ async function save() {
       </Card>
 
       <FirmExportCard v-if="auth.can('firm.export')" />
+
+      <MalwareScannerCard v-if="canManageSettings" />
 
       <Card>
         <template #title>Domains</template>

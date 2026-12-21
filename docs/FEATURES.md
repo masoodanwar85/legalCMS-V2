@@ -224,7 +224,7 @@ at the end of their table. Database tables are tracked separately in
 | B08.2 | Every version kept, with restore | ✅ | |
 | B08.3 | Approval of one exact version by a second person | ✅ | |
 | B08.4 | Dangerous file types refused | ✅ | |
-| B08.5 | Virus scanning | 🟡 | Built. **A scanner must be installed before going live** |
+| B08.5 | Virus scanning | 🟡 | Built; production never serves an unscanned file, and the scanner's state shows on Firm details and `/api/v1/health`. **A scanner must be installed before going live**: see [setup](setup.md). No rescan of files stored while it was missing |
 | B08.6 | Link a document to a related one | 🟡 | No screen |
 | B08.7 | Encrypted storage and cloud storage (S3) | ⬜ | |
 | B08.8 | Record of who downloaded what | ⬜ | |
@@ -434,6 +434,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 21 Dec 2026 | Virus scanner status on Firm details and the health check; production ignores the allow-unscanned setting; ClamAV set-up written down | B08.5 |
 | 21 Dec 2026 | Export a firm's data as a ZIP, for the owner, deleted after 24 hours | A01.10 |
 | 21 Dec 2026 | Forgot password by email link, and changing your own password | A03.8 |
 | 21 Dec 2026 | Sign out when idle, with a warning first; each firm sets the time | A03.7 |

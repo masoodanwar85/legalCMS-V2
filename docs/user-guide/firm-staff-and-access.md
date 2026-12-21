@@ -12,7 +12,7 @@ what they can do.
 
 | Screen | What it shows |
 | --- | --- |
-| Firm › Firm details | The firm's name, time zone and language setting, the web addresses it is reached on, the sign-in rules and data exports |
+| Firm › Firm details | The firm's name, time zone and language setting, the web addresses it is reached on, the sign-in rules, data exports and whether the virus scanner is working |
 | Firm › Offices & teams | Lists of offices, departments and job titles |
 | Firm › Staff | Everyone who works at the firm, with their offices and practising certificates |
 | Access › Users | Everyone who can sign in, with their roles |

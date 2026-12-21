@@ -43,3 +43,84 @@ Without `SMTP_HOST`, a development server (`ENVIRONMENT=development`) writes the
 message, link included, to `app/logs/app.log` instead of sending it. Any other
 environment sends nothing and logs an error; the person sees the usual answer
 and gets no email.
+
+## Virus scanner (ClamAV)
+
+Every uploaded and generated file is scanned before anyone can download it.
+On a production server (`ENVIRONMENT=production`) a file that has not passed
+the scan is never served, so **install the scanner before the first upload**:
+a file stored while the scanner is missing or down stays closed, and there is
+no rescan yet.
+
+LegalCMS runs `clamdscan`, which hands each file to the `clamd` daemon. Allow
+about 1.5 GB of memory for the daemon's signatures.
+
+### Ubuntu or Debian
+
+```bash
+sudo apt-get update && sudo apt-get install -y clamav clamav-daemon
+```
+
+```bash
+sudo systemctl stop clamav-freshclam && sudo freshclam
+```
+
+```bash
+sudo systemctl enable --now clamav-freshclam clamav-daemon
+```
+
+The packaged `/etc/clamav/clamd.conf` already listens on a local socket
+(`LocalSocket /var/run/clamav/clamd.ctl`, `LocalSocketMode 666`), which is
+what `clamdscan` uses; leave it as it is. `clamav-freshclam` keeps the
+signatures up to date. Check the daemon is running:
+
+```bash
+systemctl status clamav-daemon --no-pager
+```
+
+### macOS (Homebrew)
+
+```bash
+brew install clamav
+```
+
+```bash
+cd "$(brew --prefix)/etc/clamav" && cp freshclam.conf.sample freshclam.conf && cp clamd.conf.sample clamd.conf
+```
+
+In both new files delete the line that says only `Example`. In `clamd.conf`
+also set `LocalSocket $(brew --prefix)/var/run/clamav/clamd.sock` (write the
+path out, for example `/opt/homebrew/var/run/clamav/clamd.sock`) and create
+that folder. Then fetch the signatures and start the daemon:
+
+```bash
+freshclam && clamd
+```
+
+### Point LegalCMS at it
+
+In `.env`:
+
+| Setting | Example | |
+| --- | --- | --- |
+| `DOCUMENTS_SCAN_COMMAND` | `/usr/bin/clamdscan` | `/opt/homebrew/bin/clamdscan` on a Mac. Empty: files are stored as not scanned |
+| `DOCUMENTS_ALLOW_UNSCANNED` | empty | Lets unscanned files be downloaded. Empty means yes only in development; production ignores it |
+
+Restart the server. Then check, as the user ColdFusion runs as, that a clean
+file passes and the standard EICAR test file is caught:
+
+```bash
+echo "hello" > /tmp/clean.txt && clamdscan --no-summary --fdpass /tmp/clean.txt
+```
+
+```bash
+printf 'X5O!P%%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > /tmp/eicar.txt && clamdscan --no-summary --fdpass /tmp/eicar.txt
+```
+
+The first prints `/tmp/clean.txt: OK`, the second `/tmp/eicar.txt:
+Eicar-Signature FOUND` (the name varies by version). Finally
+`GET /api/v1/health` should show `"malwareScanner":"ok"`, and Firm › Firm
+details shows **Malware scanner: Answering**. `not_configured` means
+`DOCUMENTS_SCAN_COMMAND` is empty; `not_answering` means the command ran but
+did not pass a clean file, which is usually `clamd` not running or its socket
+not readable.

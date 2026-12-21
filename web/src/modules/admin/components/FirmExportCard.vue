@@ -71,7 +71,7 @@ const size = (bytes: number) => (bytes ? `${(bytes / 1048576).toFixed(1)} MB` : 
     <template #title>Export the firm's data</template>
     <template #content>
       <p class="muted">
-        A ZIP of everything the firm holds: every record as JSON, and every stored document.
+        A ZIP of everything the firm holds: every record as JSON, and every stored document that may be downloaded.
         Passwords and other sign-in secrets are left out. Only the person who asks can download
         it, and it is deleted after 24 hours.
       </p>
