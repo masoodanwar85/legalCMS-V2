@@ -33,7 +33,7 @@
         "postInstall": "pathExists .env || cp .env.example .env",
         "format": "!boxlang format --source app/,tests/specs/,*.cfc",
         "format:check": "!boxlang format --check --source app/,tests/specs/,*.cfc",
-        "onServerInitialInstall": "cfpm install zip,mysql,document"
+        "onServerInitialInstall": "cfpm install zip,mysql,document,mail"
     },
     "testbox": {
         "runner": "/tests/runner.cfm"

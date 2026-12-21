@@ -18,3 +18,14 @@ export const confirmTwoStep = async (code: string) =>
 
 export const disableTwoStep = async (password: string) =>
   (await api.post<TwoStepStatus>('/profile/two-step/disable', { password })).data
+
+/** Ends your other sign-ins; this one stays. */
+export const changePassword = async (currentPassword: string, newPassword: string) =>
+  (await api.post<{ message: string }>('/profile/password', { currentPassword, newPassword })).data
+
+/** Answers the same whether or not the address is known. */
+export const requestPasswordReset = async (email: string) =>
+  (await api.post<{ message: string }>('/auth/forgot-password', { email })).data
+
+export const resetPassword = async (token: string, password: string) =>
+  (await api.post<{ message: string }>('/auth/reset-password', { token, password })).data

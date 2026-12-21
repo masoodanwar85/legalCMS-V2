@@ -22,9 +22,25 @@ asked to straight after your password (see
 [Two-step sign-in](#two-step-sign-in)). You cannot go further until you do.
 
 If sign-in is refused, the message is the same whether the email, the password
-or the account is the problem. This is on purpose. There is no "forgot
-password" link yet: ask someone who manages users to
-[reset it for you](firm-staff-and-access.md#reset-a-password).
+or the account is the problem. This is on purpose.
+
+## Forgot your password
+
+1. On the sign-in page choose **Forgot password?** and enter your email.
+2. Open the link in the email within an hour, and choose a new password of at
+   least 12 characters.
+
+The page says the same thing whether or not the email belongs to anyone, so it
+cannot be used to find out who works at the firm. A link works once, and
+asking again makes the older links stop working. Setting a new password this
+way signs you out everywhere. Two-step sign-in stays on. No email? Someone who
+manages users can [reset it for you](firm-staff-and-access.md#reset-a-password).
+
+## Change your password
+
+Choose your name at the top right, then under **Change password** enter your
+current password and the new one twice. You stay signed in here, and are signed
+out everywhere else.
 
 ## Two-step sign-in
 

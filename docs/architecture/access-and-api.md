@@ -31,6 +31,7 @@ Read [tenancy.md](tenancy.md) first.
 | `2026_12_13_130100_seed_core_permissions` | Core's permission catalogue (`firm.*`, `users.*`, `roles.*`) |
 | `2026_12_13_140000_create_api_tokens` | `api_tokens`: SHA-256 hash only, prefix, firm, user, expiry, revocation |
 | `2026_12_13_140100_create_api_change_log` | `api_change_log`: before/after JSON for every API write |
+| `2026_12_28_100200_create_password_resets` | `password_resets`: SHA-256 of the link's token, firm, user, expiry, use |
 | `2026_12_28_100100_mark_sign_in_tokens` | `api_tokens.is_sign_in`: a person's sign-in, as opposed to an integration token |
 | `2026_12_28_100000_create_two_step_tables` | `user_two_step` (encrypted secret), `user_recovery_codes` (SHA-256), `auth_challenges` |
 
@@ -92,6 +93,23 @@ firms with two separate accounts.
   minute before the limit, signs every tab out at it, and calls `/auth/me`
   every few minutes while someone is working so the server's clock does not
   run out first.
+
+### Passwords (A03.8)
+
+| Request | Permission | |
+| --- | --- | --- |
+| `POST /api/v1/auth/forgot-password` `{ email }` | none | Same 200 whatever the email; 429 after 10 a client in 15 minutes |
+| `POST /api/v1/auth/reset-password` `{ token, password }` | none | 422 `invalid_link` when unknown, used, expired or another firm's |
+| `POST /api/v1/profile/password` `{ currentPassword, newPassword }` | any valid token | Ends the user's other sign-ins |
+
+- A link's token is `lcmr_` plus 64 hex characters, stored as SHA-256, bound
+  to the firm, an hour long, single use; using one spends every other open
+  link of that person. At most three are sent to one person an hour.
+- A reset revokes every sign-in token of the person; integration tokens and
+  two-step are kept. Super admins (no firm) cannot use it.
+- `MailService` (Core) sends with `cfmail` from `SMTP_*` settings; in
+  development without SMTP it logs the message instead. See
+  [docs/setup.md](../setup.md).
 
 ## 4. The API boundary: `ApiHandler`
 

@@ -126,6 +126,7 @@ const confirmSetup = (value: string) =>
             fluid
           />
           <Button type="submit" label="Sign in" icon="pi pi-sign-in" :loading="busy" />
+          <RouterLink :to="{ name: 'forgot-password' }" class="forgot">Forgot password?</RouterLink>
         </form>
 
         <form v-else-if="step === 'code'" class="form" @submit.prevent="submitCode">
@@ -194,5 +195,9 @@ const confirmSetup = (value: string) =>
 }
 .form button {
   margin-top: 1rem;
+}
+.forgot {
+  align-self: center;
+  margin-top: 0.5rem;
 }
 </style>

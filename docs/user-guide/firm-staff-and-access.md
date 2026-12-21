@@ -75,7 +75,8 @@ does not remind you when a certificate is about to expire.
 1. Open Access › Users and edit the person.
 2. Type a new one in **New password (optional)** and choose **Save**.
 
-People cannot change their own password unless they may update users.
+Anyone can [change their own password](getting-started.md#change-your-password)
+or [use "Forgot password?"](getting-started.md#forgot-your-password).
 
 ## Reset two-step sign-in
 

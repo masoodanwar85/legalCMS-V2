@@ -51,7 +51,22 @@ component {
 
 			// 32 random bytes as Base64. Encrypts two-step secrets at rest.
 			// Without it, nobody can turn two-step on (see SecretBox).
-			"twoStepKey" : getSystemSetting( "TWO_STEP_ENCRYPTION_KEY", "" )
+			"twoStepKey" : getSystemSetting( "TWO_STEP_ENCRYPTION_KEY", "" ),
+
+			// Outgoing mail (MailService). See docs/setup.md.
+			"mail" : {
+				"environment" : lCase( getSystemSetting( "ENVIRONMENT", "production" ) ),
+				"host"        : getSystemSetting( "SMTP_HOST", "" ),
+				"port"        : getSystemSetting( "SMTP_PORT", "587" ),
+				"username"    : getSystemSetting( "SMTP_USERNAME", "" ),
+				"password"    : getSystemSetting( "SMTP_PASSWORD", "" ),
+				"tls"         : lCase( getSystemSetting( "SMTP_TLS", "true" ) ),
+				"ssl"         : lCase( getSystemSetting( "SMTP_SSL", "false" ) ),
+				"from"        : getSystemSetting( "MAIL_FROM", "" ),
+				// The scheme of links in emails. The host is the firm's own
+				// address the request came in on.
+				"linkScheme"  : lCase( getSystemSetting( "MAIL_LINK_SCHEME", lCase( getSystemSetting( "ENVIRONMENT", "production" ) ) == "development" ? "http" : "https" ) )
+			}
 		};
 
 		/**

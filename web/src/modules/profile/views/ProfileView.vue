@@ -10,7 +10,15 @@ import type { TwoStepSecret } from '@/api/types'
 import TwoStepSetup from '@/components/TwoStepSetup.vue'
 import RecoveryCodes from '@/components/RecoveryCodes.vue'
 import { messageOf } from '@/modules/admin/errors'
-import { beginTwoStep, confirmTwoStep, disableTwoStep, getProfile, type Profile } from '../api'
+import { fieldErrorsOf } from '@/modules/admin/errors'
+import {
+  beginTwoStep,
+  changePassword,
+  confirmTwoStep,
+  disableTwoStep,
+  getProfile,
+  type Profile,
+} from '../api'
 
 const toast = useToast()
 
@@ -56,6 +64,29 @@ const confirm = (code: string) =>
     await load()
   })
 
+const pw = ref({ current: '', next: '', repeat: '' })
+const pwBusy = ref(false)
+const pwErrors = ref<Record<string, string>>({})
+
+async function savePassword() {
+  pwErrors.value = {}
+  if (pw.value.next !== pw.value.repeat) {
+    pwErrors.value = { repeat: 'The two new passwords are not the same.' }
+    return
+  }
+  pwBusy.value = true
+  try {
+    const { message } = await changePassword(pw.value.current, pw.value.next)
+    pw.value = { current: '', next: '', repeat: '' }
+    toast.add({ severity: 'success', summary: 'Password changed', detail: message, life: 5000 })
+  } catch (e) {
+    pwErrors.value = fieldErrorsOf(e)
+    if (!Object.keys(pwErrors.value).length) pwErrors.value = { form: messageOf(e) }
+  } finally {
+    pwBusy.value = false
+  }
+}
+
 const turnOff = () =>
   act(async () => {
     await disableTwoStep(offPassword.value)
@@ -72,6 +103,52 @@ const turnOff = () =>
     <Message v-if="failure && !pending" severity="error">{{ failure }}</Message>
 
     <div v-if="profile" class="grid">
+      <Card>
+        <template #title>Change password</template>
+        <template #content>
+          <form class="stack" @submit.prevent="savePassword">
+            <Message v-if="pwErrors.form" severity="error">{{ pwErrors.form }}</Message>
+            <label for="pw-current">Current password</label>
+            <Password
+              v-model="pw.current"
+              input-id="pw-current"
+              :feedback="false"
+              toggle-mask
+              autocomplete="current-password"
+              :invalid="!!pwErrors.currentPassword"
+              required
+            />
+            <small v-if="pwErrors.currentPassword" class="field-error">{{
+              pwErrors.currentPassword
+            }}</small>
+            <label for="pw-new">New password (at least 12 characters)</label>
+            <Password
+              v-model="pw.next"
+              input-id="pw-new"
+              :feedback="false"
+              toggle-mask
+              autocomplete="new-password"
+              :invalid="!!pwErrors.newPassword"
+              required
+            />
+            <small v-if="pwErrors.newPassword" class="field-error">{{ pwErrors.newPassword }}</small>
+            <label for="pw-repeat">The new password again</label>
+            <Password
+              v-model="pw.repeat"
+              input-id="pw-repeat"
+              :feedback="false"
+              toggle-mask
+              autocomplete="new-password"
+              :invalid="!!pwErrors.repeat"
+              required
+            />
+            <small v-if="pwErrors.repeat" class="field-error">{{ pwErrors.repeat }}</small>
+            <p class="muted">Changing it signs you out everywhere else.</p>
+            <Button type="submit" label="Change password" icon="pi pi-key" :loading="pwBusy" />
+          </form>
+        </template>
+      </Card>
+
       <Card>
         <template #title>Two-step sign-in</template>
         <template #content>
@@ -155,6 +232,9 @@ h1 {
   flex-direction: column;
   gap: 0.5rem;
   align-items: flex-start;
+}
+.field-error {
+  color: var(--p-red-500);
 }
 .muted {
   color: var(--p-text-muted-color);
