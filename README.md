@@ -25,6 +25,36 @@ Open http://demo.localhost:5173 and sign in as `owner@demo.localhost` /
 `demo-password-123` (created by the demo seed). Each firm is its own host;
 plain `localhost` is no firm.
 
+### Sample data
+
+To see every screen with something on it, fill the two demo firms with made-up
+records. On your own machine only; it takes about half a minute and is safe to
+run twice (nothing is made twice, and nothing already there is changed):
+
+```bash
+cp resources/database/seeds/DemoFirms.cfm public/__demofirms.cfm   # the firms and their owners
+cp resources/database/seeds/DemoData.cfm public/__demodata.cfm     # everything else
+curl http://127.0.0.1:8600/__demofirms.cfm
+curl http://127.0.0.1:8600/__demodata.cfm
+rm public/__demofirms.cfm public/__demodata.cfm
+```
+
+Everyone signs in at http://demo.localhost:5173 with `demo-password-123`:
+
+| Sign in as | Who | Can do |
+| --- | --- | --- |
+| `owner@demo.localhost` | Robin Ashgrove, owner | Everything |
+| `principal@demo.localhost` | Priya Raman, principal | Everything except what only an owner may do; gives second approvals |
+| `solicitor@demo.localhost` | Daniel Okafor, senior solicitor | Runs matters; sees trust money but cannot move it |
+| `mei.tanaka@demo.localhost` | Mei Tanaka, solicitor | The same |
+| `paralegal@demo.localhost` | Sofia Marino, paralegal | Helps on matters; cannot approve |
+| `accounts@demo.localhost` | Graham Whitlow, accounts | Bills, payments and the trust account; no wills or estates |
+| `reception@demo.localhost` | Hannah Leeds, reception | Enquiries, contacts and the diary |
+
+`twostep@demo.localhost` shows how a person with two-step sign-in looks in the
+user list. Nobody can sign in as them. The second firm has a few records of its
+own: `owner@second.localhost` at http://second.localhost:5173.
+
 For a pilot or production server (two-step key, mail, virus scanner) see
 [docs/setup.md](docs/setup.md).
 
