@@ -29,7 +29,9 @@ and CSV, normally up to 25 MB. Older Office files (.doc, .xls), files with
 macros and zip files are refused. Save an old file as .docx first.
 
 Files are checked for viruses if the administrator has set up a scanner. If a
-file will not download, it has not passed that check.
+file will not download, it has not passed that check. An administrator can see
+whether the scanner is working under **Malware scanner** on Firm › Firm
+details.
 
 ## Add a new version
 

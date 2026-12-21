@@ -19,6 +19,8 @@ export interface User {
   updatedAt: string
   /** Present on /users responses, absent on /auth/me. */
   roles?: RoleRef[]
+  /** Present on /users responses. */
+  twoStepEnabled?: boolean
 }
 
 export interface FirmSummary {
@@ -31,12 +33,42 @@ export interface SignInResult {
   permissions: string[]
   token: string
   expiresAt: string
+  /** Only when two-step was just set up while signing in. Shown once. */
+  recoveryCodes?: string[]
+}
+
+/**
+ * The password was right, and a second step comes before any token:
+ * a code (`two_step`), or setting two-step up because the firm requires it.
+ */
+export interface SecondStep {
+  twoStep: 'two_step' | 'setup'
+  challenge: string
+  expiresAt: string
+}
+
+export type SignInResponse = SignInResult | SecondStep
+
+/** A new two-step secret: the text, and the otpauth:// address for the QR code. */
+export interface TwoStepSecret {
+  secret: string
+  uri: string
+}
+
+export interface TwoStepStatus {
+  enabled: boolean
+  required: boolean
+  /** False when the server has no encryption key, so it cannot be turned on. */
+  available: boolean
+  recoveryCodesLeft: number
 }
 
 export interface Me {
   user: User
   permissions: string[]
   firm: FirmSummary
+  /** The firm's idle limit: the app warns a minute before and signs out at it. */
+  idleMinutes: number
 }
 
 export interface PageMeta {

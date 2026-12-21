@@ -15,6 +15,9 @@ component accessors="true" {
 	property name="name"       type="string";
 	property name="tokenHash"  type="string";
 	property name="prefix"     type="string";
+	// A person's sign-in from the Vue app, as opposed to an integration
+	// token. Only a sign-in is ended by being idle.
+	property name="isSignIn"   type="boolean";
 	property name="lastUsedAt";
 	property name="expiresAt";
 	property name="revokedAt";
@@ -26,6 +29,7 @@ component accessors="true" {
 
 	function init(){
 		variables.plainToken = "";
+		variables.isSignIn   = false;
 		return this;
 	}
 

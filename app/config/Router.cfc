@@ -31,6 +31,18 @@ component {
         route( "/api/v1/auth/login" ).withVerbs( "POST" ).to( "core:Auth.login" );
         route( "/api/v1/auth/logout" ).withVerbs( "POST" ).to( "core:Auth.logout" );
         route( "/api/v1/auth/me" ).withVerbs( "GET" ).to( "core:Auth.me" );
+        route( "/api/v1/auth/two-step/setup" ).withVerbs( "POST" ).to( "core:Auth.twoStepSetup" );
+        route( "/api/v1/auth/two-step/confirm" ).withVerbs( "POST" ).to( "core:Auth.twoStepConfirm" );
+        route( "/api/v1/auth/two-step" ).withVerbs( "POST" ).to( "core:Auth.twoStep" );
+        route( "/api/v1/auth/forgot-password" ).withVerbs( "POST" ).to( "core:Auth.forgotPassword" );
+        route( "/api/v1/auth/reset-password" ).withVerbs( "POST" ).to( "core:Auth.resetPassword" );
+
+        // The signed-in person's own account. No id: always the token's user.
+        route( "/api/v1/profile/two-step/setup" ).withVerbs( "POST" ).to( "core:Profile.twoStepSetup" );
+        route( "/api/v1/profile/two-step/confirm" ).withVerbs( "POST" ).to( "core:Profile.twoStepConfirm" );
+        route( "/api/v1/profile/two-step/disable" ).withVerbs( "POST" ).to( "core:Profile.twoStepDisable" );
+        route( "/api/v1/profile/password" ).withVerbs( "POST" ).to( "core:Profile.changePassword" );
+        route( "/api/v1/profile" ).withVerbs( "GET" ).to( "core:Profile.show" );
 
         // One registration only: ColdBox normalises the trailing slash, so
         // `/api/v1` and `/api/v1/` registered separately merge into a single

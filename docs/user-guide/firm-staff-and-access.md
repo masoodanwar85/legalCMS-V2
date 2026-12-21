@@ -12,7 +12,7 @@ what they can do.
 
 | Screen | What it shows |
 | --- | --- |
-| Firm › Firm details | The firm's name, time zone and language setting, and the web addresses it is reached on |
+| Firm › Firm details | The firm's name, time zone and language setting, the web addresses it is reached on, the sign-in rules, data exports and whether the virus scanner is working |
 | Firm › Offices & teams | Lists of offices, departments and job titles |
 | Firm › Staff | Everyone who works at the firm, with their offices and practising certificates |
 | Access › Users | Everyone who can sign in, with their roles |
@@ -75,7 +75,56 @@ does not remind you when a certificate is about to expire.
 1. Open Access › Users and edit the person.
 2. Type a new one in **New password (optional)** and choose **Save**.
 
-People cannot change their own password unless they may update users.
+Anyone can [change their own password](getting-started.md#change-your-password)
+or [use "Forgot password?"](getting-started.md#forgot-your-password).
+
+## Reset two-step sign-in
+
+For someone who has lost their phone and their recovery codes.
+
+1. Open Access › Users. The **Two-step** column shows who has it on.
+2. Choose the shield beside the person, then **Reset**.
+
+They can then sign in with their password alone and set two-step up again (at
+once, if the firm requires it). The reset is recorded in the change log.
+
+## Sign-in rules: two-step and idle time
+
+1. Open Firm › Firm details.
+2. Under **Sign-in rules**, turn on **Everyone must use two-step sign-in**
+   to require it.
+
+Under the same heading, **Sign out after this many minutes without activity**
+sets how long a sign-in may go unused: from 5 to 240 minutes, 30 unless you
+change it. It does not apply to integration tokens.
+
+Only someone with *Manage firm settings* (the owner, unless given to another
+role) can change these. Requiring two-step signs nobody out: each person is
+asked to set two-step up the next time they sign in. Integration tokens are
+not affected by either rule.
+
+## Export the firm's data
+
+To take a full copy of everything the firm holds, for a backup of your own or
+to move to another system:
+
+1. Open Firm › Firm details.
+2. Under **Export the firm's data**, choose **Make an export**.
+3. Wait until its status reads **ready** (a minute or two for a large firm;
+   you can leave the page and come back), then choose **Download**.
+
+The ZIP holds every record as JSON, one file per table, every stored
+document, and a README listing the tables and how many rows each has.
+Passwords, sign-in secrets, two-step secrets and reset links are left out,
+and so is any file that has not passed the malware scan.
+
+Only the person who asked for an export can download it, and it is deleted
+24 hours after it is ready. Each export and each download is recorded in the
+change log. Only one export can be in progress at a time. Everyone who can export sees
+the firm's exports and who made them, but can download only their own.
+Someone an ethical wall keeps out of any matter cannot export, because the
+export holds every matter. Only someone with
+*Export firm data* (the owner, unless given to another role) sees this.
 
 ## Stop someone signing in
 
@@ -105,7 +154,9 @@ below. A person with several roles has the permissions of all of them.
 | Firm | View firm | See the firm's details, offices, departments and job titles | ✓ |
 | | Update firm | Change the firm's name, time zone and locale | |
 | | Manage firm structure | Change offices, departments and job titles | |
-| | Manage domains, Manage firm settings | Nothing yet: there is no screen for these | |
+| | Manage firm settings | Change the sign-in rules | |
+| | Export firm data | Download a copy of everything the firm holds | |
+| | Manage domains | Nothing yet: there is no screen for this | |
 | Staff | View staff | See staff and their certificates | ✓ |
 | | Create staff, Update staff | Add and change staff and certificates | |
 | Users | View users | See who can sign in | ✓ |

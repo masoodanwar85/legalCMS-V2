@@ -47,7 +47,26 @@ component {
 
 			// Lifetime of a token issued by POST /api/v1/auth/login. Integration
 			// tokens set their own expiry, or none.
-			"signInTokenMinutes" : 720
+			"signInTokenMinutes" : 720,
+
+			// 32 random bytes as Base64. Encrypts two-step secrets at rest.
+			// Without it, nobody can turn two-step on (see SecretBox).
+			"twoStepKey" : getSystemSetting( "TWO_STEP_ENCRYPTION_KEY", "" ),
+
+			// Outgoing mail (MailService). See docs/setup.md.
+			"mail" : {
+				"environment" : lCase( getSystemSetting( "ENVIRONMENT", "production" ) ),
+				"host"        : getSystemSetting( "SMTP_HOST", "" ),
+				"port"        : getSystemSetting( "SMTP_PORT", "587" ),
+				"username"    : getSystemSetting( "SMTP_USERNAME", "" ),
+				"password"    : getSystemSetting( "SMTP_PASSWORD", "" ),
+				"tls"         : lCase( getSystemSetting( "SMTP_TLS", "true" ) ),
+				"ssl"         : lCase( getSystemSetting( "SMTP_SSL", "false" ) ),
+				"from"        : getSystemSetting( "MAIL_FROM", "" ),
+				// The scheme of links in emails. The host is the firm's own
+				// address the request came in on.
+				"linkScheme"  : lCase( getSystemSetting( "MAIL_LINK_SCHEME", lCase( getSystemSetting( "ENVIRONMENT", "production" ) ) == "development" ? "http" : "https" ) )
+			}
 		};
 
 		/**
@@ -76,10 +95,13 @@ component {
 	function onLoad(){
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
-			.resource( name = "users", module = "core", handler = "UsersApi", only = "index,show,create,update" )
+			.resource( name = "users", module = "core", handler = "UsersApi", only = "index,show,create,update", memberActions = "reset-two-step:resetTwoStep" )
 			.resource( name = "roles", module = "core", handler = "RolesApi" )
 			.resource( name = "permissions", module = "core", handler = "PermissionsApi", only = "index" )
 			.resource( name = "firm", module = "core", handler = "FirmApi", singular = true )
+			.resource( name = "firm-exports", module = "core", handler = "FirmExportsApi", only = "index,show,create" )
+			.resource( name = "firm-export-files", module = "core", handler = "FirmExportFilesApi", only = "show" )
+			.resource( name = "security-settings", module = "core", handler = "SecuritySettingsApi", singular = true, only = "show,update" )
 			.resource( name = "offices", module = "core", handler = "OfficesApi" )
 			.resource( name = "departments", module = "core", handler = "DepartmentsApi" )
 			.resource( name = "job-titles", module = "core", handler = "JobTitlesApi" )

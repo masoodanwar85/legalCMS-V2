@@ -49,6 +49,31 @@ describe('auth store', () => {
     expect(new Headers(meCall[1]?.headers).get('Authorization')).toBe('Bearer lcms_abc')
   })
 
+  it('keeps no token when the password needs a second step, then signs in with the code', async () => {
+    const store = useAuthStore()
+    connectSession(store, () => {})
+    fetchMock
+      .mockResolvedValueOnce(
+        respond(200, { data: { twoStep: 'two_step', challenge: 'lcmc_x', expiresAt: '' } }),
+      )
+      .mockResolvedValueOnce(respond(200, { data: { ...me, token: 'lcms_abc', expiresAt: '' } }))
+      .mockResolvedValueOnce(respond(200, { data: me, meta: {} }))
+
+    const next = await store.signIn('a@x.test', 'pw-pw-pw-pw-pw')
+
+    expect(next?.twoStep).toBe('two_step')
+    expect(store.isSignedIn).toBe(false)
+    expect(sessionStorage.getItem('legalcms.token')).toBeNull()
+
+    await store.completeTwoStep('lcmc_x', { code: '123456' })
+
+    expect(store.isSignedIn).toBe(true)
+    expect(JSON.parse(String(fetchMock.mock.calls[1]![1]?.body))).toEqual({
+      challenge: 'lcmc_x',
+      code: '123456',
+    })
+  })
+
   it('drops a stale token found at start-up, leaving the redirect to the guard', async () => {
     sessionStorage.setItem('legalcms.token', 'lcms_old')
     const store = useAuthStore()

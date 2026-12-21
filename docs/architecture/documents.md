@@ -73,7 +73,12 @@ transaction opens, so a slow scan holds no connection. An infected upload is ref
 kept. With no scanner configured a file is `not_scanned`, and it can be
 downloaded only when `DOCUMENTS_ALLOW_UNSCANNED` is true, which it is by
 default only when `ENVIRONMENT=development`. Anywhere else an unscanned file
-stays closed until scanned: **install a scanner before production**.
+stays closed until scanned, and `ENVIRONMENT=production` ignores the setting
+altogether: **install a scanner before production** ([setup](../setup.md)).
+`FileScanner.health()` scans a small temporary file (the answer is kept a
+minute) and reports `ok`, `not_configured` or `not_answering` to Core's
+`HealthRegistry`, which `GET /api/v1/health` and Firm › Firm details show.
+A firm export carries only files `mayServe` allows.
 
 **A version is never changed.** An upload, a generation or a restore takes
 the next number (the document row is locked while it does), so two uploads

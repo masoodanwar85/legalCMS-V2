@@ -6,7 +6,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 
 	variables.TABLE   = "api_tokens";
 	variables.COLUMNS = [
-		"id", "firm_id", "user_id", "name", "token_hash", "prefix",
+		"id", "firm_id", "user_id", "name", "token_hash", "prefix", "is_sign_in",
 		"last_used_at", "expires_at", "revoked_at", "created_at", "updated_at"
 	];
 
@@ -21,6 +21,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 				"name"       : arguments.token.getName(),
 				"token_hash" : arguments.token.getTokenHash(),
 				"prefix"     : arguments.token.getPrefix(),
+				"is_sign_in" : { value : arguments.token.getIsSignIn() ? 1 : 0, cfsqltype : "cf_sql_tinyint" },
 				"expires_at" : nullableDate( arguments.token.getExpiresAt() ),
 				"created_at" : { value : stamp, cfsqltype : "cf_sql_timestamp" },
 				"updated_at" : { value : stamp, cfsqltype : "cf_sql_timestamp" }
@@ -92,6 +93,22 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		return this;
 	}
 
+	/** End every sign-in of a user, except perhaps the one making the request. By user id alone: a user belongs to one firm, so this cannot reach another. */
+	function revokeSignInsForUser( required numeric userId, numeric exceptId = 0 ){
+		variables.query
+			.from( variables.TABLE )
+			.where( "user_id", arguments.userId )
+			.where( "is_sign_in", 1 )
+			.where( "id", "<>", arguments.exceptId )
+			.whereNull( "revoked_at" )
+			.update( {
+				"revoked_at" : { value : now(), cfsqltype : "cf_sql_timestamp" },
+				"updated_at" : { value : now(), cfsqltype : "cf_sql_timestamp" }
+			} );
+
+		return this;
+	}
+
 	function delete( required numeric id ){
 		variables.query.from( variables.TABLE ).where( "id", arguments.id ).delete();
 		return this;
@@ -106,6 +123,7 @@ component singleton extends="core.models.persistence.BaseRepository" {
 			.setName( arguments.row.name )
 			.setTokenHash( arguments.row.token_hash )
 			.setPrefix( arguments.row.prefix )
+			.setIsSignIn( structKeyExists( arguments.row, "is_sign_in" ) && val( arguments.row.is_sign_in ) == 1 )
 			.setCreatedAt( arguments.row.created_at )
 			.setUpdatedAt( arguments.row.updated_at );
 

@@ -163,6 +163,19 @@ export async function apiDownload(
   }
 }
 
+/** Download a file the API serves and hand it to the browser to save. */
+export async function saveDownload(path: string, fetchImpl: typeof fetch = fetch): Promise<void> {
+  const got = await apiDownload(path, fetchImpl)
+  const url = URL.createObjectURL(got.blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = got.filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export const api = {
   get: <T>(path: string) => apiRequest<T>(path),
   post: <T>(path: string, payload: unknown) =>

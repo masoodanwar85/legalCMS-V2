@@ -26,6 +26,9 @@
  *
  *     .resource( name = "pages", module = "pages", memberActions = "publish,unpublish" )
  *
+ * A URL segment that is not a valid method name maps to one with a colon:
+ * `memberActions = "reset-two-step:resetTwoStep"`.
+ *
  * Named explicitly rather than routed from a `:action` placeholder in the URL.
  * A placeholder would let a caller name *any* public method on the handler and
  * have the framework invoke it — including inherited ones — which turns a
@@ -162,10 +165,10 @@ component singleton accessors="true" {
 				var name = trim( member );
 
 				routes.append( {
-					pattern : base & "/" & ":id/" & name,
+					pattern : base & "/" & ":id/" & trim( listFirst( name, ":" ) ),
 					module  : res.module,
 					handler : res.handler,
-					actions : { "POST" : name }
+					actions : { "POST" : trim( listLast( name, ":" ) ) }
 				} );
 			}
 

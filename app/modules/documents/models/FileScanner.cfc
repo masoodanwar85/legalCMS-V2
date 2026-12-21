@@ -61,6 +61,36 @@ component singleton {
 		return { "status" : "failed", "detail" : "The scanner gave no verdict." };
 	}
 
+	/**
+	 * For the health check: `ok` when the scanner passes a harmless file,
+	 * `not_configured` with no command, `not_answering` otherwise. The
+	 * answer is kept a minute, as the health endpoint needs no sign-in.
+	 */
+	string function health(){
+		if ( !len( trim( variables.settings.scanCommand ) ) ) {
+			return "not_configured";
+		}
+
+		if ( structKeyExists( variables, "lastHealth" ) && dateDiff( "s", variables.lastHealth.at, now() ) < 60 ) {
+			return variables.lastHealth.status;
+		}
+
+		var probe = getTempFile( getTempDirectory(), "scan" );
+
+		try {
+			fileWrite( probe, "LegalCMS scanner check" );
+			var status = scan( probe ).status == "clean" ? "ok" : "not_answering";
+		} finally {
+			if ( fileExists( probe ) ) {
+				fileDelete( probe );
+			}
+		}
+
+		variables.lastHealth = { "at" : now(), "status" : status };
+
+		return status;
+	}
+
 	/** May a file with this scan status be downloaded? Infected never; clean always; the rest by setting. */
 	boolean function mayServe( required string status ){
 		if ( arguments.status == "clean" ) {

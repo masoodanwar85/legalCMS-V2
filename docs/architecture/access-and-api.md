@@ -31,6 +31,9 @@ Read [tenancy.md](tenancy.md) first.
 | `2026_12_13_130100_seed_core_permissions` | Core's permission catalogue (`firm.*`, `users.*`, `roles.*`) |
 | `2026_12_13_140000_create_api_tokens` | `api_tokens`: SHA-256 hash only, prefix, firm, user, expiry, revocation |
 | `2026_12_13_140100_create_api_change_log` | `api_change_log`: before/after JSON for every API write |
+| `2026_12_28_100200_create_password_resets` | `password_resets`: SHA-256 of the link's token, firm, user, expiry, use |
+| `2026_12_28_100100_mark_sign_in_tokens` | `api_tokens.is_sign_in`: a person's sign-in, as opposed to an integration token |
+| `2026_12_28_100000_create_two_step_tables` | `user_two_step` (encrypted secret), `user_recovery_codes` (SHA-256), `auth_challenges` |
 
 Emails are unique per firm, not globally: the same person can work for two
 firms with two separate accounts.
@@ -52,6 +55,96 @@ firms with two separate accounts.
   Vue app decides how it stores them.
 - Tokens are `lcms_` plus 64 hex characters, BCrypt is used for passwords
   (`passwordWorkFactor`, default 12), and only a token's hash is stored.
+
+### Two-step sign-in (A03.6)
+
+| Request | Permission | Returns |
+| --- | --- | --- |
+| `POST /api/v1/auth/login` | none | as above, or `{ twoStep: "two_step"\|"setup", challenge, expiresAt }` and no token |
+| `POST /api/v1/auth/two-step` `{ challenge, code \| recoveryCode }` | none | as a sign-in |
+| `POST /api/v1/auth/two-step/setup` `{ challenge }` | none | `{ secret, uri }` (firm requires two-step) |
+| `POST /api/v1/auth/two-step/confirm` `{ challenge, code }` | none | as a sign-in, plus `recoveryCodes` |
+| `GET /api/v1/profile` | any valid token | `{ user, twoStep }` |
+| `POST /api/v1/profile/two-step/setup`, `/confirm` `{ code }`, `/disable` `{ password }` | any valid token | |
+| `POST /api/v1/users/:id/reset-two-step` | `users.update` | the user |
+| `GET`/`PUT /api/v1/security-settings` `{ requireTwoStep }` | `firm.view` / `firm.settings.manage` | |
+
+- TOTP, RFC 6238: SHA-1, 6 digits, 30 s, one step of drift either way
+  (`TotpService`). The step of the last accepted code is stored, and a code is
+  accepted only for a later step, in one `UPDATE`, so no code works twice.
+- The secret is AES-256-GCM under `TWO_STEP_ENCRYPTION_KEY` (`SecretBox`).
+  Without the key, setting up is refused (503 `two_step_unavailable`).
+- A challenge is 32 random bytes, stored as SHA-256, bound to the firm, single
+  use, 5 minutes (15 to set up), spent after 5 wrong codes. It is not a token:
+  `ApiHandler` never accepts it.
+- After 10 wrong codes in 30 minutes, across all of a person's challenges,
+  signing in answers 429 `too_many_requests` until the half hour has passed,
+  so having the password is not enough to keep guessing.
+- The QR code is drawn in the browser (`qrcode` npm package). The secret goes
+  nowhere else.
+- Integration tokens are issued by an admin, not by signing in, and are not
+  affected.
+
+### Sign out when idle (A03.7)
+
+- `ApiTokenService.resolve()` refuses, and revokes, a sign-in token
+  (`is_sign_in`) whose `last_used_at` (or `created_at`) is older than the
+  firm's `security.idle_minutes` (default 30, allowed 5 to 240; anything else
+  stored reads as 30). Integration tokens are never idle-ended.
+- `/auth/me` returns `idleMinutes`. The Vue app (`src/session/`) keeps the
+  time of the last activity in localStorage, shared by every tab: it warns a
+  minute before the limit, signs every tab out at it, and calls `/auth/me`
+  every few minutes while someone is working so the server's clock does not
+  run out first.
+
+### Passwords (A03.8)
+
+| Request | Permission | |
+| --- | --- | --- |
+| `POST /api/v1/auth/forgot-password` `{ email }` | none | Same 200 whatever the email; 429 after 10 a client in 15 minutes |
+| `POST /api/v1/auth/reset-password` `{ token, password }` | none | 422 `invalid_link` when unknown, used, expired or another firm's |
+| `POST /api/v1/profile/password` `{ currentPassword, newPassword }` | any valid token | Ends the user's other sign-ins |
+
+- A link's token is `lcmr_` plus 64 hex characters, stored as SHA-256, bound
+  to the firm, an hour long, single use; using one spends every other open
+  link of that person. At most three are sent to one person an hour.
+- A reset revokes every sign-in token of the person; integration tokens and
+  two-step are kept. Super admins (no firm) cannot use it.
+- `MailService` (Core) sends with `cfmail` from `SMTP_*` settings; in
+  development without SMTP it logs the message instead. See
+  [docs/setup.md](../setup.md).
+
+### Exporting a firm (A01.10)
+
+| Request | Permission | |
+| --- | --- | --- |
+| `GET /api/v1/firm-exports` | `firm.export` | The firm's last 20 exports, newest first, so each holder sees who exported what; `canDownload` marks the caller's own |
+| `GET /api/v1/firm-exports/:id` | `firm.export` | 404 when another firm's |
+| `POST /api/v1/firm-exports` | `firm.export` | 202; 409 while one of the firm's is still pending or running; 422 when an ethical wall keeps the caller out of any matter |
+| `GET /api/v1/firm-export-files/:id` | `firm.export` | The ZIP; 404 unless the caller asked for it, it is ready and not expired; 422 if a wall now keeps them out of a matter |
+
+- `FirmExportService.build` runs in a `cfthread`. It finds every table with a
+  `firm_id` column in `information_schema`, so a new module's tables are
+  included without a change here, and writes each as `tables/<name>.json`,
+  1,000 rows a page. JSON is written by hand so ids and amounts stay text.
+- Left out: the tables `auth_challenges`, `password_resets` and
+  `firm_exports`, and any column named like `password_hash`, `token_hash`,
+  `code_hash`, `secret_encrypted`, or holding `secret` or `password` as a
+  word. Tables without a `firm_id` (two-step secrets, recovery codes) are never
+  read.
+- Files come from providers registered with `FirmExportRegistry`. The
+  documents module's (`DocumentService.exportableFiles`) lists its
+  `stored_files` rows and keeps only those `FileScanner.mayServe` allows, so
+  an export never carries a file a download would refuse.
+- A module can refuse an export to a person through
+  `FirmExportRegistry.registerGuard`. Matters refuses anyone a wall hides a
+  matter from (owners included), as the export would otherwise get round it.
+- An export still `pending` or `running` after two hours died with its thread
+  (a restart mid-build): it no longer blocks a new one, and the hourly task
+  marks it `failed`.
+- The ZIP lives under `storage/exports/firm/<id>/`. A scheduled task deletes
+  expired files hourly and marks them `expired`. Create and download are
+  written to the change log.
 
 ## 4. The API boundary: `ApiHandler`
 

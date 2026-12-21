@@ -154,6 +154,11 @@ All on the estate's **Probate** card:
 - **Add a debt** for each debt or claim. Until it is paid or rejected, it holds
   money back from the beneficiaries.
 
+> **Pending a lawyer's review.** Anyone who can work on the estate can mark a
+> debt rejected, and no one has to approve that. Rejecting a debt frees the
+> money it held back for the beneficiaries. Until a lawyer confirms this is
+> right, have a second person check before you reject a debt.
+
 ## Record the estate's money
 
 The **Estate account** covers all the estate's money, wherever it is held.
@@ -190,6 +195,10 @@ replaces the old one, and whatever the old one had not paid lapses.
 
 To give someone the asset itself, choose **Hand over** beside it. This is not held
 back by debts or the plan, so check first what is still owed.
+
+> **Pending a lawyer's review.** An asset can be handed over even while debts are
+> unpaid. Until a lawyer confirms this is right, do not hand over an asset while
+> the estate still owes money unless the lawyer on the matter agrees.
 
 ## Close the matter
 

@@ -8,8 +8,20 @@ import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '@/stores/auth'
-import { getFirm, updateFirm, type Firm, type FirmInput } from '../api'
+import ToggleSwitch from 'primevue/toggleswitch'
+import InputNumber from 'primevue/inputnumber'
+import {
+  getFirm,
+  getSecuritySettings,
+  saveSecuritySettings,
+  updateFirm,
+  type Firm,
+  type FirmInput,
+  type SecuritySettings,
+} from '../api'
 import { fieldErrorsOf, isStale, messageOf } from '../errors'
+import FirmExportCard from '../components/FirmExportCard.vue'
+import MalwareScannerCard from '../components/MalwareScannerCard.vue'
 
 const auth = useAuthStore()
 const toast = useToast()
@@ -20,6 +32,31 @@ const saving = ref(false)
 const fieldErrors = ref<Record<string, string>>({})
 const form = reactive<FirmInput>({ name: '', timezone: 'Australia/Sydney', locale: 'en_AU' })
 const canUpdate = computed(() => auth.can('firm.update'))
+const canManageSettings = computed(() => auth.can('firm.settings.manage'))
+
+const security = ref<SecuritySettings | null>(null)
+const savingSecurity = ref(false)
+
+async function loadSecurity() {
+  try {
+    security.value = await getSecuritySettings()
+  } catch (e) {
+    failure.value = messageOf(e)
+  }
+}
+
+async function saveSecurity(changes: Partial<Pick<SecuritySettings, 'requireTwoStep' | 'idleMinutes'>>) {
+  savingSecurity.value = true
+  try {
+    security.value = await saveSecuritySettings(changes)
+    toast.add({ severity: 'success', summary: 'Sign-in rules saved', life: 3000 })
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Not saved', detail: messageOf(e), life: 6000 })
+    await loadSecurity()
+  } finally {
+    savingSecurity.value = false
+  }
+}
 
 // The browser's own list, so it matches what the JVM accepts closely enough;
 // the API is the one that validates.
@@ -50,7 +87,7 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => Promise.all([load(), loadSecurity()]))
 
 async function save() {
   saving.value = true
@@ -137,6 +174,51 @@ async function save() {
         </template>
       </Card>
 
+      <Card v-if="security">
+        <template #title>Sign-in rules</template>
+        <template #content>
+          <div class="setting">
+            <ToggleSwitch
+              v-model="security.requireTwoStep"
+              input-id="f-require-two-step"
+              :disabled="!canManageSettings || savingSecurity"
+              @update:model-value="(v: boolean) => saveSecurity({ requireTwoStep: v })"
+            />
+            <label for="f-require-two-step">Everyone must use two-step sign-in</label>
+          </div>
+          <p class="muted">
+            People who have not set it up are asked to straight after their password, and cannot
+            go further until they do.
+          </p>
+          <form class="form" @submit.prevent="saveSecurity({ idleMinutes: security.idleMinutes })">
+            <label for="f-idle">Sign out after this many minutes without activity</label>
+            <InputNumber
+              v-model="security.idleMinutes"
+              input-id="f-idle"
+              :min="security.idleRange.min"
+              :max="security.idleRange.max"
+              :disabled="!canManageSettings"
+              show-buttons
+            />
+            <small class="muted"
+              >From {{ security.idleRange.min }} to {{ security.idleRange.max }}. People are warned a
+              minute before.</small
+            >
+            <Button
+              v-if="canManageSettings"
+              type="submit"
+              label="Save"
+              icon="pi pi-check"
+              :loading="savingSecurity"
+            />
+          </form>
+        </template>
+      </Card>
+
+      <FirmExportCard v-if="auth.can('firm.export')" />
+
+      <MalwareScannerCard v-if="canManageSettings" />
+
       <Card>
         <template #title>Domains</template>
         <template #content>
@@ -192,6 +274,11 @@ h1 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 .field-error {
   color: var(--p-red-500);

@@ -67,6 +67,7 @@ at the end of their table. Database tables are tracked separately in
 | A01.7 | Create a new firm from a screen | ⬜ | Done by a script |
 | A01.8 | Delete a firm | ⬜ | Needs each module to remove its own records first |
 | A01.9 | Use the firm's own time zone for "today" | ⬜ | "Today" is Sydney's; escalation uses the server's |
+| A01.10 | Export all of a firm's data | ✅ | A ZIP of every record as JSON and every stored file, without sign-in secrets. Owners only by default; kept 24 hours |
 
 ### A02 Staff management
 
@@ -88,9 +89,9 @@ at the end of their table. Database tables are tracked separately in
 | A03.3 | Roles with chosen permissions | ✅ | |
 | A03.4 | A firm cannot lock itself out (always one active owner) | ✅ | |
 | A03.5 | Two people editing the same record cannot overwrite each other | ✅ | |
-| A03.6 | Multi-factor sign-in | ⬜ | Needed before real client data |
-| A03.7 | Sign out after a short time idle | ⬜ | Needed before real client data |
-| A03.8 | "Forgot password" and changing your own password | ⬜ | |
+| A03.6 | Multi-factor sign-in | ✅ | Two-step with an authenticator app, ten recovery codes; a firm can require it. Needs `TWO_STEP_ENCRYPTION_KEY` on the server |
+| A03.7 | Sign out after a short time idle | ✅ | 30 minutes unless the firm sets 5 to 240; a warning a minute before; across tabs |
+| A03.8 | "Forgot password" and changing your own password | ✅ | Needs SMTP settings on the server to send the email |
 | A03.9 | One login for several firms | 🚫 | One account per firm |
 
 ### A04 Contacts and identity
@@ -223,7 +224,7 @@ at the end of their table. Database tables are tracked separately in
 | B08.2 | Every version kept, with restore | ✅ | |
 | B08.3 | Approval of one exact version by a second person | ✅ | |
 | B08.4 | Dangerous file types refused | ✅ | |
-| B08.5 | Virus scanning | 🟡 | Built. **A scanner must be installed before going live** |
+| B08.5 | Virus scanning | 🟡 | Built; production never serves an unscanned file, and the scanner's state shows on Firm details and `/api/v1/health`. **A scanner must be installed before going live**: see [setup](setup.md). No rescan of files stored while it was missing |
 | B08.6 | Link a document to a related one | 🟡 | No screen |
 | B08.7 | Encrypted storage and cloud storage (S3) | ⬜ | |
 | B08.8 | Record of who downloaded what | ⬜ | |
@@ -375,11 +376,11 @@ at the end of their table. Database tables are tracked separately in
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
 | E03.1 | Assets, with each valuation and its source | ✅ | Joint assets can be kept out of the estate |
-| E03.2 | Debts and claims | ✅ | Hold money back until paid or rejected |
+| E03.2 | Debts and claims | ✅ | Pending a lawyer's review: staff can reject a debt without anyone approving it, which frees money for beneficiaries. Hold money back until paid or rejected |
 | E03.3 | Estate account: sales, income, expenses, debts, payments | ✅ | Double entry. Never edited, only reversed. Not the trust account |
 | E03.4 | Beneficiaries, checked by someone who may approve | ✅ | |
 | E03.5 | Distribution plans, with an amount held back | ✅ | Cannot pay more than is left after debts |
-| E03.6 | Hand an asset over as it is | ✅ | Not held back by debts: the form shows what is owed |
+| E03.6 | Hand an asset over as it is | ✅ | Pending a lawyer's review: unpaid debts do not block handing an asset over. The form shows what is owed |
 | E03.7 | Sell part of an asset | ⬜ | Record it as two assets |
 | E03.8 | Fill in beneficiaries from the will | ⬜ | |
 | E03.9 | Printed estate account for beneficiaries | ⬜ | |
@@ -433,6 +434,12 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 21 Dec 2026 | Virus scanner status on Firm details and the health check; production ignores the allow-unscanned setting; ClamAV set-up written down | B08.5 |
+| 21 Dec 2026 | Export a firm's data as a ZIP, for the owner, deleted after 24 hours | A01.10 |
+| 21 Dec 2026 | Forgot password by email link, and changing your own password | A03.8 |
+| 21 Dec 2026 | Sign out when idle, with a warning first; each firm sets the time | A03.7 |
+| 21 Dec 2026 | Two-step sign-in with an authenticator app; a firm can require it, and an admin can reset it | A03.6 |
+| 21 Dec 2026 | Two estate rules marked as awaiting a lawyer's review: rejecting a debt alone, and handing over an asset while debts are unpaid | E03.2, E03.6 |
 | 21 Dec 2026 | The signed copy of a will, and a deadline to answer the court | E01.8, E02.6 |
 | 20 Dec 2026 | Generate a will document from the will's answers | E01.7, B09.2 |
 | 20 Dec 2026 | Group 15: wills, safe custody, probate and estate administration | E01, E02, E03, B12.2 |

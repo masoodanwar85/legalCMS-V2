@@ -24,6 +24,7 @@ component singleton accessors="true" {
 	property name="users"         inject="UserRepository@core";
 	property name="firmRepo"      inject="FirmRepository@core";
 	property name="authorization" inject="AuthorizationService@core";
+	property name="security"      inject="SecuritySettingsService@core";
 	property name="wirebox"       inject="wirebox";
 	property name="log"           inject="logbox:logger:{this}";
 
@@ -57,7 +58,8 @@ component singleton accessors="true" {
 		required numeric firmId,
 		required numeric userId,
 		required string name,
-		any expiresAt
+		any expiresAt,
+		boolean signIn = false
 	){
 		if ( isNull( firmRepo.findById( arguments.firmId ) ) ) {
 			throw( type = "Api.FirmNotFound", message = "No firm with id [#arguments.firmId#]." );
@@ -92,7 +94,8 @@ component singleton accessors="true" {
 			.setUserId( arguments.userId )
 			.setName( label )
 			.setTokenHash( hashToken( plain ) )
-			.setPrefix( left( plain, variables.PREFIX_SHOWN ) );
+			.setPrefix( left( plain, variables.PREFIX_SHOWN ) )
+			.setIsSignIn( arguments.signIn );
 
 		if ( !isNull( arguments.expiresAt ) && isDate( arguments.expiresAt ) ) {
 			token.setExpiresAt( arguments.expiresAt );
@@ -139,9 +142,24 @@ component singleton accessors="true" {
 			return;
 		}
 
+		// A person's sign-in left unused for the firm's idle limit is over
+		// (A03.7), and is revoked so it stays over. Integration tokens run
+		// unattended and are not idle in that sense.
+		if ( token.getIsSignIn() && isIdle( token ) ) {
+			tokens.revoke( token.getId() );
+			return;
+		}
+
 		tokens.touch( token.getId() );
 
 		return { "token" : token, "user" : user, "firm" : firm };
+	}
+
+	private boolean function isIdle( required core.models.api.ApiToken token ){
+		var lastUsed = isNull( arguments.token.getLastUsedAt() ) ? arguments.token.getCreatedAt() : arguments.token.getLastUsedAt();
+		var limit    = security.getIdleMinutes( arguments.token.getFirmId() );
+
+		return dateDiff( "s", lastUsed, now() ) > limit * 60;
 	}
 
 	array function getForFirm( required numeric firmId ){

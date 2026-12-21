@@ -1,0 +1,126 @@
+# Setting up a server
+
+What a server needs beyond `box install` and `box migrate up` (see the
+[README](../README.md)). Every setting here goes in `.env` beside `box.json`,
+and every one is listed, empty, in `.env.example`. Restart the server after
+changing `.env`: CommandBox reads it at start-up.
+
+## Two-step sign-in
+
+`TWO_STEP_ENCRYPTION_KEY` encrypts each person's authenticator secret. Make one
+per server and keep it with the server's other secrets, not in the database
+backup:
+
+```bash
+openssl rand -base64 32
+```
+
+Without it nobody can turn two-step sign-in on, and a firm that requires
+two-step cannot sign anyone in who has not set it up. Do not change it once
+people use two-step: their secrets can no longer be read, and an administrator
+has to reset two-step for each of them.
+
+## Outgoing mail
+
+"Forgot password?" sends a link by email. Set an SMTP account the server can
+send through (the firm's own mail service, or a transactional service):
+
+| Setting | Example | |
+| --- | --- | --- |
+| `SMTP_HOST` | `smtp.example.com` | Empty: nothing is sent |
+| `SMTP_PORT` | `587` | |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | | |
+| `SMTP_TLS` | `true` | STARTTLS, usual on 587 |
+| `SMTP_SSL` | `false` | `true` for TLS from the start, usual on 465 |
+| `MAIL_FROM` | `LegalCMS <no-reply@example.com>` | Must be an address the SMTP account may send as |
+| `MAIL_LINK_SCHEME` | `https` | Links use the firm's own address the request came in on |
+
+ColdFusion needs its `mail` package: `box install` adds it on a new server
+(`cfpm install mail`); on an existing one run `box cfpm install mail` and
+restart.
+
+Without `SMTP_HOST`, a development server (`ENVIRONMENT=development`) writes the
+message, link included, to `app/logs/app.log` instead of sending it. Any other
+environment sends nothing and logs an error; the person sees the usual answer
+and gets no email.
+
+## Virus scanner (ClamAV)
+
+Every uploaded and generated file is scanned before anyone can download it.
+On a production server (`ENVIRONMENT=production`) a file that has not passed
+the scan is never served, so **install the scanner before the first upload**:
+a file stored while the scanner is missing or down stays closed, and there is
+no rescan yet.
+
+LegalCMS runs `clamdscan`, which hands each file to the `clamd` daemon. Allow
+about 1.5 GB of memory for the daemon's signatures.
+
+### Ubuntu or Debian
+
+```bash
+sudo apt-get update && sudo apt-get install -y clamav clamav-daemon
+```
+
+```bash
+sudo systemctl stop clamav-freshclam && sudo freshclam
+```
+
+```bash
+sudo systemctl enable --now clamav-freshclam clamav-daemon
+```
+
+The packaged `/etc/clamav/clamd.conf` already listens on a local socket
+(`LocalSocket /var/run/clamav/clamd.ctl`, `LocalSocketMode 666`), which is
+what `clamdscan` uses; leave it as it is. `clamav-freshclam` keeps the
+signatures up to date. Check the daemon is running:
+
+```bash
+systemctl status clamav-daemon --no-pager
+```
+
+### macOS (Homebrew)
+
+```bash
+brew install clamav
+```
+
+```bash
+cd "$(brew --prefix)/etc/clamav" && cp freshclam.conf.sample freshclam.conf && cp clamd.conf.sample clamd.conf
+```
+
+In both new files delete the line that says only `Example`. In `clamd.conf`
+also set `LocalSocket $(brew --prefix)/var/run/clamav/clamd.sock` (write the
+path out, for example `/opt/homebrew/var/run/clamav/clamd.sock`) and create
+that folder. Then fetch the signatures and start the daemon:
+
+```bash
+freshclam && clamd
+```
+
+### Point LegalCMS at it
+
+In `.env`:
+
+| Setting | Example | |
+| --- | --- | --- |
+| `DOCUMENTS_SCAN_COMMAND` | `/usr/bin/clamdscan` | `/opt/homebrew/bin/clamdscan` on a Mac. Empty: files are stored as not scanned |
+| `DOCUMENTS_ALLOW_UNSCANNED` | empty | Lets unscanned files be downloaded. Empty means yes only in development; production ignores it |
+
+Restart the server. Then check, as the user ColdFusion runs as, that a clean
+file passes and the standard EICAR test file is caught:
+
+```bash
+echo "hello" > /tmp/clean.txt && clamdscan --no-summary --fdpass /tmp/clean.txt
+```
+
+```bash
+printf 'X5O!P%%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > /tmp/eicar.txt && clamdscan --no-summary --fdpass /tmp/eicar.txt
+```
+
+The first prints `/tmp/clean.txt: OK`, the second `/tmp/eicar.txt:
+Eicar-Signature FOUND` (the name varies by version). Finally
+`GET /api/v1/health` should show `"malwareScanner":"ok"`, and Firm › Firm
+details shows **Malware scanner: Answering**. `not_configured` means
+`DOCUMENTS_SCAN_COMMAND` is empty; `not_answering` means the command ran but
+did not pass a clean file, which is usually `clamd` not running or its socket
+not readable.

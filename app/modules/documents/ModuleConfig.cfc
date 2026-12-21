@@ -18,6 +18,7 @@
  *                              downloaded. Defaults to true only when
  *                              ENVIRONMENT is development; anywhere else an
  *                              unscanned file stays closed until scanned.
+ *                              Ignored in production, which never allows it.
  *   DOCUMENTS_MAX_UPLOAD_MB    the upload size cap, 25 by default.
  */
 component {
@@ -45,6 +46,11 @@ component {
 			allow = environment == "development" ? "true" : "false";
 		}
 
+		// Production never serves an unscanned file, whatever the setting says.
+		if ( environment == "production" ) {
+			allow = "false";
+		}
+
 		var megabytes   = trim( getSystemSetting( "DOCUMENTS_MAX_UPLOAD_MB", "25" ) );
 
 		settings = {
@@ -57,6 +63,17 @@ component {
 	}
 
 	function onLoad(){
+		var scanner = wirebox.getInstance( "FileScanner@documents" );
+
+		wirebox.getInstance( "HealthRegistry@core" ).registerCheck( "malwareScanner", () => scanner.health() );
+
+		// A firm export (Core) includes this firm's stored files.
+		var documentService = wirebox.getInstance( "DocumentService@documents" );
+
+		wirebox
+			.getInstance( "FirmExportRegistry@core" )
+			.registerFiles( "documents", ( firmId ) => documentService.exportableFiles( firmId ) );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(

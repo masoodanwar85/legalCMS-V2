@@ -17,6 +17,7 @@ component singleton accessors="true" {
 	property name="passwordService" inject="PasswordService@core";
 	property name="tenantContext"   inject="TenantContext@core";
 	property name="apiTokens"       inject="ApiTokenService@core";
+	property name="twoStep"         inject="TwoStepService@core";
 	property name="settings"        inject="coldbox:moduleSettings:core";
 	property name="log"             inject="logbox:logger:{this}";
 
@@ -55,26 +56,130 @@ component singleton accessors="true" {
 	}
 
 	/**
-	 * Verify the credentials and issue a sign-in token for the current firm.
+	 * Verify the credentials and, unless a second step is needed, issue a
+	 * sign-in token for the current firm.
 	 *
-	 * @return { user, token, expiresAt }. `token` is the plain value, returned
-	 *         exactly once; only its hash is stored.
+	 * @return `{ user, token, expiresAt }` when signed in. `token` is the plain
+	 *         value, returned exactly once; only its hash is stored.
+	 *         `{ user, twoStep, challenge, expiresAt }` when a code is needed
+	 *         first (`two_step`) or the firm requires two-step and the user
+	 *         has not set it up (`setup`). No token exists yet in either case.
 	 */
 	struct function signIn( required string email, required string password ){
-		var user      = verifyCredentials( arguments.email, arguments.password );
+		var user   = verifyCredentials( arguments.email, arguments.password );
+		var firmId = tenantContext.getCurrentTenantId();
+
+		if ( twoStep.isEnabled( user.getId() ) ) {
+			return secondStep( user, "two_step" );
+		}
+
+		if ( twoStep.isRequired( firmId ) ) {
+			return secondStep( user, "setup" );
+		}
+
+		return issueSession( user );
+	}
+
+	/**
+	 * The second step: a code from the app, or a recovery code.
+	 *
+	 * @throws Auth.InvalidChallenge   when the challenge is unknown, spent or expired.
+	 * @throws Auth.InvalidCredentials when the code is wrong.
+	 */
+	struct function completeTwoStep( required string challenge, string code = "", string recoveryCode = "" ){
+		var opened = twoStep.openChallenge( arguments.challenge, "two_step" );
+		var user   = activeUser( opened.userId );
+		var passed = len( trim( arguments.recoveryCode ) )
+			? twoStep.checkRecoveryCode( user.getId(), arguments.recoveryCode )
+			: twoStep.checkCode( user.getId(), arguments.code );
+
+		if ( !passed ) {
+			twoStep.failChallenge( opened.id );
+			log.warn( "Wrong two-step code for user [#user.getId()#] on firm [#tenantContext.getCurrentTenantId()#]." );
+			throw( type = "Auth.InvalidCredentials", message = "That code is not right." );
+		}
+
+		twoStep.spendChallenge( opened.id );
+
+		return issueSession( user );
+	}
+
+	/**
+	 * Setting two-step up while signing in, when the firm requires it.
+	 *
+	 * @return { secret, uri }
+	 */
+	struct function beginRequiredSetup( required string challenge ){
+		var opened = twoStep.openChallenge( arguments.challenge, "setup" );
+
+		return twoStep.beginSetup( activeUser( opened.userId ) );
+	}
+
+	/**
+	 * @return `{ user, token, expiresAt, recoveryCodes }`
+	 * @throws Auth.InvalidCode when the code is wrong; the attempt is counted.
+	 */
+	struct function confirmRequiredSetup( required string challenge, required string code ){
+		var opened = twoStep.openChallenge( arguments.challenge, "setup" );
+		var user   = activeUser( opened.userId );
+		var codes  = [];
+
+		try {
+			codes = twoStep.confirmSetup( user, arguments.code );
+		} catch ( any e ) {
+			if ( e.type == "Auth.InvalidCode" ) {
+				twoStep.failChallenge( opened.id );
+			}
+			rethrow;
+		}
+
+		twoStep.spendChallenge( opened.id );
+
+		var result = issueSession( user );
+
+		result[ "recoveryCodes" ] = codes;
+
+		return result;
+	}
+
+	/** @return `{ user, token, expiresAt }` */
+	private struct function issueSession( required core.models.auth.User user ){
 		var firmId    = tenantContext.getCurrentTenantId();
 		var expiresAt = dateAdd( "n", sessionMinutes(), now() );
 
 		var token = apiTokens.issue(
 			firmId    = firmId,
-			userId    = user.getId(),
+			userId    = arguments.user.getId(),
 			name      = "Web sign-in",
-			expiresAt = expiresAt
+			expiresAt = expiresAt,
+			signIn    = true
 		);
 
-		log.info( "User [#user.getId()#] signed in on firm [#firmId#]." );
+		log.info( "User [#arguments.user.getId()#] signed in on firm [#firmId#]." );
 
-		return { "user" : user, "token" : token.getPlainToken(), "expiresAt" : expiresAt };
+		return { "user" : arguments.user, "token" : token.getPlainToken(), "expiresAt" : expiresAt };
+	}
+
+	private struct function secondStep( required core.models.auth.User user, required string purpose ){
+		var issued = twoStep.issueChallenge( arguments.user.getId(), arguments.purpose );
+
+		return {
+			"user"      : arguments.user,
+			"twoStep"   : arguments.purpose,
+			"challenge" : issued.challenge,
+			"expiresAt" : issued.expiresAt
+		};
+	}
+
+	/** The challenge's user, if they can still sign in here. */
+	private core.models.auth.User function activeUser( required numeric userId ){
+		var user = userRepository.findById( arguments.userId );
+
+		if ( isNull( user ) || !user.isActive() || !user.belongsToFirm( tenantContext.getCurrentTenantId() ) ) {
+			throw( type = "Auth.InvalidChallenge", message = "That sign-in has expired. Sign in again." );
+		}
+
+		return user;
 	}
 
 	/**

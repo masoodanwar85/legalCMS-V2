@@ -22,6 +22,11 @@ component {
          * You register tasks with the task() method and get back a ColdBoxScheduledTask object
          * that you can use to register your tasks configurations.
          */
+
+        // Firm exports are kept for a day; this deletes the files after.
+        task( "purge-firm-exports" )
+            .call( () => getInstance( "FirmExportService@core" ).purgeExpired() )
+            .everyHour();
     }
 
     /**
