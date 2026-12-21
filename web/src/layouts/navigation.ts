@@ -195,6 +195,12 @@ export const NAVIGATION: NavEntry[] = [
         route: '/setup/workflows',
         permission: 'tasks.view',
       },
+      {
+        label: 'AI providers',
+        icon: 'pi pi-sparkles',
+        route: '/setup/ai-providers',
+        permission: 'ai.providers.manage',
+      },
     ],
   },
 ]

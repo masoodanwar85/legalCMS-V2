@@ -28,6 +28,7 @@ Looking for what is built and what is still to come? See the
 | [Documents and templates](documents-and-templates.md) | Uploading, versions, approval, and generating documents |
 | [Billing](billing.md) | Rates, costs agreements, time, disbursements, invoices and payments |
 | [Trust money](trust.md) | Trust accounts, ledgers, receipts, payments and reconciliation |
+| [AI providers](ai-providers.md) | Adding the firm's AI services and their keys, testing them, and choosing which are used |
 | [Wills and estates](wills-and-estates.md) | Wills, safe custody of originals, probate, and an estate's assets, debts, money and beneficiaries |
 
 ## How it fits together

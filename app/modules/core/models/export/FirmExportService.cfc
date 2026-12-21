@@ -355,7 +355,7 @@ component singleton {
 			& "files/    the stored files, by module, under the storage key the tables refer to." & nl
 			& "          A file that has not passed the malware scan is not included." & nl & nl
 			& "Left out on purpose: password hashes, sign-in and integration token hashes," & nl
-			& "two-step secrets and recovery codes, password reset links." & nl & nl
+			& "two-step secrets and recovery codes, password reset links, AI provider keys." & nl & nl
 			& "Tables and rows:" & nl;
 		var names = structKeyArray( arguments.counts );
 

@@ -7,9 +7,9 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 121 |
+| Built | 122 |
 | Not planned | 7 |
-| Not scheduled yet (later modules) | 75 |
+| Not scheduled yet (later modules) | 74 |
 | **Total** | **203** |
 
 Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_log`,
@@ -212,7 +212,7 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | F04 Legal Research and Knowledge Management | `knowledge_items` | Not scheduled |
 | F04 Legal Research and Knowledge Management | `research_references` | Not scheduled |
 | F05 Management Dashboard | `dashboard_preferences` | Not scheduled |
-| G01 AI Foundation | `ai_providers` | Not scheduled |
+| G01 AI Foundation | `ai_providers` | Built |
 | G01 AI Foundation | `ai_models` | Not scheduled |
 | G01 AI Foundation | `ai_prompt_versions` | Not scheduled |
 | G01 AI Foundation | `ai_runs` | Not scheduled |
