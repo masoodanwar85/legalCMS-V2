@@ -6,12 +6,13 @@ clients pay into the **office** account. Money held in trust is
 
 > **Check the bill before you send it.** The software does not check that a bill
 > meets the Legal Profession Uniform Law or tax invoice rules, or whether costs
-> disclosure was needed or adequate. It also cannot yet print or email an
-> invoice.
+> disclosure was needed or adequate.
 
 **Permissions:** View billing and Manage billing cover time, disbursements,
-costs and draft invoices. **Issue invoices**, **Record payments** and **Set
+costs and draft invoices, and downloading an invoice as a PDF. **Issue
+invoices** (which also covers emailing them), **Record payments** and **Set
 billing rates** are separate, and the starting staff role does not have them.
+**Manage firm settings** is needed to change the invoice details.
 
 ## Screens
 
@@ -21,9 +22,21 @@ billing rates** are separate, and the starting staff role does not have them.
 | Matter page › Costs card | How the matter is charged, estimates, disclosures and agreements |
 | Billing › My time | Your timer and the time you recorded |
 | Billing › Invoices | All invoices: owing, issued, drafts or all |
-| An invoice's page | Its lines, totals, credits and payments |
+| An invoice's page | Its lines, totals, credits, payments and the emails that carried it |
 | Billing › Payments | Money received, and what is not yet put against an invoice |
 | Setup › Billing rates | Each person's hourly rate |
+| Setup › Invoice details | What is printed on every invoice: the firm's name, ABN, how to pay |
+
+## Set what your invoices say
+
+1. Open Setup › Invoice details.
+2. Enter the **Firm name on invoices**, **ABN**, **Heading** (it says "Invoice"
+   unless you change it), **How to pay** and any **Text at the end**, such as a
+   notice your bills must carry. Choose **Save**.
+
+The address, phone and email come from your first active office, on Firm ›
+Offices & teams. The software supplies no legal wording: have a lawyer check
+yours.
 
 ## Set an hourly rate
 
@@ -69,8 +82,19 @@ Minutes are rounded up to the billing unit. Time cannot be recorded for a future
 date. You record your own time only, and your login must be
 [linked to a staff record](firm-staff-and-access.md#add-a-staff-member).
 
-**Check the entry before you save it.** There is no button yet to change or
-write off time.
+## Correct or write off time
+
+Choose the pencil beside the entry, on the matter's **Billing** card or in
+Billing › My time. Only unbilled time has one. If it is on a draft invoice,
+remove it from the draft first.
+
+- **Correct**: change the date, minutes, description or whether it is
+  chargeable. Changing anything but the description works out the amount again
+  at the rate in force on that day.
+- **Change amount**: charge less or more than was worked out, with a reason. The
+  time stays as recorded. After this only the description can be corrected.
+- **Write off**: the time stays on the matter, with your reason, and is never
+  billed. **This cannot be undone.**
 
 ## Add a disbursement
 
@@ -85,17 +109,37 @@ so the client is not charged twice.
 
 ## Prepare and issue an invoice
 
-1. On the matter, under **Billing**, choose **Draft invoice from unbilled**. All
-   unbilled time and disbursements go on it.
+1. On the matter, under **Billing**, choose **Draft invoice**. All unbilled time
+   and disbursements are ticked. Untick what should wait for a later bill, and
+   choose **Draft invoice**.
 2. Check the lines. Remove one with the button beside it; it goes back to
-   unbilled. Use **Add a line** for anything else, **including a fixed fee**,
-   which is not added by itself.
+   unbilled. **Add unbilled work** puts more on. Use **Add a line** for anything
+   else, **including a fixed fee**, which is not added by itself.
+   **Download PDF** shows how it will look, marked as a draft.
 3. Choose **Issue**, set a due date or leave it empty for the firm's normal
    terms (30 days unless changed), and choose **Issue now**.
 
 Issuing gives the invoice its number and **fixes it for good**. A draft can be
 changed or removed with **Discard draft**; an issued invoice can only be
 credited.
+
+## Email an invoice, or print it
+
+Open the issued invoice.
+
+- **Email to client** opens a message with the invoice attached as a PDF. It is
+  addressed to the main email on the client's contact page. Check the address
+  and the wording, then choose **Send**. Replies come to your own email address.
+- **Download PDF** saves it to print or send yourself.
+
+**Emails** on the invoice lists each one: when, to whom, by whom, and the exact
+PDF that went. "Not sent" means the mail server refused it. "Not confirmed" means
+the server stopped before it could tell: ask the client before sending again.
+"Sent" means the mail server accepted it, not that the client has read it. If an
+address does not exist, the notice comes back to the server's own sending
+address, not to you.
+
+Emails need [outgoing mail](../setup.md#outgoing-mail) set up on the server.
 
 ## Credit an invoice
 
@@ -130,9 +174,7 @@ is overdue.
 
 ## Not available yet
 
-- Changing, adjusting or writing off time, and changing or writing off a
-  disbursement, from the screen.
+- Changing or writing off a disbursement from the screen.
 - Recording time for someone else.
-- Choosing which unbilled items go on a draft. Draft them all, then remove lines.
 - Attaching receipts to disbursements.
-- Printing, PDF or emailing of invoices, statements, refunds and interest.
+- Statements of account, refunds and interest, and a credit note as a PDF.

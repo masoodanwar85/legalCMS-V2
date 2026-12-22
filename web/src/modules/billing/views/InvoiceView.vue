@@ -15,7 +15,10 @@ import {
   addInvoiceLine,
   creditInvoice,
   discardInvoice,
+  downloadInvoice,
+  downloadSentInvoice,
   dropInvoiceLine,
+  emailBadge,
   formatMinutes,
   formatMoney,
   getInvoice,
@@ -24,13 +27,17 @@ import {
   newIdempotencyKey,
   updateInvoice,
   type Invoice,
+  type InvoiceEmail,
   type TaxCode,
 } from '../api'
+import ChooseWorkDialog from '../components/ChooseWorkDialog.vue'
+import EmailInvoiceDialog from '../components/EmailInvoiceDialog.vue'
 
 /**
  * One invoice. A draft can gain and lose lines and be thrown away; issuing
  * numbers it and fixes it for good. An issued invoice is reduced only by a
- * credit note, and shows its payments.
+ * credit note, can be emailed to the client, and shows its payments and the
+ * emails that carried it. Either can be downloaded as a PDF.
  */
 const props = defineProps<{ id: string }>()
 
@@ -107,6 +114,37 @@ async function discard() {
     router.push({ name: 'matter', params: { id: invoice.value!.matterId } })
   })
 }
+
+const choosing = ref(false)
+
+// ---- PDF and email -----------------------------------------------------------------------
+
+const emailing = ref(false)
+const downloading = ref(false)
+
+async function download(work: () => Promise<void>) {
+  downloading.value = true
+  try {
+    await work()
+  } catch (e) {
+    failure.value = messageOf(e)
+  } finally {
+    downloading.value = false
+  }
+}
+
+async function onEmailed(email: InvoiceEmail) {
+  if (email.status === 'sent') {
+    notice.value = `Emailed to ${email.sentTo.replace(/,/g, ', ')}.`
+  } else if (email.status === 'logged') {
+    notice.value =
+      'This is a test server with no email set up, so the email was written to its log and not sent.'
+  }
+  await load()
+}
+
+const sentAt = (email: InvoiceEmail) =>
+  new Date(email.createdAt).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' })
 
 // ---- issue -------------------------------------------------------------------------------
 
@@ -193,6 +231,13 @@ const saveCredit = () =>
           <div class="row">
             <Button
               v-if="canManage"
+              label="Add unbilled work"
+              icon="pi pi-list-check"
+              text
+              @click="choosing = true"
+            />
+            <Button
+              v-if="canManage"
               label="Add a line"
               icon="pi pi-plus"
               text
@@ -211,6 +256,19 @@ const saveCredit = () =>
               text
               severity="danger"
               @click="discard"
+            />
+            <Button
+              v-if="!isDraft && canIssue"
+              label="Email to client"
+              icon="pi pi-envelope"
+              @click="emailing = true"
+            />
+            <Button
+              label="Download PDF"
+              icon="pi pi-download"
+              text
+              :loading="downloading"
+              @click="download(() => downloadInvoice(invoice!.id))"
             />
             <Button
               v-if="!isDraft && canIssue && invoice.outstanding !== '0.00'"
@@ -338,6 +396,45 @@ const saveCredit = () =>
         </template>
       </Card>
 
+      <Card v-if="invoice.emails?.length" class="block">
+        <template #title>Emails</template>
+        <template #content>
+          <DataTable :value="invoice.emails" data-key="id" size="small">
+            <Column header="When">
+              <template #body="{ data }">{{ sentAt(data) }}</template>
+            </Column>
+            <Column header="To">
+              <template #body="{ data }">
+                {{ data.sentTo.replace(/,/g, ', ') }}
+                <span v-if="data.copiedTo" class="hint small">
+                  copy to {{ data.copiedTo.replace(/,/g, ', ') }}
+                </span>
+              </template>
+            </Column>
+            <Column field="sentByName" header="By" />
+            <Column header="">
+              <template #body="{ data }">
+                <Tag
+                  :value="emailBadge(data.status).label"
+                  :severity="emailBadge(data.status).severity"
+                />
+              </template>
+            </Column>
+            <Column header="">
+              <template #body="{ data }">
+                <Button
+                  icon="pi pi-download"
+                  text
+                  size="small"
+                  aria-label="Download the PDF that was attached"
+                  @click="download(() => downloadSentInvoice(data.id))"
+                />
+              </template>
+            </Column>
+          </DataTable>
+        </template>
+      </Card>
+
       <Card v-if="invoice.creditNotes?.length" class="block">
         <template #title>Credit notes</template>
         <template #content>
@@ -387,6 +484,14 @@ const saveCredit = () =>
           </form>
         </template>
       </Card>
+
+      <ChooseWorkDialog
+        v-model:visible="choosing"
+        :matter-id="invoice.matterId"
+        :invoice-id="invoice.id"
+        @done="(changed) => (invoice = changed)"
+      />
+      <EmailInvoiceDialog v-model:visible="emailing" :invoice-id="invoice.id" @sent="onEmailed" />
     </template>
   </div>
 </template>

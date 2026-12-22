@@ -52,6 +52,8 @@ reversing the trust payment.
 | `payments` | Money received: date, method, amount, the payer's reference, the Idempotency-Key, and a reversal with its reason |
 | `payment_allocations` | How much of a payment went to which invoice |
 | `credit_notes` | Numbered credits against an issued invoice, with the GST part and the reason |
+| `invoice_settings` | One row per firm: the name, ABN, heading, payment details and closing text printed on its invoices |
+| `invoice_emails` | Each time an invoice was emailed: to whom, the message, whether it went (`sending`, `sent`, `failed`, `logged`), the stored PDF and the Idempotency-Key |
 
 Every table has `firm_id`, and every child row uses a composite
 `(x_id, firm_id)` key, so it can never point into another firm. Links to a
@@ -96,6 +98,22 @@ number is taken from the `invoice` sequence (`INV000001`) only when issuing,
 after the version and the total are checked, so a refused issue leaves no
 gap. Credit notes do not take a key yet.
 
+**An invoice is emailed once per key, and kept as sent.** `POST
+/invoices/:id/email` needs an `Idempotency-Key` too. The row is saved as
+`sending` before the mail server is called and marked after, so a crash in
+between shows as "not confirmed" and is never sent again by itself. A refused
+send is `failed` (still 201: the attempt is on record), and is tried again with
+a new key. The PDF is stored with the row, because the firm's details and what
+is paid can change after. In development without SMTP the status is `logged`.
+
+**The firm writes the wording.** `InvoicePage` prints what the invoice holds and
+what the firm entered in its invoice details; the heading is "Invoice" until the
+firm changes it. Changing those details needs `firm.settings.manage`, because
+the bank account clients pay into is one of them.
+
+**Chosen work makes a draft or nothing.** `POST /invoices` takes `timeEntryIds`
+and `disbursementIds`; if one cannot be billed the draft is not made.
+
 **Allocation is checked under a lock.** Allocating a payment locks the
 payment, then the invoice, and refuses more than either has left. Credits
 lock the invoice the same way. Numbering estimates locks the matter row, so
@@ -134,7 +152,9 @@ checked against the legislation, so nothing here claims to meet them:
   check the layout before it is sent to a client.
 - Whether a costs disclosure or agreement was required, or adequate. The
   module records what was done; it does not judge it.
-- A PDF of an invoice, and sending it.
+- A credit note as a PDF, and telling when an emailed invoice bounced.
+- An emailed invoice in the matter's communications list. It is on the matter's
+  timeline and on the invoice.
 - Part of a time entry on one invoice and the rest on another.
 - Refunds of an overpayment, interest on unpaid costs, and statements.
 - Choosing whose timer to start: a timer is always the user's own staff
@@ -155,10 +175,15 @@ checked against the legislation, so nothing here claims to meet them:
 | `GET /timers`, `POST /timers`, `POST /timers/:id/stop` | `billing.manage` | The user's running timer (`{}` if none); start; stop records the time |
 | `GET/POST/PATCH /disbursements…`, `/disbursements/:id/writeoff`, `/attach` | `billing.view`, `billing.manage` | Disbursements and their receipts |
 | `GET /invoices[?matterId=&status=&unpaid=]`, `GET /invoices/:id` | `billing.view` | With lines, payments, credits and what is owed |
-| `POST /invoices`, `PATCH /invoices/:id`, `DELETE /invoices/:id` | `billing.manage` | A draft (`includeUnbilled` fills it); change or discard a draft |
+| `POST /invoices`, `PATCH /invoices/:id`, `DELETE /invoices/:id` | `billing.manage` | A draft (`includeUnbilled` fills it, or `timeEntryIds` and `disbursementIds` choose); change or discard a draft |
 | `POST /invoices/:id/charge`, `/line`, `/dropline` | `billing.manage` | `{ timeEntryIds, disbursementIds }`; a fee or other line; remove a line |
 | `POST /invoices/:id/issue` | `billing.issue` | `Idempotency-Key` header, `{ version, dueOn? }`; issued today |
 | `POST /invoices/:id/credit` | `billing.issue` | `{ amount, reason }`: a credit note, 201 |
+| `GET /invoice-pdfs/:id` | `billing.view` | The invoice as a PDF, made when asked |
+| `GET /invoice-email-drafts/:id` | `billing.issue` | What an email of the invoice would say, and to whom |
+| `POST /invoices/:id/email` | `billing.issue` | `Idempotency-Key` header, `{ to, cc?, subject, body }`: 201 with the email and its status |
+| `GET /invoice-email-files/:id` | `billing.view` | The PDF an email carried |
+| `GET /invoice-settings`, `PATCH /invoice-settings` | `billing.view`, `firm.settings.manage` | What the firm prints on its invoices |
 | `GET /invoice-totals` | `billing.view` | What the unpaid invoices the user may see add up to, and the overdue part (due before today). For the dashboard |
 | `GET /payments[?status=&unallocated=]`, `GET /payments/:id`, `POST /payments` | `billing.view`, `billing.payments` | `Idempotency-Key` header on create |
 | `POST /payments/:id/allocate`, `/reverse` | `billing.payments` | `{ invoiceId, amount }`; `{ reason, version }` |
@@ -189,17 +214,19 @@ The owner can give issuing, payments and rates to a role, such as accounts.
 ## Screens
 
 - **Matter page, Billing card**: unbilled, billed and owed totals and the
-  estimate used; record time, add a disbursement, draft an invoice from
-  everything unbilled; the matter's time, disbursements and invoices.
+  estimate used; record time, add a disbursement, correct, adjust or write off
+  unbilled time, draft an invoice from the work chosen; the matter's time,
+  disbursements and invoices.
 - **Matter page, Costs card**: charging rules, estimates, disclosures and
   agreements, and signing an agreement.
 - **Billing › My time** (`/billing/time`): the running timer and the user's
   time.
 - **Billing › Invoices** (`/billing/invoices`) and an **invoice page**: lines,
-  charging more, issuing, credits and payments.
+  charging more, issuing, the PDF, emailing it, credits and payments.
 - **Billing › Payments** (`/billing/payments`): record and allocate payments,
   and reverse one.
 - **Setup › Billing rates** (`/setup/billing-rates`).
+- **Setup › Invoice details** (`/setup/invoice-details`).
 - **Setup › Numbering** shows the invoice and credit note sequences.
 
 ## Settings
@@ -229,6 +256,9 @@ The owner can give issuing, payments and rates to a role, such as accounts.
 - walls hide a matter's invoices, payments and totals from the person
   walled off;
 - time on a draft cannot be written off;
+- chosen work goes on a draft, or no draft is made;
+- the PDF escapes what it prints and marks a draft; an email goes once per key,
+  keeps its PDF, and a failed one is never called sent;
 - another firm cannot read or change any of it: invoices, time, timers,
   disbursements, agreements, rules, rates and payments.
 

@@ -17,7 +17,6 @@ import type { Matter } from '@/modules/matters/api'
 import {
   PAID_FROM,
   createDisbursement,
-  createInvoice,
   formatMinutes,
   formatMoney,
   labelOf,
@@ -34,11 +33,13 @@ import {
   type TaxCode,
   type TimeEntry,
 } from '../api'
+import ChooseWorkDialog from './ChooseWorkDialog.vue'
+import TimeEntryDialog from './TimeEntryDialog.vue'
 
 /**
  * A matter's billing: what it has cost so far against the estimate, its
  * time and disbursements, and its invoices. Record time or a disbursement,
- * or start a draft invoice from everything unbilled.
+ * put unbilled time right, or start a draft invoice from the work chosen.
  */
 const props = defineProps<{ matter: Matter }>()
 
@@ -146,17 +147,9 @@ async function saveDisbursement() {
 
 // ---- invoices --------------------------------------------------------------------------
 
-async function draftInvoice() {
-  busy.value = true
-  try {
-    const made = await createInvoice({ matterId: props.matter.id, includeUnbilled: true })
-    router.push({ name: 'invoice', params: { id: made.id } })
-  } catch (e) {
-    failure.value = messageOf(e)
-  } finally {
-    busy.value = false
-  }
-}
+const choosing = ref(false)
+/** The time entry being changed. */
+const changing = ref<number | null>(null)
 
 const openInvoice = (id: number) => router.push({ name: 'invoice', params: { id } })
 </script>
@@ -211,12 +204,11 @@ const openInvoice = (id: number) => router.push({ name: 'invoice', params: { id 
           @click="mode = 'disbursement'"
         />
         <Button
-          label="Draft invoice from unbilled"
+          label="Draft invoice"
           icon="pi pi-file"
           text
           size="small"
-          :loading="busy"
-          @click="draftInvoice"
+          @click="choosing = true"
         />
       </div>
 
@@ -324,6 +316,18 @@ const openInvoice = (id: number) => router.push({ name: 'invoice', params: { id 
             />
           </template>
         </Column>
+        <Column v-if="canManage" header="">
+          <template #body="{ data }">
+            <Button
+              v-if="data.billingState === 'unbilled'"
+              icon="pi pi-pencil"
+              text
+              size="small"
+              aria-label="Change time"
+              @click="changing = data.id"
+            />
+          </template>
+        </Column>
       </DataTable>
 
       <h4>Disbursements</h4>
@@ -366,6 +370,13 @@ const openInvoice = (id: number) => router.push({ name: 'invoice', params: { id 
         </li>
         <li v-if="!invoices.length" class="hint">No invoices.</li>
       </ul>
+
+      <ChooseWorkDialog
+        v-model:visible="choosing"
+        :matter-id="matter.id"
+        @done="(made) => openInvoice(made.id)"
+      />
+      <TimeEntryDialog :entry-id="changing" @close="changing = null" @saved="load" />
     </template>
   </Card>
 </template>

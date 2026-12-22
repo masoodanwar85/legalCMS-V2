@@ -3,8 +3,8 @@
  * rewrite history, numbered estimates, signed agreements, time priced when
  * recorded, disbursements that are recovered once and never when trust paid
  * them, drafts that reserve their charges, issuing once, credit notes,
- * idempotent payments, and every read and write kept inside the firm and
- * behind the matter's walls.
+ * idempotent payments, invoices as PDFs emailed once, and every read and
+ * write kept inside the firm and behind the matter's walls.
  *
  * Fixtures are invented names and `example.test` style addresses.
  *
@@ -25,6 +25,8 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		variables.intakeService   = getInstance( "IntakeService@clients" );
 		variables.conflictService = getInstance( "ConflictService@clients" );
 		variables.timeLinks       = getInstance( "TimeAllocationRepository@billing" );
+		variables.invoiceDelivery = prepareMock( getInstance( "InvoiceDeliveryService@billing" ) );
+		variables.emailAddresses  = getInstance( "ContactEmailRepository@clients" );
 		cleanup();
 
 		variables.firm  = firms.createFirm( name = "Billing One", slug = PREFIX & "one" );
@@ -419,6 +421,226 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "choosing what goes on a bill", function(){
+
+				it( "drafts only the chosen work, and leaves the rest unbilled", function(){
+					var matter = openMatter( "Cora Choose", "Choose test" );
+					var wanted = recordTime( matter.id, 60, "2020-04-01", clerkToken );
+					var later  = recordTime( matter.id, 30, "2020-04-02", clerkToken );
+					var outlay = call( "/api/v1/disbursements", "POST", { matterId : matter.id, incurredOn : "2020-04-01", description : "Search", amountExGst : "20", paidFrom : "firm" }, clerkToken ).body.data;
+					var draft  = call( "/api/v1/invoices", "POST", { matterId : matter.id, timeEntryIds : [ wanted.id ], disbursementIds : [ outlay.id ] }, clerkToken );
+
+					expect( draft.status ).toBe( 201, serializeJSON( draft.body ) );
+					expect( draft.body.data.lines.len() ).toBe( 2 );
+					expect( draft.body.data.subtotalExGst ).toBe( "320.00" );
+					expect( call( "/api/v1/time-entries/#later.id#", "GET", {}, clerkToken ).body.data.billingState ).toBe( "unbilled" );
+				} );
+
+				it( "makes no draft at all when one of the chosen charges cannot be billed", function(){
+					var matter = openMatter( "Dina Denied", "Denied test" );
+					var other  = openMatter( "Olga Elsewhere", "Another matter" );
+					var fine   = recordTime( matter.id, 60, "2020-04-01", clerkToken );
+					var wrong  = recordTime( other.id, 60, "2020-04-01", clerkToken );
+
+					expect( call( "/api/v1/invoices", "POST", { matterId : matter.id, timeEntryIds : [ fine.id, wrong.id ] }, clerkToken ).status ).toBe( 422 );
+					expect( call( "/api/v1/invoices", "GET", { matterId : matter.id }, clerkToken ).body.meta.total ).toBe( 0 );
+					expect( call( "/api/v1/time-entries/#fine.id#", "GET", {}, clerkToken ).body.data.billingState ).toBe( "unbilled" );
+				} );
+
+			} );
+
+			describe( "the invoice as a PDF, and emailing it", function(){
+
+				beforeEach( function(){
+					variables.mailMock = createEmptyMock( "core.models.mail.MailService" ).$( "send", "sent" ).$( "canSend", true );
+					invoiceDelivery.$property( propertyName = "mail", mock = mailMock );
+					// What is printed is read from the page given to the renderer. Rendering itself has its own test.
+					variables.pdfMock = createEmptyMock( "documents.models.PdfWriter" ).$( "render", charsetDecode( "%PDF- a stand-in", "utf-8" ) );
+					invoiceDelivery.$property( propertyName = "pdfWriter", mock = pdfMock );
+				} );
+
+				afterEach( function(){
+					invoiceDelivery.$property( propertyName = "mail", mock = getInstance( "MailService@core" ) );
+					invoiceDelivery.$property( propertyName = "pdfWriter", mock = getInstance( "PdfWriter@documents" ) );
+				} );
+
+				it( "prints the firm's details, and only someone who manages firm settings sets them", function(){
+					var before = call( "/api/v1/invoice-settings", "GET", {}, clerkToken ).body.data;
+
+					expect( call( "/api/v1/invoice-settings", "PATCH", { paymentDetails : "Pay me instead", version : before.version }, clerkToken ).status ).toBe( 403 );
+
+					var badAbn = call( "/api/v1/invoice-settings", "PATCH", { abn : "12 345 678 901", version : before.version }, ownerToken );
+
+					expect( badAbn.status ).toBe( 422 );
+					expect( badAbn.body.error.fieldErrors ).toHaveKey( "abn" );
+
+					// The Australian Taxation Office's own published ABN, as a valid number.
+					var saved = call(
+						"/api/v1/invoice-settings",
+						"PATCH",
+						{ legalName : "Billing One Pty Ltd", abn : "51 824 753 556", heading : "Tax invoice", paymentDetails : "BSB 000-000#chr( 10 )#Account 1234", version : before.version },
+						ownerToken
+					);
+
+					expect( saved.status ).toBe( 200, serializeJSON( saved.body ) );
+					expect( saved.body.data.abn ).toBe( "51824753556" );
+					expect( call( "/api/v1/invoice-settings", "PATCH", { heading : "x", version : before.version }, ownerToken ).status ).toBe( 409 );
+
+					// The other firm still has none of it.
+					expect( call( "/api/v1/invoice-settings", "GET", {}, otherOwnerToken, "#PREFIX#two.test" ).body.data.paymentDetails ).toBe( "" );
+
+					var text = printed( issuedInvoice( "Pip Printed", 60 ).id );
+
+					expect( text ).toInclude( "Billing One Pty Ltd" );
+					expect( text ).toInclude( "51 824 753 556" );
+					expect( text ).toInclude( "Tax invoice" );
+					expect( text ).toInclude( "Pip Printed" );
+					expect( text ).toInclude( "Account 1234" );
+					expect( text ).toInclude( "$330.00" );
+				} );
+
+				it( "says a draft is a draft, and does not say how to pay it", function(){
+					var matter = openMatter( "Dot Draft", "Draft <b>test</b>" );
+					var draft  = call( "/api/v1/invoices", "POST", { matterId : matter.id }, clerkToken ).body.data;
+					var text   = printed( draft.id );
+
+					expect( text ).toInclude( "Draft invoice" );
+					expect( text ).notToInclude( "How to pay" );
+					// A title is text, never markup.
+					expect( text ).notToInclude( "<b>test" );
+					expect( text ).toInclude( "&lt;b&gt;test" );
+
+					expect( call( "/api/v1/invoice-email-drafts/#draft.id#", "GET", {}, ownerToken ).status ).toBe( 422 );
+					expect( emailIt( draft.id, createUUID() ).status ).toBe( 422 );
+					expect( mailMock.$count( "send" ) ).toBe( 0 );
+				} );
+
+				it( "serves a real PDF over the API", function(){
+					invoiceDelivery.$property( propertyName = "pdfWriter", mock = getInstance( "PdfWriter@documents" ) );
+
+					var invoice = issuedInvoice( "Una Upload", 60 );
+					var bytes   = invoiceDelivery.pdf( firm.getId(), ownerUser, invoice.id ).bytes;
+
+					expect( left( charsetEncode( bytes, "iso-8859-1" ), 5 ) ).toBe( "%PDF-" );
+
+					// More than one page: a ColdFusion page footer hung here.
+					var long = getInstance( "PdfWriter@documents" ).render( "<html><body>" & repeatString( "<p>Another line of work</p>", 120 ) & "</body></html>" );
+
+					expect( arrayLen( long ) ).toBeGT( arrayLen( bytes ) );
+
+					var res = call( "/api/v1/invoice-pdfs/#invoice.id#", "GET", {}, clerkToken );
+
+					expect( res.status ).toBe( 200 );
+					expect( call( "/api/v1/invoice-pdfs/#invoice.id#", "GET", {}, nobodyToken ).status ).toBe( 403 );
+					expect( call( "/api/v1/invoice-pdfs/#invoice.id#", "GET", {}, otherOwnerToken, "#PREFIX#two.test" ).status ).toBe( 404 );
+				} );
+
+				it( "emails an issued invoice once per key, keeps the PDF, and says so on the matter", function(){
+					var invoice = issuedInvoice( "Eve Emailed", 60 );
+					var contact = queryExecute(
+						"SELECT cl.contact_id FROM clients cl WHERE cl.id = :id",
+						{ id : { value : invoice.billToClientId, cfsqltype : "cf_sql_bigint" } }
+					).contact_id;
+
+					var addresses = [
+						{ kind : "work", email : "eve.work@example.test", isPrimary : false },
+						{ kind : "personal", email : "eve@example.test", isPrimary : true }
+					];
+
+					emailAddresses.replaceFor( firm.getId(), contact, addresses );
+
+					var draft = call( "/api/v1/invoice-email-drafts/#invoice.id#", "GET", {}, ownerToken ).body.data;
+
+					expect( draft.to ).toBe( "eve@example.test" );
+					expect( draft.subject ).toInclude( invoice.invoiceNumber );
+					expect( draft.body ).toInclude( "$330.00" );
+
+					// Staff prepare, they do not send.
+					expect( emailIt( invoice.id, createUUID(), {}, clerkToken ).status ).toBe( 403 );
+					expect( emailIt( invoice.id, "" ).status ).toBe( 422 );
+					expect( mailMock.$count( "send" ) ).toBe( 0 );
+
+					var key  = createUUID();
+					var sent = emailIt( invoice.id, key );
+
+					expect( sent.status ).toBe( 201, serializeJSON( sent.body ) );
+					expect( sent.body.data.status ).toBe( "sent" );
+					expect( sent.body.data ).notToHaveKey( "sendKey" );
+
+					var again = emailIt( invoice.id, key );
+
+					expect( again.status ).toBe( 200 );
+					expect( again.body.data.id ).toBe( sent.body.data.id );
+					expect( mailMock.$count( "send" ) ).toBe( 1 );
+					expect( logged( "invoice_email", sent.body.data.id ) ).toBe( 1 );
+
+					var mailed = mailMock.$callLog().send[ 1 ];
+
+					expect( mailed.to ).toBe( "eve@example.test" );
+					expect( mailed.replyTo ).toBe( "o@#PREFIX#one.test" );
+					expect( mailed.attachments.len() ).toBe( 1 );
+					expect( mailed.attachments[ 1 ].name ).toBe( "Invoice #invoice.invoiceNumber#.pdf" );
+
+					// The copy kept is the one that went.
+					var kept = invoiceDelivery.openSent( firm.getId(), ownerUser, sent.body.data.id );
+
+					expect( hash( binaryEncode( fileReadBinary( kept.path ), "hex" ) ) ).toBe( hash( binaryEncode( mailed.attachments[ 1 ].bytes, "hex" ) ) );
+
+					var shown = call( "/api/v1/invoices/#invoice.id#", "GET", {}, ownerToken ).body.data;
+
+					expect( shown.emails.len() ).toBe( 1 );
+					expect( shown.version ).toBe( invoice.version );
+					expect( timelineOf( invoice.matterId ) ).toInclude( "emailed to eve@example.test" );
+
+					// A key is for one invoice.
+					expect( emailIt( issuedInvoice( "Nia Next", 60 ).id, key ).status ).toBe( 409 );
+				} );
+
+				it( "keeps a failed send on record, and never claims it went", function(){
+					var invoice = issuedInvoice( "Fay Failed", 60 );
+
+					mailMock.$( method = "send", throwException = true, throwType = "Mail.SendFailed", throwMessage = "The email could not be sent." );
+
+					var failed = emailIt( invoice.id, createUUID() );
+
+					expect( failed.status ).toBe( 201, serializeJSON( failed.body ) );
+					expect( failed.body.data.status ).toBe( "failed" );
+					expect( timelineOf( invoice.matterId ) ).notToInclude( "emailed" );
+				} );
+
+				it( "sends nothing when an address is wrong or email is not set up", function(){
+					var invoice = issuedInvoice( "Wes Wrong", 60 );
+					var bad     = emailIt( invoice.id, createUUID(), { to : "wes@example.test, not-an-address" } );
+
+					expect( bad.status ).toBe( 422 );
+					expect( bad.body.error.fieldErrors ).toHaveKey( "to" );
+					expect( emailIt( invoice.id, createUUID(), { cc : "nope" } ).body.error.fieldErrors ).toHaveKey( "cc" );
+
+					mailMock.$( "canSend", false );
+
+					expect( emailIt( invoice.id, createUUID() ).status ).toBe( 422 );
+					expect( mailMock.$count( "send" ) ).toBe( 0 );
+					expect( call( "/api/v1/invoices/#invoice.id#", "GET", {}, ownerToken ).body.data.emails.len() ).toBe( 0 );
+				} );
+
+				it( "keeps emails and their PDFs inside the firm and behind the matter's wall", function(){
+					var invoice = issuedInvoice( "Wyn Walled", 60 );
+					var sent    = emailIt( invoice.id, createUUID() ).body.data;
+					var host    = "#PREFIX#two.test";
+
+					expect( call( "/api/v1/invoice-email-drafts/#invoice.id#", "GET", {}, otherOwnerToken, host ).status ).toBe( 404 );
+					expect( call( "/api/v1/invoice-email-files/#sent.id#", "GET", {}, otherOwnerToken, host ).status ).toBe( 404 );
+					expect( call( "/api/v1/invoices/#invoice.id#/email", "POST", { to : "x@example.test", subject : "x", body : "x" }, otherOwnerToken, host, createUUID() ).status ).toBe( 404 );
+					expect( mailMock.$count( "send" ) ).toBe( 1 );
+
+					expect( call( "/api/v1/matter-access", "POST", { matterId : invoice.matterId, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
+
+					expect( call( "/api/v1/invoice-pdfs/#invoice.id#", "GET", {}, clerkToken ).status ).toBe( 404 );
+					expect( call( "/api/v1/invoice-email-files/#sent.id#", "GET", {}, clerkToken ).status ).toBe( 404 );
+				} );
+
+			} );
+
 			describe( "payments", function(){
 
 				it( "records a payment once per key, allocates it, and reverses it with a reason", function(){
@@ -752,6 +974,34 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		expect( res.status ).toBe( 200, serializeJSON( res.body ) );
 
 		return res.body.data;
+	}
+
+	private struct function emailIt( required numeric invoiceId, required string key, struct changes = {}, string token = variables.ownerToken ){
+		var params = { to : "eve@example.test", subject : "Your invoice", body : "Attached." };
+
+		params.append( arguments.changes );
+
+		return call( "/api/v1/invoices/#arguments.invoiceId#/email", "POST", params, arguments.token, "#PREFIX#one.test", arguments.key );
+	}
+
+	/** The page last given to the PDF renderer for this invoice. */
+	private string function printed( required numeric invoiceId ){
+		invoiceDelivery.pdf( firm.getId(), ownerUser, arguments.invoiceId );
+
+		var calls = pdfMock.$callLog().render;
+
+		var latest = calls[ calls.len() ];
+
+		return latest[ 1 ];
+	}
+
+	private string function timelineOf( required numeric matterId ){
+		var events = queryExecute(
+			"SELECT summary FROM matter_events WHERE matter_id = :id",
+			{ id : { value : arguments.matterId, cfsqltype : "cf_sql_bigint" } }
+		);
+
+		return valueArray( events, "summary" ).toList( "|" );
 	}
 
 	/** An issued invoice for the clerk's time: 60 minutes at $300 is $300 plus $30 GST. */

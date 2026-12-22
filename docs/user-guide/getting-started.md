@@ -109,7 +109,7 @@ the bank balance. Use Trust › Reconciliations to check the bank.
 | **Trust** | Ledgers, Cash book, Reconciliations |
 | **Firm** | Firm details, Offices & teams, Staff |
 | **Access** | Users, Roles |
-| **Setup** | Matter types, Stages & fields, Numbering, Document templates, Billing rates, Trust accounts, Workflows |
+| **Setup** | Matter types, Stages & fields, Numbering, Document templates, Billing rates, Invoice details, Trust accounts, Workflows |
 
 **You only see what your role allows.** If a menu item or button described in
 this guide is missing, you do not have the permission for it. Each page lists

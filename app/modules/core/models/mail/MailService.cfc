@@ -23,15 +23,33 @@ component singleton {
 		return len( setting( "host" ) ) && len( setting( "from" ) );
 	}
 
+	/** Would `send()` accept a message: SMTP is set up, or this is development, where it is logged. */
+	boolean function canSend(){
+		return isConfigured() || setting( "environment" ) == "development";
+	}
+
 	/**
+	 * @to          One address, or several separated by commas. `cc` too.
+	 * @replyTo     Where a reply goes, when not to the sender in MAIL_FROM.
+	 * @fromName    The name shown as the sender, with MAIL_FROM's address.
+	 * @attachments [ { name, mimeType, bytes } ]
+	 *
 	 * @return "sent", or "logged" in development without SMTP.
 	 * @throws Mail.NotConfigured outside development without SMTP.
 	 * @throws Mail.SendFailed    when the SMTP server refuses it.
 	 */
-	string function send( required string to, required string subject, required string body ){
+	string function send(
+		required string to,
+		required string subject,
+		required string body,
+		string cc         = "",
+		string replyTo    = "",
+		string fromName   = "",
+		array attachments = []
+	){
 		if ( !isConfigured() ) {
 			if ( setting( "environment" ) == "development" ) {
-				log.info( "Mail not sent (no SMTP_HOST). To: #arguments.to# | Subject: #arguments.subject##chr( 10 )##arguments.body#" );
+				log.info( "Mail not sent (no SMTP_HOST). To: #arguments.to# | Subject: #arguments.subject# | Attachments: #arguments.attachments.len()##chr( 10 )##arguments.body#" );
 				return "logged";
 			}
 
@@ -41,7 +59,9 @@ component singleton {
 		try {
 			cfmail(
 				to       = arguments.to,
-				from     = setting( "from" ),
+				cc       = arguments.cc,
+				replyTo  = arguments.replyTo,
+				from     = senderAs( arguments.fromName ),
 				subject  = arguments.subject,
 				type     = "text",
 				charset  = "utf-8",
@@ -54,6 +74,10 @@ component singleton {
 				spoolEnable = false,
 				timeout  = 30
 			) {
+				for ( var attachment in arguments.attachments ) {
+					cfmailparam( file = attachment.name, type = attachment.mimeType, content = attachment.bytes, disposition = "attachment" );
+				}
+
 				writeOutput( arguments.body );
 			}
 		} catch ( any e ) {
@@ -62,6 +86,20 @@ component singleton {
 		}
 
 		return "sent";
+	}
+
+	/** MAIL_FROM, showing this name instead of its own. Quotes and line breaks are dropped, as they would end the header. */
+	private string function senderAs( required string fromName ){
+		var from = setting( "from" );
+		var name = trim( reReplace( arguments.fromName, "[""<>\\\r\n]", "", "all" ) );
+
+		if ( !len( name ) ) {
+			return from;
+		}
+
+		var address = find( "<", from ) ? trim( listFirst( listLast( from, "<" ), ">" ) ) : from;
+
+		return """#name#"" <#address#>";
 	}
 
 	private string function setting( required string name ){

@@ -2,8 +2,9 @@
  * Invoices and credit notes.
  *
  *     GET    /api/v1/invoices[?matterId=&status=&unpaid=&page=]   billing.view
- *     GET    /api/v1/invoices/:id              billing.view    with lines, credit notes and payments
- *     POST   /api/v1/invoices                  billing.manage  { matterId, billToClientId?, dueOn?, notes?, includeUnbilled? }  a draft
+ *     GET    /api/v1/invoices/:id              billing.view    with lines, credit notes, payments and emails
+ *     POST   /api/v1/invoices                  billing.manage  { matterId, billToClientId?, dueOn?, notes?,
+ *                                                               includeUnbilled? or timeEntryIds?, disbursementIds? }  a draft
  *     PATCH  /api/v1/invoices/:id              billing.manage  dueOn, notes, billToClientId (any), version?  a draft only
  *     DELETE /api/v1/invoices/:id              billing.manage  a draft only; frees its charges
  *     POST   /api/v1/invoices/:id/charge       billing.manage  { timeEntryIds?, disbursementIds? }
@@ -11,6 +12,7 @@
  *     POST   /api/v1/invoices/:id/dropline     billing.manage  { lineId }
  *     POST   /api/v1/invoices/:id/issue        billing.issue   { version, dueOn? }  header Idempotency-Key
  *     POST   /api/v1/invoices/:id/credit       billing.issue   { amount (including GST), reason }
+ *     POST   /api/v1/invoices/:id/email        billing.issue   { to, cc?, subject, body }  header Idempotency-Key; the email made, with its `status`
  *
  * An issued invoice never changes and is never deleted. A charge is on one
  * invoice at most: a second invoice taking it is refused with 409.
@@ -18,6 +20,7 @@
 component extends="billing.models.BillingHandler" {
 
 	property name="invoiceService" inject="InvoiceService@billing";
+	property name="delivery"       inject="InvoiceDeliveryService@billing";
 
 	variables.permissions = {
 		"index"    : "billing.view",
@@ -29,7 +32,8 @@ component extends="billing.models.BillingHandler" {
 		"line"     : "billing.manage",
 		"dropline" : "billing.manage",
 		"issue"    : "billing.issue",
-		"credit"   : "billing.issue"
+		"credit"   : "billing.issue",
+		"email"    : "billing.issue"
 	};
 
 	function index( event, rc, prc ){
@@ -187,6 +191,38 @@ component extends="billing.models.BillingHandler" {
 			statusCode     = 201,
 			posting        = true
 		);
+	}
+
+	/**
+	 * 201 with the email, whose `status` says whether it went: a send the mail
+	 * server refused is on record as `failed`. A repeat with the same
+	 * Idempotency-Key answers 200 with the first, and sends and logs nothing.
+	 */
+	function email( event, rc, prc ){
+		if ( findInFirm( rc, prc ).isEmpty() ) {
+			return fail( event, 404, "not_found", "No such invoice." );
+		}
+
+		if ( refuseMissing( event, rc, [ "to", "subject", "body" ] ) ) {
+			return;
+		}
+
+		var sender  = currentUser( prc );
+		var outcome = {};
+
+		sender[ "email" ] = prc.currentUser.getEmail();
+
+		try {
+			outcome = delivery.send( prc.currentFirm.getId(), sender, routeId( rc ), idempotencyKey( event ), rc );
+		} catch ( any e ) {
+			return failFromException( event, e );
+		}
+
+		if ( !outcome.repeated ) {
+			recordChange( prc, "create", "invoice_email", outcome.email.id, {}, outcome.email );
+		}
+
+		return respond( event = event, data = outcome.email, statusCode = outcome.repeated ? 200 : 201 );
 	}
 
 	private struct function findInFirm( rc, prc ){

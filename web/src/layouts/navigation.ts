@@ -184,6 +184,12 @@ export const NAVIGATION: NavEntry[] = [
         permission: 'billing.view',
       },
       {
+        label: 'Invoice details',
+        icon: 'pi pi-receipt',
+        route: '/setup/invoice-details',
+        permission: 'billing.view',
+      },
+      {
         label: 'Trust accounts',
         icon: 'pi pi-building-columns',
         route: '/setup/trust-accounts',

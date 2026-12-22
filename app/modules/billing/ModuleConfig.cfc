@@ -75,8 +75,12 @@ component {
 				module        = "billing",
 				handler       = "InvoicesApi",
 				only          = "index,show,create,update,remove",
-				memberActions = "charge,line,dropline,issue,credit"
+				memberActions = "charge,line,dropline,issue,credit,email"
 			)
+			.resource( name = "invoice-pdfs", module = "billing", handler = "InvoicePdfsApi", only = "show" )
+			.resource( name = "invoice-email-drafts", module = "billing", handler = "InvoiceEmailDraftsApi", only = "show" )
+			.resource( name = "invoice-email-files", module = "billing", handler = "InvoiceEmailFilesApi", only = "show" )
+			.resource( name = "invoice-settings", module = "billing", handler = "InvoiceSettingsApi", singular = true )
 			.resource(
 				name          = "payments",
 				module        = "billing",

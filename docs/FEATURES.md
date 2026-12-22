@@ -312,7 +312,7 @@ at the end of their table. Database tables are tracked separately in
 | --- | --- | :---: | --- |
 | C02.1 | Record time by hand or with a timer | ✅ | |
 | C02.2 | Rate fixed when recorded, rounded to the unit | ✅ | |
-| C02.3 | Change, adjust or write off time | 🟡 | No screen |
+| C02.3 | Change, adjust or write off time | ✅ | |
 | C02.4 | Record time for someone else | 🟡 | No screen |
 | C02.5 | Split one entry over several invoices | ⬜ | |
 
@@ -333,8 +333,8 @@ at the end of their table. Database tables are tracked separately in
 | C04.2 | Issue once, then fixed | ✅ | |
 | C04.3 | Credit notes | ✅ | |
 | C04.4 | Payments, split over invoices, and reversed | ✅ | |
-| C04.5 | Choose which unbilled items to draft | 🟡 | No screen |
-| C04.6 | Invoice as a PDF, and emailing it | ⬜ | |
+| C04.5 | Choose which unbilled items to draft | ✅ | |
+| C04.6 | Invoice as a PDF, and emailing it | ✅ | Emailing needs SMTP set up. The wording is the firm's own |
 | C04.7 | Bill and tax invoice content checked against the law | ⏸ | A lawyer must check until then |
 | C04.8 | Refunds, interest and statements of account | ⬜ | |
 | C04.9 | Protect credit notes against a double click | ⬜ | Invoices and payments have it |
@@ -472,6 +472,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | Invoices as PDFs, emailed to the client; choose which work goes on a bill; correct or write off time on screen. Needs `box migrate up` | C02.3, C04.5, C04.6 |
 | 22 Dec 2026 | Emails, phone calls and file notes on a matter, in one list. Needs `box migrate up` | B10 |
 | 22 Dec 2026 | Unassigned deadlines and hearings on a matter with no responsible lawyer are shown to the firm's owners | F05, B07 |
 | 22 Dec 2026 | Dashboard and Deadlines: deadlines and hearings with nobody on them are shown to the matter's responsible lawyer | F05, B07 |

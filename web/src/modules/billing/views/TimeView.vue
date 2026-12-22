@@ -24,10 +24,12 @@ import {
   type TimeEntry,
   type Timer,
 } from '../api'
+import TimeEntryDialog from '../components/TimeEntryDialog.vue'
 
 /**
  * The signed-in fee earner's time, with a timer. Stopping the timer records
- * the time on its matter, rounded to the matter's billing unit.
+ * the time on its matter, rounded to the matter's billing unit. Unbilled time
+ * can be corrected, charged at more or less, or written off.
  */
 const auth = useAuthStore()
 const canRecord = computed(() => auth.can('billing.manage'))
@@ -38,6 +40,8 @@ const failure = ref<string | null>(null)
 const total = ref(0)
 const page = ref(1)
 const perPage = ref(25)
+/** The time entry being changed. */
+const changing = ref<number | null>(null)
 const state = ref<'' | BillingState>('')
 
 const stateOptions = [
@@ -224,7 +228,21 @@ onUnmounted(() => clearInterval(ticking))
           />
         </template>
       </Column>
+      <Column v-if="canRecord" header="">
+        <template #body="{ data }">
+          <Button
+            v-if="data.billingState === 'unbilled'"
+            icon="pi pi-pencil"
+            text
+            size="small"
+            aria-label="Change time"
+            @click="changing = data.id"
+          />
+        </template>
+      </Column>
     </DataTable>
+
+    <TimeEntryDialog :entry-id="changing" @close="changing = null" @saved="load" />
   </div>
 </template>
 

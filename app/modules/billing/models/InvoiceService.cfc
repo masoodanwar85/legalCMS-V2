@@ -27,6 +27,7 @@ component singleton {
 	property name="costLinks"     inject="DisbursementAllocationRepository@billing";
 	property name="credits"       inject="CreditNoteRepository@billing";
 	property name="allocations"   inject="PaymentAllocationRepository@billing";
+	property name="emails"        inject="InvoiceEmailRepository@billing";
 	property name="entries"       inject="TimeEntryRepository@billing";
 	property name="disbursements" inject="DisbursementRepository@billing";
 	property name="costs"         inject="CostsService@billing";
@@ -66,7 +67,7 @@ component singleton {
 		return found;
 	}
 
-	/** The invoice with its lines, credit notes and payments, or {} when it is not there or not visible. */
+	/** The invoice with its lines, credit notes, payments and emails, or {} when it is not there or not visible. */
 	struct function get( required numeric firmId, required struct user, required numeric id ){
 		var found = arguments.id > 0 ? variables.invoices.findDetailed( arguments.firmId, arguments.id ) : {};
 
@@ -77,6 +78,7 @@ component singleton {
 		found[ "lines" ]       = variables.lines.forInvoice( arguments.firmId, found.id );
 		found[ "creditNotes" ] = variables.credits.forInvoice( arguments.firmId, found.id );
 		found[ "payments" ]    = variables.allocations.forInvoice( arguments.firmId, found.id );
+		found[ "emails" ]      = variables.emails.forInvoice( arguments.firmId, found.id );
 
 		// The issue key is how a repeat is recognised; it is not shown.
 		found.delete( "issueKey" );
@@ -133,8 +135,10 @@ component singleton {
 	 * A draft invoice for a matter.
 	 *
 	 * @input matterId, and optionally billToClientId (the matter's primary
-	 *        client), dueOn, notes, includeUnbilled (add all the matter's
-	 *        unbilled time and firm-paid disbursements)
+	 *        client), dueOn, notes, and what to bill: includeUnbilled (all the
+	 *        matter's unbilled time and firm-paid disbursements), or the chosen
+	 *        timeEntryIds and disbursementIds. If one of those cannot be
+	 *        billed, no draft is made.
 	 */
 	struct function create( required numeric firmId, required struct user, required struct input ){
 		var matterId = reader.readId( reader.valueOf( arguments.input, "matterId" ), "matterId", variables.ERROR );
@@ -158,20 +162,20 @@ component singleton {
 			"createdByName"   : arguments.user.name
 		};
 		var include = reader.valueOf( arguments.input, "includeUnbilled", false );
+		var chosen  = readCharges( arguments.input );
 		var made    = {};
 
 		transaction {
 			made = variables.invoices.insert( arguments.firmId, data );
 
 			if ( isBoolean( include ) && include ) {
-				for ( var entryId in variables.entries.unbilledIds( arguments.firmId, matterId ) ) {
-					billTime( arguments.firmId, made, entryId );
-				}
-
-				for ( var disbursementId in variables.disbursements.unbilledIds( arguments.firmId, matterId ) ) {
-					billDisbursement( arguments.firmId, made, disbursementId );
-				}
+				chosen = {
+					"timeIds"   : variables.entries.unbilledIds( arguments.firmId, matterId ),
+					"outlayIds" : variables.disbursements.unbilledIds( arguments.firmId, matterId )
+				};
 			}
+
+			billAll( arguments.firmId, made, chosen );
 		}
 
 		return get( arguments.firmId, arguments.user, made.id );
@@ -229,10 +233,9 @@ component singleton {
 	 * @input timeEntryIds (hourly, unbilled), disbursementIds (firm-paid, unbilled): either or both
 	 */
 	struct function charge( required numeric firmId, required struct user, required numeric id, required struct input ){
-		var timeIds   = structKeyExists( arguments.input, "timeEntryIds" ) ? readIds( arguments.input, "timeEntryIds" ) : [];
-		var outlayIds = structKeyExists( arguments.input, "disbursementIds" ) ? readIds( arguments.input, "disbursementIds" ) : [];
+		var chosen = readCharges( arguments.input );
 
-		if ( timeIds.isEmpty() && outlayIds.isEmpty() ) {
+		if ( chosen.timeIds.isEmpty() && chosen.outlayIds.isEmpty() ) {
 			throw( type = variables.ERROR, message = "Choose time entries or disbursements to add.", extendedInfo = "timeEntryIds" );
 		}
 
@@ -241,14 +244,7 @@ component singleton {
 		transaction {
 			var locked = lockDraft( arguments.firmId, current.id );
 
-			for ( var entryId in timeIds ) {
-				billTime( arguments.firmId, locked, entryId );
-			}
-
-			for ( var outlayId in outlayIds ) {
-				billDisbursement( arguments.firmId, locked, outlayId );
-			}
-
+			billAll( arguments.firmId, locked, chosen );
 			touch( arguments.firmId, locked );
 		}
 
@@ -480,6 +476,25 @@ component singleton {
 	}
 
 	/* ----------------------------------------------------------- internals */
+
+	/** The charges asked for: `{ timeIds, outlayIds }`, each empty when not given. */
+	private struct function readCharges( required struct input ){
+		return {
+			"timeIds"   : structKeyExists( arguments.input, "timeEntryIds" ) ? readIds( arguments.input, "timeEntryIds" ) : [],
+			"outlayIds" : structKeyExists( arguments.input, "disbursementIds" ) ? readIds( arguments.input, "disbursementIds" ) : []
+		};
+	}
+
+	/** Put charges on a draft. Call inside a `transaction`. */
+	private function billAll( required numeric firmId, required struct invoice, required struct charges ){
+		for ( var entryId in arguments.charges.timeIds ) {
+			billTime( arguments.firmId, arguments.invoice, entryId );
+		}
+
+		for ( var outlayId in arguments.charges.outlayIds ) {
+			billDisbursement( arguments.firmId, arguments.invoice, outlayId );
+		}
+	}
 
 	/** Put one time entry on a draft. Call inside a `transaction`. */
 	private function billTime( required numeric firmId, required struct invoice, required numeric entryId ){
