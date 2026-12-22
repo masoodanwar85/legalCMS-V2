@@ -157,7 +157,7 @@ at the end of their table. Database tables are tracked separately in
 | B01.4 | Open the matter from the enquiry | ✅ | |
 | B01.5 | Consultations | ✅ | |
 | B01.6 | Practice area, matter type and assigned person on an enquiry | 🟡 | No screen |
-| B01.7 | Link a party to an existing contact | 🟡 | No screen |
+| B01.7 | Link a party to an existing contact | 🟡 | No screen, so a returning client gets a second contact and client number, to be [merged](user-guide/legal-work-step-by-step.md#someone-comes-back) |
 | B01.8 | Questions for each matter type | ⬜ | |
 | B01.9 | Web enquiry form for the public | ⬜ | |
 | B01.10 | Reminders for urgent dates | ⬜ | Needs A07 |
@@ -281,6 +281,7 @@ at the end of their table. Database tables are tracked separately in
 | B11.5 | One proceeding for several matters | 🟡 | No screen to link a second matter. The page says there is |
 | B11.6 | Correct an order, obligation or service record | 🟡 | No screen. Remove and add again |
 | B11.7 | Attach the document to a filing or service record | ⬜ | |
+| B11.8 | Say who from the firm appears at a listing | 🟡 | No screen, so the dashboard counts every hearing added on screen as having nobody appearing |
 
 ### B12 Matter closure
 
@@ -485,6 +486,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | User guide: [legal work, step by step](user-guide/legal-work-step-by-step.md), from enquiry to closed file, and [what differs for each kind of work](user-guide/legal-work-by-type.md) | |
 | 22 Dec 2026 | Print an estate's account for its beneficiaries, or a copy for one of them. Needs a restart | E03.9 |
 | 22 Dec 2026 | Merge duplicate contacts, with a list of likely ones and a comparison first. Needs `box migrate up` and a restart | A04.8 |
 | 22 Dec 2026 | A screen showing who changed what, with the values before and after, for owners and roles given View the change log. Needs `box migrate up` and a restart | D03.2 |

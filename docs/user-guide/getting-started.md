@@ -109,15 +109,15 @@ the bank balance. Use Trust › Reconciliations to check the bank.
 | --- | --- |
 | **Dashboard** | [Your own work and the firm's money](#the-dashboard) |
 | **Clients** | Enquiries, Contacts, Clients |
-| **Matters** | Matters, Tasks |
+| **Matters** | Matters, Tasks, Closed files |
 | **Wills & estates** | Wills, Safe custody, Estates |
 | **Calendar** | Calendar, Deadlines |
 | **Billing** | My time, Invoices, Payments |
 | **Trust** | Ledgers, Cash book, Reconciliations |
 | **Reports** | [Unpaid bills, Time per person, Matters by status](reports.md) |
 | **Firm** | Firm details, Offices & teams, Staff, Import data |
-| **Access** | Users, Roles |
-| **Setup** | Matter types, Stages & fields, Numbering, Document templates, Billing rates, Invoice details, Trust accounts, Workflows |
+| **Access** | Users, Roles, Change log |
+| **Setup** | Matter types, Stages & fields, Numbering, Document templates, Billing rates, Invoice details, Trust accounts, Workflows, AI providers |
 
 **You only see what your role allows.** If a menu item or button described in
 this guide is missing, you do not have the permission for it. Each page lists
@@ -139,8 +139,8 @@ the permissions it uses, and your firm's owner can
   archived, deadlines are vacated, payments are reversed. The history stays.
 - **Some jobs need two people.** The person who did the work cannot also
   approve it. See the next section.
-- **Every change is logged**, with who made it and when. There is no screen
-  for viewing that log yet.
+- **Every change is logged**, with who made it and when. Owners can
+  [see that log](firm-staff-and-access.md#see-who-changed-what).
 
 ## Jobs that need a second person
 
