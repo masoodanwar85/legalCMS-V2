@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addDays,
+  appearingOptions,
   byDay,
   canVerify,
   canVerifyObligation,
@@ -118,5 +119,17 @@ describe('hearings', () => {
   it('stops on a loop rather than hanging', () => {
     const looped = [hearing(1, 2, 'adjourned'), hearing(2, 1, 'adjourned')]
     expect(listingHistory(looped, 1)).toHaveLength(2)
+  })
+
+  it('offers the staff, and keeps whoever is already going even if they have left', () => {
+    const staff = [{ id: 5, displayName: 'Ana' }]
+    const going = { ...hearing(1, '', 'listed'), appearingStaffId: 9, appearingName: 'Lee' }
+    expect(appearingOptions(staff)).toEqual([{ label: 'Ana', value: 5 }])
+    expect(appearingOptions(staff, hearing(1, '', 'listed'))).toHaveLength(1)
+    expect(appearingOptions(staff, { ...going, appearingStaffId: 5 })).toHaveLength(1)
+    expect(appearingOptions(staff, going)).toEqual([
+      { label: 'Ana', value: 5 },
+      { label: 'Lee', value: 9 },
+    ])
   })
 })

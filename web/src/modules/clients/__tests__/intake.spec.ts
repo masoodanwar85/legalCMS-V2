@@ -4,12 +4,16 @@ import {
   currentCheck,
   labelOfReason,
   lastFour,
+  mayBeClients,
   matchesByParty,
   nameOfParty,
   nextStep,
+  partyFor,
+  withCurrentLinks,
   type ConflictCheck,
   type ConflictMatch,
   type Enquiry,
+  type Party,
 } from '../intake'
 
 const match = (partyLabel: string, reason: string, id: number): ConflictMatch => ({
@@ -83,6 +87,60 @@ describe('conflict checks', () => {
   it('labels reasons', () => {
     expect(labelOfReason('enquiry_party')).toBe('In another enquiry')
     expect(labelOfReason('something_new')).toBe('Something new')
+  })
+})
+
+describe('returning clients', () => {
+  const party = (id: number, overrides: Partial<Party> = {}): Party => ({
+    ...blankParty(),
+    id,
+    givenNames: 'Alex',
+    familyName: 'Sample',
+    label: 'Alex Sample',
+    ...overrides,
+  })
+  const found = (parties: Party[], matches: ConflictMatch[]) => ({
+    parties,
+    conflictChecks: [check({ matches })],
+  })
+
+  it('asks about a prospective client who looks like someone in the records', () => {
+    const asked = mayBeClients(found([party(1)], [match('Alex Sample', 'name', 1)]))
+    expect(asked.map((p) => p.id)).toEqual([1])
+  })
+
+  it('stops asking once linked', () => {
+    const linked = party(1, { contactId: 7 })
+    expect(mayBeClients(found([linked], [match('Alex Sample', 'name', 1)]))).toEqual([])
+  })
+
+  it('does not ask about other parties, weak likenesses or other enquiries', () => {
+    const other = { ...match('Alex Sample', 'name', 1), partyRole: 'other_party' as const }
+    const elsewhere = { ...match('Alex Sample', 'enquiry_party', 1), contactId: '' as const }
+    expect(mayBeClients(found([party(1, { role: 'other_party' })], [other]))).toEqual([])
+    expect(mayBeClients(found([party(1)], [match('Alex Sample', 'similar_name', 1)]))).toEqual([])
+    expect(mayBeClients(found([party(1)], [match('Alex Sample', 'related', 1)]))).toEqual([])
+    expect(mayBeClients(found([party(1)], [elsewhere]))).toEqual([])
+  })
+
+  it('finds the party a match can be linked to', () => {
+    const parties = [party(1), party(2)]
+    expect(partyFor(parties, match('Alex Sample', 'similar_name', 1))?.id).toBe(1)
+    expect(partyFor(parties, match('Alex Sample', 'related', 1))).toBeNull()
+    expect(partyFor(parties, match('Bo', 'name', 1))).toBeNull()
+  })
+
+  it('prefers the party already linked, then one not yet linked', () => {
+    const name = match('Alex Sample', 'name', 1)
+    expect(partyFor([party(1), party(2, { contactId: 7 })], name)?.id).toBe(2)
+    expect(partyFor([party(1, { contactId: 9 }), party(2)], name)?.id).toBe(2)
+  })
+
+  it('drops a link when the party is retyped as someone else, not when a phone is fixed', () => {
+    const saved = [party(1, { contactId: 7 })]
+    expect(withCurrentLinks([{ ...saved[0]!, phone: '0400 000 009' }], saved)[0]?.contactId).toBe(7)
+    expect(withCurrentLinks([{ ...saved[0]!, givenNames: 'Bo' }], saved)[0]?.contactId).toBe('')
+    expect(withCurrentLinks([{ ...saved[0]!, role: 'other_party' }], saved)[0]?.contactId).toBe('')
   })
 })
 

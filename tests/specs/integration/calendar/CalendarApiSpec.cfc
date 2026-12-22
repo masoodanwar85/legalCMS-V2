@@ -239,6 +239,12 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( next.body.data.listedTime ).toBe( "" );
 					expect( next.body.data.appearingStaffId ).toBe( lawyerB.id );
 
+					// Nobody chosen after all.
+					var cleared = call( "/api/v1/hearings/#next.body.data.id#", "PATCH", { appearingStaffId : 0, version : next.body.data.version }, clerkToken );
+
+					expect( cleared.status ).toBe( 200, serializeJSON( cleared.body ) );
+					expect( cleared.body.data.appearingStaffId ).toBe( "" );
+
 					var shown = call( "/api/v1/proceedings/#proceeding.id#", "GET", {}, clerkToken ).body.data;
 
 					expect( shown.hearings.len() ).toBe( 2 );

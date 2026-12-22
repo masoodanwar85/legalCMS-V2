@@ -166,6 +166,18 @@ export const actOnEnquiry = async (
   body: { version?: number; outcomeReason?: string } = {},
 ) => (await api.post<Enquiry>(`/enquiries/${id}/${action}`, body)).data
 
+/** Say a prospective client is a contact the check found; no contact undoes it. */
+export const linkParty = async (
+  enquiryId: number,
+  input: { partyId: number; contactId: number | null; version: number },
+) =>
+  (
+    await api.post<Enquiry>(`/enquiries/${enquiryId}/link`, {
+      ...input,
+      contactId: input.contactId ?? 0,
+    })
+  ).data
+
 export const runConflictCheck = async (enquiryId: number) =>
   (await api.post<ConflictCheck>(`/enquiries/${enquiryId}/check`, {})).data
 export const decideConflictCheck = async (
@@ -251,6 +263,51 @@ export function matchesByParty(
     group.matches.push(match)
   }
   return groups
+}
+
+/** Likenesses close enough to ask about before a new client is made. */
+const STRONG_REASONS = ['name', 'former_name', 'alias', 'email', 'phone', 'abn']
+
+const isLikeness = (match: ConflictMatch, party: Party) =>
+  match.contactId !== '' &&
+  match.reason !== 'related' &&
+  match.partyRole === party.role &&
+  match.partyLabel === nameOfParty(party)
+
+/**
+ * The prospective client a match can be linked to, or null. Two parties may
+ * share a name: the one already linked to this contact comes first, then one
+ * not linked to anybody.
+ */
+export function partyFor(parties: Party[], match: ConflictMatch): Party | null {
+  const possible = parties.filter((p) => p.role === 'prospective_client' && isLikeness(match, p))
+  return (
+    possible.find((p) => p.contactId === match.contactId) ??
+    possible.find((p) => !p.contactId) ??
+    possible[0] ??
+    null
+  )
+}
+
+/** Prospective clients who look like somebody in the records and are not linked to them. */
+export function mayBeClients(enquiry: Pick<Enquiry, 'parties' | 'conflictChecks'>): Party[] {
+  const matches = currentCheck(enquiry)?.matches ?? []
+  return enquiry.parties.filter(
+    (p) =>
+      p.role === 'prospective_client' &&
+      !p.contactId &&
+      matches.some((m) => STRONG_REASONS.includes(m.reason) && isLikeness(m, p)),
+  )
+}
+
+/** The parties to save: one retyped as somebody else is no longer the linked contact. */
+export function withCurrentLinks(parties: Party[], saved: Party[]): Party[] {
+  const identity = (p: Party) =>
+    [p.role, p.kind, nameOfParty(p), p.dateOfBirth, p.abn].join('|').toLowerCase()
+  return parties.map((party) => {
+    const before = saved.find((p) => p.id === party.id)
+    return before && identity(before) !== identity(party) ? { ...party, contactId: '' } : party
+  })
 }
 
 /**

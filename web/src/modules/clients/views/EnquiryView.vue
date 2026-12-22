@@ -27,12 +27,17 @@ import {
   getEnquiry,
   labelOf,
   labelOfReason,
+  linkParty,
   matchesByParty,
+  mayBeClients,
   nameOfParty,
   nextStep,
+  partyFor,
   recordConsent,
   runConflictCheck,
   updateEnquiry,
+  withCurrentLinks,
+  type ConflictMatch,
   type DecisionOutcome,
   type Enquiry,
   type EnquiryAction,
@@ -155,6 +160,7 @@ async function save() {
   formError.value = null
   fieldErrors.value = {}
   try {
+    parties.value = withCurrentLinks(parties.value, enquiry.value?.parties ?? [])
     const input = { ...form.value, parties: parties.value }
     if (!enquiry.value) {
       const created = await createEnquiry(input)
@@ -235,6 +241,35 @@ function addConsent() {
   step(() => recordConsent(id, consent.value), 'Consent recorded').then(() => {
     consent.value = { givenBy: '', givenOn: '', consentMethod: 'written', reference: '', notes: '' }
   })
+}
+
+// ---- returning clients --------------------------------------------------------------
+
+const unanswered = computed(() => (enquiry.value ? mayBeClients(enquiry.value) : []))
+const linkable = (match: ConflictMatch) =>
+  enquiry.value ? partyFor(enquiry.value.parties, match) : null
+const isLinked = (match: ConflictMatch) => linkable(match)?.contactId === match.contactId
+
+/** Anything typed in the form and not yet saved is kept. */
+async function link(match: ConflictMatch, contactId: number | null) {
+  const party = linkable(match)
+  if (!enquiry.value || !party?.id) return
+  working.value = true
+  checkError.value = null
+  try {
+    enquiry.value = await linkParty(enquiry.value.id, {
+      partyId: party.id,
+      contactId,
+      version: enquiry.value.version,
+    })
+    const typed = parties.value.find((p) => p.id === party.id)
+    if (typed) typed.contactId = contactId ?? ''
+  } catch (e) {
+    checkError.value = messageOf(e)
+    if (isStale(e)) await load()
+  } finally {
+    working.value = false
+  }
 }
 
 // ---- moving the enquiry on ---------------------------------------------------------
@@ -478,6 +513,41 @@ async function removeMeeting(id: number) {
                       client {{ match.clientNumber }} ({{ match.clientStatus }})
                     </span>
                     <span v-if="match.detail" class="hint">{{ match.detail }}</span>
+                    <template v-if="linkable(match)">
+                      <template v-if="isLinked(match)">
+                        <Tag
+                          :value="
+                            enquiry.status === 'converted'
+                              ? 'Used this record'
+                              : 'Will use this record'
+                          "
+                          severity="success"
+                          icon="pi pi-link"
+                        />
+                        <Button
+                          v-if="editable"
+                          label="Not them"
+                          size="small"
+                          text
+                          :disabled="working"
+                          @click="link(match, null)"
+                        />
+                      </template>
+                      <Button
+                        v-else-if="editable"
+                        :label="
+                          linkable(match)?.kind === 'organisation'
+                            ? 'Same organisation'
+                            : 'Same person'
+                        "
+                        icon="pi pi-link"
+                        size="small"
+                        severity="secondary"
+                        outlined
+                        :disabled="working"
+                        @click="link(match, match.contactId || null)"
+                      />
+                    </template>
                   </li>
                 </ul>
               </div>
@@ -586,6 +656,11 @@ async function removeMeeting(id: number) {
         <Card v-if="canManage && ['open', 'accepted'].includes(enquiry.status)">
           <template #title>Next</template>
           <template #content>
+            <Message v-if="unanswered.length" severity="warn" :closable="false" class="open-matter">
+              {{ unanswered.map(nameOfParty).join(', ') }} may already be in your records. If it is
+              the same person or organisation, say so beside the match in the conflict check, or a
+              second record is made.
+            </Message>
             <div class="actions">
               <Button
                 v-if="enquiry.status === 'open'"

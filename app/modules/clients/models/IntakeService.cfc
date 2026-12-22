@@ -152,6 +152,67 @@ component singleton {
 	}
 
 	/**
+	 * Say that a prospective client is a contact the conflict check found, so
+	 * converting uses that contact and its client instead of making a second
+	 * one. The check and its decision stand: the names searched for have not
+	 * changed, and the contact is one the lawyer already saw.
+	 *
+	 * @input partyId, contactId (0 undoes the link)
+	 *
+	 * @throws Intake.NotFound, Intake.InvalidEnquiry, Intake.InvalidState, Persistence.Stale
+	 */
+	struct function linkParty(
+		required numeric firmId,
+		required numeric id,
+		required numeric version,
+		required struct input
+	){
+		var current = get( arguments.firmId, arguments.id );
+
+		if ( current.isEmpty() ) {
+			throw( type = "Intake.NotFound", message = "No such enquiry." );
+		}
+
+		requireStatus( current, [ "open", "accepted" ], "changed" );
+
+		var partyId   = reader.readId( reader.valueOf( arguments.input, "partyId", 0 ), "partyId", variables.ERROR );
+		var contactId = reader.readId( reader.valueOf( arguments.input, "contactId", 0 ), "contactId", variables.ERROR );
+		var party     = {};
+
+		for ( var candidate in current.parties ) {
+			if ( candidate.id == partyId ) {
+				party = candidate;
+			} else if ( contactId > 0 && candidate.contactId == contactId ) {
+				invalid( "contactId", "#candidate.label# is already linked to that contact." );
+			}
+		}
+
+		if ( party.isEmpty() || party.role != "prospective_client" ) {
+			invalid( "partyId", "Choose a prospective client of this enquiry." );
+		}
+
+		if ( contactId > 0 ) {
+			var linked = variables.contactRecords.findInFirm( arguments.firmId, contactId );
+
+			if ( linked.isEmpty() || !variables.conflicts.foundFor( current.conflictChecks, party, contactId ) ) {
+				invalid( "contactId", "Choose a contact the current conflict check found for #party.label#." );
+			}
+
+			if ( linked.kind != party.kind ) {
+				invalid( "contactId", "That contact is a different kind (#linked.kind#)." );
+			}
+		}
+
+		transaction {
+			// Fails if anything about the enquiry moved since it was read above.
+			variables.enquiries.updateInFirm( arguments.firmId, arguments.id, arguments.version, {} );
+			variables.parties.setContact( arguments.firmId, party.id, contactId );
+		}
+
+		return get( arguments.firmId, arguments.id );
+	}
+
+	/**
 	 * The firm will act. Needs a current conflict check that a lawyer has
 	 * cleared (with consent recorded where the decision needs it).
 	 *

@@ -66,7 +66,7 @@ component {
 				module        = "clients",
 				handler       = "EnquiriesApi",
 				only          = "index,show,create,update",
-				memberActions = "check,accept,decline,withdraw,convert"
+				memberActions = "check,link,accept,decline,withdraw,convert"
 			)
 			.resource(
 				name          = "conflict-checks",
