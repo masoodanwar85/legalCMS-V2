@@ -14,6 +14,22 @@ const routes: RouteRecordRaw[] = [
     meta: { permission: 'contacts.manage' },
   },
   {
+    path: '/contacts/duplicates',
+    name: 'contact-duplicates',
+    component: () => import('./views/DuplicatesView.vue'),
+    meta: { permission: 'contacts.merge' },
+  },
+  {
+    path: '/contacts/merge',
+    name: 'contact-merge',
+    component: () => import('./views/MergeView.vue'),
+    props: (route) => ({
+      keep: Number(route.query.keep) || 0,
+      gone: Number(route.query.gone) || 0,
+    }),
+    meta: { permission: 'contacts.merge' },
+  },
+  {
     path: '/contacts/:id(\\d+)',
     name: 'contact',
     component: () => import('./views/ContactView.vue'),

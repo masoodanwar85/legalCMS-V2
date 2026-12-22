@@ -53,6 +53,7 @@ const confirm = useConfirm()
 
 const canManage = computed(() => auth.can('contacts.manage'))
 const canDelete = computed(() => auth.can('contacts.delete'))
+const canMerge = computed(() => auth.can('contacts.merge'))
 const canManageClients = computed(() => auth.can('clients.manage'))
 const canViewClients = computed(() => auth.can('clients.view'))
 const canViewIdentity = computed(() => auth.can('identity.view'))
@@ -346,6 +347,14 @@ async function removeRelationship(id: number) {
       </div>
       <div class="actions">
         <Button
+          v-if="contact && canMerge"
+          label="Merge a duplicate"
+          icon="pi pi-clone"
+          severity="secondary"
+          text
+          @click="router.push({ name: 'contact-merge', query: { keep: contact.id } })"
+        />
+        <Button
           v-if="contact && canDelete"
           label="Delete"
           icon="pi pi-trash"
@@ -453,6 +462,12 @@ async function removeRelationship(id: number) {
 
             <div v-if="contact?.previousNames.length" class="previous">
               Formerly: {{ contact.previousNames.join(', ') }}
+            </div>
+            <div v-for="merged in contact?.mergedFrom" :key="merged.mergedAt" class="previous">
+              Merged in: {{ merged.name
+              }}<template v-if="merged.clientNumber"> (client {{ merged.clientNumber }})</template>,
+              by {{ merged.mergedBy }} on
+              {{ new Date(merged.mergedAt).toLocaleDateString('en-AU', { dateStyle: 'medium' }) }}
             </div>
           </template>
         </Card>

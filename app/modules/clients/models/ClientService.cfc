@@ -14,6 +14,7 @@ component singleton {
 	property name="clientRecords"  inject="ClientRepository@clients";
 	property name="contactRecords" inject="ContactRepository@clients";
 	property name="setupService"   inject="SetupService@setup";
+	property name="merges"         inject="ContactMergeRepository@clients";
 
 	variables.STATUS_LIST = [ "active", "former" ];
 
@@ -279,12 +280,26 @@ component singleton {
 		var values  = duplicate( arguments.data );
 		var created = {};
 
+		if ( len( arguments.number ) && variables.merges.isRetiredNumber( arguments.firmId, arguments.number ) ) {
+			throw(
+				type         = "Clients.AlreadyExists",
+				message      = "That number belonged to a client who was merged into another. Choose a different one.",
+				extendedInfo = "clientNumber"
+			);
+		}
+
 		// One transaction: if the insert fails, the number taken from the
 		// sequence is given back rather than skipped.
 		transaction {
 			values[ "clientNumber" ] = len( arguments.number )
 				? arguments.number
 				: variables.setupService.nextNumber( arguments.firmId, "client" );
+
+			// A number typed in years ago can be one the sequence only now reaches.
+			while ( !len( arguments.number ) && variables.merges.isRetiredNumber( arguments.firmId, values.clientNumber ) ) {
+				values[ "clientNumber" ] = variables.setupService.nextNumber( arguments.firmId, "client" );
+			}
+
 			created = variables.clientRecords.insert( arguments.firmId, values );
 		}
 

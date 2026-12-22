@@ -48,6 +48,11 @@ component {
 			.registerMatterTypes( [ "charging_rule", "cost_agreement", "cost_disclosure", "cost_estimate", "disbursement", "time_entry", "timer", "invoice" ] );
 
 		wirebox
+			.getInstance( "ContactMergeRegistry@clients" )
+			.pointsAtClient( table = "invoices", column = "bill_to_client_id", fixedWhen = "x.status <> 'draft'" )
+			.pointsAtClient( table = "payments", column = "payer_client_id", fixedWhen = "1 = 1" );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "billing-rates", module = "billing", handler = "BillingRatesApi", only = "index,create" )
 			.resource( name = "charging-rules", module = "billing", handler = "ChargingRulesApi", only = "index,create" )

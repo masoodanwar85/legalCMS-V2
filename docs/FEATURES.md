@@ -110,7 +110,7 @@ at the end of their table. Database tables are tracked separately in
 | A04.5 | Archive; delete only if never a client | ✅ | Nor while on a matter under a legal hold |
 | A04.6 | Identity checks, keeping only the last four characters | ✅ | |
 | A04.7 | Who may instruct for an organisation | ✅ | |
-| A04.8 | Merge duplicate contacts | ⬜ | |
+| A04.8 | Merge duplicate contacts | ✅ | With a list of likely duplicates. Owners, and roles given Merge duplicate contacts. Cannot be undone. Two client records that both have bills or trust money cannot be merged |
 | A04.9 | Reminders when an identity check is due for review | ✅ | 30 and 7 days before, and on the day, to whoever did the check |
 
 ### A05 Clients
@@ -485,6 +485,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | Merge duplicate contacts, with a list of likely ones and a comparison first. Needs `box migrate up` and a restart | A04.8 |
 | 22 Dec 2026 | A screen showing who changed what, with the values before and after, for owners and roles given View the change log. Needs `box migrate up` and a restart | D03.2 |
 | 22 Dec 2026 | Reminders by email and on the dashboard before practising certificates end and when identity checks fall due. Needs `box migrate up` and a restart | A02.5, A04.9, A07.1, F05 |
 | 22 Dec 2026 | Reports: unpaid bills by age, time per person and matters by status, each with an Excel file. The first two are for owners and roles given View money reports. Needs `box migrate up` and a restart | F03 |

@@ -100,8 +100,7 @@ export const getSecuritySettings = async () =>
   (await api.get<SecuritySettings>('/security-settings')).data
 export const saveSecuritySettings = async (
   input: Partial<Pick<SecuritySettings, 'requireTwoStep' | 'idleMinutes'>>,
-) =>
-  (await api.put<SecuritySettings>('/security-settings', input)).data
+) => (await api.put<SecuritySettings>('/security-settings', input)).data
 
 export interface FirmExport {
   id: number

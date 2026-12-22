@@ -48,6 +48,13 @@ component {
 			.registerHidden( ( firmId, userId ) => walls.listHiddenFrom( firmId, userId ) );
 
 		wirebox
+			.getInstance( "ContactMergeRegistry@clients" )
+			.pointsAtContact( table = "matter_participants", column = "contact_id", onceIn = [ "matter_id", "role" ] )
+			.pointsAtClient( table = "matter_clients", column = "client_id", onceIn = [ "matter_id" ] )
+			.pointsAtClient( table = "engagement_acceptances", column = "client_id", onceIn = [ "engagement_id" ] )
+			.pointsAtClient( table = "instructions", column = "client_id" );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "matters",

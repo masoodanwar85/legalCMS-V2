@@ -24,6 +24,7 @@ component singleton {
 	property name="names"         inject="ContactNameRepository@clients";
 	property name="relationships" inject="ContactRelationshipRepository@clients";
 	property name="clientRecords" inject="ClientRepository@clients";
+	property name="merges"        inject="ContactMergeRepository@clients";
 
 	variables.KIND_LIST   = [ "individual", "organisation" ];
 	variables.STATUS_LIST = [ "active", "archived" ];
@@ -151,6 +152,7 @@ component singleton {
 		record[ "previousNames" ] = structKeyExists( nameSets, key ) ? nameSets[ key ].previous : [];
 		record[ "relationships" ] = variables.relationships.listForContact( arguments.firmId, record.id );
 		record[ "client" ]        = valueOf( clientRow, key, {} );
+		record[ "mergedFrom" ]    = variables.merges.mergedInto( arguments.firmId, record.id );
 
 		return record;
 	}

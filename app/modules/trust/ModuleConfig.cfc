@@ -40,6 +40,10 @@ component {
 			.registerMatterTypes( [ "trust_ledger", "trust_payment_request" ] );
 
 		wirebox
+			.getInstance( "ContactMergeRegistry@clients" )
+			.pointsAtClient( table = "trust_ledgers", column = "client_id", fixedWhen = "1 = 1" );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "trust-accounts",

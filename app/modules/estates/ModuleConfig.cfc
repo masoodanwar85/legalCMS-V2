@@ -42,6 +42,15 @@ component {
 			.registerMatterTypes( [ "will", "custody_record" ] );
 
 		wirebox
+			.getInstance( "ContactMergeRegistry@clients" )
+			.pointsAtContact( table = "estates", column = "contact_id" )
+			.pointsAtContact( table = "estate_entitlements", column = "contact_id" )
+			.pointsAtContact( table = "will_appointments", column = "contact_id" )
+			.pointsAtContact( table = "will_gifts", column = "contact_id" )
+			.pointsAtContact( table = "will_residue_shares", column = "contact_id" )
+			.pointsAtClient( table = "wills", column = "client_id" );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "wills",

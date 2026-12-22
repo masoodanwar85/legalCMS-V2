@@ -13,7 +13,7 @@ documents, billing, trust) and are a proposal until each group is specified.
 | **Total** | **203** |
 
 Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_log`,
-`enquiry_parties`, `contact_verification_documents`, and from group 8 `matter_stages`,
+`enquiry_parties`, `contact_verification_documents`, `contact_merges`, and from group 8 `matter_stages`,
 `matter_custom_fields`, `matter_custom_values`, `matter_events` (the timeline) and
 `matter_access` (ethical walls), and from group 9 `workflow_steps` (the steps
 within a workflow version's stages), and `engagement_documents` (the signed letter

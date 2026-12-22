@@ -36,6 +36,12 @@ component {
 			.registerMatterTypes( [ "deadline", "calendar_event" ] );
 
 		wirebox
+			.getInstance( "ContactMergeRegistry@clients" )
+			.pointsAtContact( table = "proceeding_participants", column = "contact_id", onceIn = [ "proceeding_id", "role" ], apart = "represented_by_id" )
+			.pointsAtContact( table = "proceeding_participants", column = "represented_by_id" )
+			.pointsAtContact( table = "document_services", column = "served_on_id" );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "calendar", module = "calendar", handler = "CalendarApi", only = "index" )
 			.resource( name = "calendar-events", module = "calendar", handler = "CalendarEventsApi", only = "show,create,update,remove" )

@@ -202,6 +202,7 @@ Reading a record is not logged, only changing it.
 | | Manage setup data | Change them | |
 | Contacts | View contacts, Manage contacts | See, add and change contacts | ✓ |
 | | Delete contacts | Delete a contact who has never been a client | |
+| | Merge duplicate contacts | Find contacts recorded twice and [merge them](contacts-and-clients.md#merge-a-duplicate) | |
 | Clients | View clients, Manage clients | See clients, make a contact a client, mark one former | ✓ |
 | Intake | View enquiries, Manage enquiries | Take enquiries and run conflict checks | ✓ |
 | | Decide conflict checks | Record the lawyer's decision on a check | |

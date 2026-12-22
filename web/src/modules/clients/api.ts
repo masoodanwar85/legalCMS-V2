@@ -86,6 +86,16 @@ export interface Contact extends Omit<ContactSummary, 'primaryEmail' | 'primaryP
   aliases: string[]
   previousNames: string[]
   relationships: Relationship[]
+  /** Duplicates merged into this contact, oldest first. */
+  mergedFrom: MergedContact[]
+}
+
+export interface MergedContact {
+  name: string
+  /** Empty unless its client record went too. */
+  clientNumber: string
+  mergedBy: string
+  mergedAt: string
 }
 
 export interface ContactInput {
@@ -130,6 +140,38 @@ export const updateContact = async (id: number, input: ContactInput) =>
 export const deleteContact = async (id: number) => {
   await api.delete<null>(`/contacts/${id}`)
 }
+
+// ---- duplicates ---------------------------------------------------------------
+
+export interface DuplicatePair {
+  /** The same ABN or ACN, or only the same name. */
+  reason: 'number' | 'name'
+  contacts: [Contact, Contact]
+}
+
+/** What a merge would do, before it is done. */
+export interface MergePlan {
+  keep: Contact
+  gone: Contact
+  /** The kept contact as it would be. Empty when the two cannot be compared. */
+  result: Partial<ContactInput>
+  refusals: string[]
+}
+
+export const listDuplicates = async () =>
+  (await api.get<{ pairs: DuplicatePair[]; more: boolean }>('/contact-duplicates')).data
+export const planMerge = async (keepId: number, goneId: number) =>
+  (await api.get<MergePlan>(`/contact-merges${query({ keepId, goneId })}`)).data
+/** Cannot be undone. The versions are the ones compared, so a change since is refused. */
+export const mergeContacts = async (keep: Contact, gone: Contact) =>
+  (
+    await api.post<Contact>('/contact-merges', {
+      keepId: keep.id,
+      goneId: gone.id,
+      keepVersion: keep.version,
+      goneVersion: gone.version,
+    })
+  ).data
 
 // ---- relationships ------------------------------------------------------------
 
