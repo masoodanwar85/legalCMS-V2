@@ -67,6 +67,17 @@ describe('unpaid bills', () => {
     expect(page.text()).toContain('Ben Beta')
     expect(page.find('tfoot').text()).toContain('$1,430.50')
     expect(page.find('tfoot').text()).toContain('–')
+    // Once each, though the totals arrive after the table is drawn.
+    expect(page.findAll('thead th').map((th) => th.text())).toEqual([
+      '',
+      'Client',
+      'Not yet due',
+      '1 to 30 days',
+      '31 to 60 days',
+      '61 to 90 days',
+      'Over 90 days',
+      'Total owing',
+    ])
     expect(excel(page).attributes('disabled')).toBeUndefined()
   })
 
@@ -114,5 +125,6 @@ describe('matters by status', () => {
     )
     expect(page.text()).toContain('No responsible lawyer')
     expect(page.find('tfoot').text()).toBe('Total2147')
+    expect(page.findAll('thead th')).toHaveLength(5)
   })
 })

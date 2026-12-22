@@ -2,8 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import ColumnGroup from 'primevue/columngroup'
-import Row from 'primevue/row'
 import Select from 'primevue/select'
 import { messageOf } from '@/modules/admin/errors'
 import ReportPage from '../components/ReportPage.vue'
@@ -30,6 +28,9 @@ const COLUMNS: { key: keyof StatusCounts; label: string }[] = [
   { key: 'closed', label: 'Closed' },
   { key: 'total', label: 'Total' },
 ]
+
+// Footers on the columns, not a ColumnGroup: see UnpaidBillsView.
+const totals = computed(() => (report.value?.groups.length ? report.value.totals : undefined))
 
 let latest = 0
 
@@ -75,7 +76,7 @@ watch(by, load, { immediate: true })
 
     <DataTable v-if="!failure" :value="report?.groups ?? []" :loading="loading" data-key="id">
       <template #empty>{{ loading ? 'Loading…' : 'No matters.' }}</template>
-      <Column :header="grouping.label">
+      <Column :header="grouping.label" :footer="totals && 'Total'">
         <template #body="{ data }">{{ data.name || grouping.none }}</template>
       </Column>
       <Column
@@ -83,20 +84,11 @@ watch(by, load, { immediate: true })
         :key="column.key"
         :field="column.key"
         :header="column.label"
+        :footer="totals && String(totals[column.key])"
         header-class="num"
         body-class="num"
+        footer-class="num"
       />
-      <ColumnGroup v-if="report?.groups.length" type="footer">
-        <Row>
-          <Column footer="Total" />
-          <Column
-            v-for="column in COLUMNS"
-            :key="column.key"
-            :footer="String(report.totals[column.key])"
-            footer-class="num"
-          />
-        </Row>
-      </ColumnGroup>
     </DataTable>
   </ReportPage>
 </template>

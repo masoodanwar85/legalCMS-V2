@@ -90,7 +90,7 @@ component singleton {
 	binary function mattersByStatus( required struct report, required array everyMatter ){
 		var by      = arguments.report.by;
 		var summary = opening( "Matters by status", "As at #shown( arguments.report.today )#." );
-		var detail  = [ headings( [ "Matter number", "Matter", "Clients", "Status", "Responsible lawyer", "Matter type", "Stage", "Opened", "Closed" ], [] ) ];
+		var detail  = [ headings( [ "Matter number", "Matter", "Clients", "Status", "Responsible lawyer", "Practice area", "Matter type", "Stage", "Opened", "Closed" ], [] ) ];
 
 		summary.append( headings( [ variables.BY_LABELS[ by ] ], [ "Open", "On hold", "Closed", "Total" ] ) );
 
@@ -107,6 +107,7 @@ component singleton {
 				textCell( matter.clientNames ),
 				textCell( variables.STATUS_LABELS[ matter.status ] ),
 				textCell( matter.responsibleName ),
+				textCell( matter.areaName ),
 				textCell( matter.typeName ),
 				textCell( matter.stageName ),
 				dateCell( matter.openedOn ),
@@ -116,7 +117,7 @@ component singleton {
 
 		return variables.writer.write( [
 			sheet( "By status", [ 36, 12, 12, 12, 12 ], summary, summaryTop() ),
-			sheet( "Matters", [ 16, 40, 36, 12, 26, 28, 22, 13, 13 ], detail, 1 )
+			sheet( "Matters", [ 16, 40, 36, 12, 26, 24, 28, 22, 13, 13 ], detail, 1 )
 		] );
 	}
 

@@ -54,7 +54,8 @@ up, and the value written off.
 ## Count matters by status
 
 Open Reports › Matters by status, and choose what to **Count by**: responsible
-lawyer, matter type, practice area or stage. Matters with none are on the last
+lawyer, matter type, practice area or stage. A type is shown with its practice area,
+and a stage with the matter type it is for. Matters with none are on the last
 row.
 
 ## Save a report as Excel

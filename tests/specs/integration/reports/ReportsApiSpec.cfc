@@ -220,6 +220,30 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "names used twice", function(){
+
+				it( "says which practice area a type is in, and which type a stage is for", function(){
+					var types = [];
+
+					for ( var area in [ "Litigation", "Family" ] ) {
+						var made = call( "/api/v1/practice-areas", "POST", { name : area }, here.owner.token );
+						expectOk( made, 201 );
+						var type = call( "/api/v1/matter-types", "POST", { practiceAreaId : made.body.data.id, name : "Appeal" }, here.owner.token );
+						expectOk( type, 201 );
+						types.append( type.body.data.id );
+					}
+
+					var stage = call( "/api/v1/matter-stages", "POST", { name : "Settling", matterTypeId : types[ 1 ] }, here.owner.token );
+					expectOk( stage, 201 );
+					expectOk( call( "/api/v1/matters/#alpha.id#", "PATCH", { matterTypeId : types[ 1 ], stageId : stage.body.data.id }, here.owner.token ), 200 );
+					expectOk( call( "/api/v1/matters/#beta.id#", "PATCH", { matterTypeId : types[ 2 ] }, here.owner.token ), 200 );
+
+					expect( read( "matters-report", { by : "type" }, here.owner.token ).groups.map( ( g ) => g.name ) ).toBe( [ "Appeal (Family)", "Appeal (Litigation)", "" ] );
+					expect( read( "matters-report", { by : "stage" }, here.owner.token ).groups.map( ( g ) => g.name ) ).toBe( [ "Settling (Appeal)", "" ] );
+				} );
+
+			} );
+
 			describe( "who may see them", function(){
 
 				it( "needs the permission the records need", function(){
@@ -254,6 +278,19 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 						expect( serializeJSON( workbook( name, here.clerk.token ).sheets ) ).notToInclude( "Alpha" );
 						expect( serializeJSON( workbook( name, here.owner.token ).sheets ) ).toInclude( "Alpha" );
 					}
+				} );
+
+				it( "leaves out a restricted matter from anyone not let in", function(){
+					expectOk( call( "/api/v1/matters/#gamma.id#/restrict", "POST", {}, here.owner.token ), 200 );
+
+					for ( var name in [ "unpaid-bills-report", "time-report?from=2026-04-01&to=2026-07-31", "matters-report" ] ) {
+						expect( serializeJSON( workbook( name, here.clerk.token ).sheets ) ).notToInclude( "Gamma" );
+						expect( serializeJSON( workbook( name, here.owner.token ).sheets ) ).toInclude( "Gamma" );
+						expect( serializeJSON( workbook( name, here.owner.token ).sheets ) ).notToInclude( "Theirs" );
+					}
+
+					expect( read( "matters-report", {}, here.clerk.token ).totals.total ).toBe( 1 );
+					expect( read( "unpaid-bills-report", {}, here.clerk.token ).clients.map( ( c ) => c.clientName ) ).toBe( [ "Ben Beta" ] );
 				} );
 
 				it( "never shows another firm's", function(){

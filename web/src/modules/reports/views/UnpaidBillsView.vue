@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import ColumnGroup from 'primevue/columngroup'
-import Row from 'primevue/row'
 import { messageOf } from '@/modules/admin/errors'
 import { formatMoney } from '@/modules/billing/api'
 import ReportPage from '../components/ReportPage.vue'
@@ -24,6 +22,10 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+// Footers on the columns, not a ColumnGroup: one that appears after loading makes
+// DataTable draw every column twice.
+const totals = computed(() => (report.value?.clients.length ? report.value.totals : undefined))
 
 /** A dash for nothing, so the amounts stand out. */
 const owed = (amount: string) => (Number(amount) ? formatMoney(amount) : '–')
@@ -46,17 +48,25 @@ const owed = (amount: string) => (Number(amount) ? formatMoney(amount) : '–')
     >
       <template #empty>{{ loading ? 'Loading…' : 'Nothing is owing.' }}</template>
       <Column expander style="width: 3rem" />
-      <Column field="clientName" header="Client" />
+      <Column field="clientName" header="Client" :footer="totals && 'Total'" />
       <Column
         v-for="band in AGE_BANDS"
         :key="band.key"
         :header="band.label"
+        :footer="totals && owed(totals[band.key])"
         header-class="num"
         body-class="num"
+        footer-class="num"
       >
         <template #body="{ data }">{{ owed(data.totals[band.key]) }}</template>
       </Column>
-      <Column header="Total owing" header-class="num" body-class="num">
+      <Column
+        header="Total owing"
+        :footer="totals && formatMoney(totals.total)"
+        header-class="num"
+        body-class="num"
+        footer-class="num"
+      >
         <template #body="{ data }">
           <strong>{{ formatMoney(data.totals.total) }}</strong>
         </template>
@@ -87,19 +97,6 @@ const owed = (amount: string) => (Number(amount) ? formatMoney(amount) : '–')
           </Column>
         </DataTable>
       </template>
-
-      <ColumnGroup v-if="report?.clients.length" type="footer">
-        <Row>
-          <Column footer="Total" :colspan="2" />
-          <Column
-            v-for="band in AGE_BANDS"
-            :key="band.key"
-            :footer="owed(report.totals[band.key])"
-            footer-class="num"
-          />
-          <Column :footer="formatMoney(report.totals.total)" footer-class="num" />
-        </Row>
-      </ColumnGroup>
     </DataTable>
   </ReportPage>
 </template>

@@ -46,7 +46,7 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		var built = searchSql( arguments.firmId, arguments.viewerId, arguments.filters );
 		var sql   = "
 			SELECT m.id, m.matter_number, m.title, m.status, m.opened_on, m.closed_on, m.restricted,
-			       s.name AS stage_name, t.name AS type_name,
+			       s.name AS stage_name, t.name AS type_name, pa.name AS area_name,
 			       CONCAT_WS( ' ', rs.first_name, rs.last_name ) AS responsible_name,
 			       ( SELECT GROUP_CONCAT( c.display_name ORDER BY mc.is_primary DESC, c.sort_name SEPARATOR ', ' )
 			         FROM matter_clients mc
@@ -56,6 +56,7 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 			FROM matters m
 			LEFT JOIN matter_stages s ON s.id = m.stage_id
 			LEFT JOIN matter_types t ON t.id = m.matter_type_id
+			LEFT JOIN practice_areas pa ON pa.id = m.practice_area_id
 			LEFT JOIN staff rs ON rs.id = m.responsible_staff_id
 			" & built.where & "
 			ORDER BY m.opened_on DESC, m.id DESC
@@ -78,6 +79,7 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 				"restricted"      : isBoolean( row.restricted ) && row.restricted,
 				"stageName"       : textOf( row, "stage_name" ),
 				"typeName"        : textOf( row, "type_name" ),
+				"areaName"        : textOf( row, "area_name" ),
 				"responsibleName" : textOf( row, "responsible_name" ),
 				"clientNames"     : textOf( row, "client_names" )
 			} );
@@ -97,12 +99,23 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		return val( rows[ 1 ].n );
 	}
 
-	// What `countByStatus` can group by. `label` is an SQL expression, so these are never taken from input.
+	// What `countByStatus` can group by. These are SQL, so never taken from input. A type's name is
+	// unique only within its practice area, and a stage's not at all, so each says what it belongs to.
 	variables.GROUPINGS = {
-		"lawyer" : { column : "responsible_staff_id", table : "staff", label : "CONCAT_WS( ' ', g.first_name, g.last_name )" },
-		"type"   : { column : "matter_type_id", table : "matter_types", label : "g.name" },
-		"area"   : { column : "practice_area_id", table : "practice_areas", label : "g.name" },
-		"stage"  : { column : "stage_id", table : "matter_stages", label : "g.name" }
+		"lawyer" : { column : "responsible_staff_id", table : "staff", label : "CONCAT_WS( ' ', g.first_name, g.last_name )", within : "" },
+		"type"   : {
+			column : "matter_type_id",
+			table  : "matter_types",
+			label  : "CONCAT( g.name, COALESCE( CONCAT( ' (', w.name, ')' ), '' ) )",
+			within : "LEFT JOIN practice_areas w ON w.id = g.practice_area_id AND w.firm_id = g.firm_id"
+		},
+		"area"   : { column : "practice_area_id", table : "practice_areas", label : "g.name", within : "" },
+		"stage"  : {
+			column : "stage_id",
+			table  : "matter_stages",
+			label  : "CONCAT( g.name, COALESCE( CONCAT( ' (', w.name, ')' ), '' ) )",
+			within : "LEFT JOIN matter_types w ON w.id = g.matter_type_id AND w.firm_id = g.firm_id"
+		}
 	};
 
 	/**
@@ -126,6 +139,7 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 			 FROM ( SELECT COALESCE( g.id, 0 ) AS group_id, COALESCE( #by.label#, '' ) AS group_name, m.status
 			        FROM matters m
 			        LEFT JOIN #by.table# g ON g.id = m.#by.column# AND g.firm_id = m.firm_id
+			        #by.within#
 			        WHERE m.firm_id = :firmId #wallClause()# ) c
 			 GROUP BY c.group_id, c.group_name
 			 ORDER BY c.group_id = 0, c.group_name, c.group_id",

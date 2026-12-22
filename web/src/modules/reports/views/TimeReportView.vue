@@ -2,8 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import ColumnGroup from 'primevue/columngroup'
-import Row from 'primevue/row'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import { messageOf } from '@/modules/admin/errors'
@@ -67,6 +65,9 @@ async function load() {
 
 watch(period, load, { deep: true, immediate: true })
 
+// Footers on the columns, not a ColumnGroup: see UnpaidBillsView.
+const totals = computed(() => (report.value?.people.length ? report.value.totals : undefined))
+
 const COLUMNS: { header: string; show: (row: TimeTotals) => string }[] = [
   { header: 'Time', show: (row) => time(row.minutes) },
   { header: 'Not charged', show: (row) => time(row.noChargeMinutes) },
@@ -123,13 +124,15 @@ const empty = computed(() => {
     >
       <template #empty>{{ empty }}</template>
       <Column expander style="width: 3rem" />
-      <Column field="staffName" header="Person" />
+      <Column field="staffName" header="Person" :footer="totals && 'Total'" />
       <Column
         v-for="column in COLUMNS"
         :key="column.header"
         :header="column.header"
+        :footer="totals && column.show(totals)"
         header-class="num"
         body-class="num"
+        footer-class="num"
       >
         <template #body="{ data }">{{ column.show(data) }}</template>
       </Column>
@@ -152,18 +155,6 @@ const empty = computed(() => {
           </Column>
         </DataTable>
       </template>
-
-      <ColumnGroup v-if="report?.people.length" type="footer">
-        <Row>
-          <Column footer="Total" :colspan="2" />
-          <Column
-            v-for="column in COLUMNS"
-            :key="column.header"
-            :footer="column.show(report.totals)"
-            footer-class="num"
-          />
-        </Row>
-      </ColumnGroup>
     </DataTable>
   </ReportPage>
 </template>
