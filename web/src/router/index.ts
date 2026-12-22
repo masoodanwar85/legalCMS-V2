@@ -14,6 +14,7 @@ import estateRoutes from '@/modules/estates/routes'
 import profileRoutes from '@/modules/profile/routes'
 import aiRoutes from '@/modules/ai/routes'
 import importRoutes from '@/modules/imports/routes'
+import reportRoutes from '@/modules/reports/routes'
 import { useAuthStore } from '@/stores/auth'
 import { resolveNavigation } from './guards'
 
@@ -44,6 +45,7 @@ const router = createRouter({
     ...profileRoutes,
     ...aiRoutes,
     ...importRoutes,
+    ...reportRoutes,
     { path: '/:pathMatch(.*)*', redirect: { name: 'dashboard' } },
   ],
 })

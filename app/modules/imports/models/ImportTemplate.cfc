@@ -9,7 +9,7 @@
 component singleton {
 
 	property name="workbooks" inject="XlsxReader@imports";
-	property name="writer"    inject="XlsxWriter@imports";
+	property name="writer"    inject="XlsxWriter@core";
 
 	this.MAX_ROWS = 5000;
 

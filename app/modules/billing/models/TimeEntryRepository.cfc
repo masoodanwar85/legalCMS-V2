@@ -112,6 +112,69 @@ component singleton extends="billing.models.BillingRepository" {
 		return { "count" : javacast( "int", rows[ 1 ].n ), "total" : toString( rows[ 1 ].total ) };
 	}
 
+	/**
+	 * Time added up for each person on each matter, by person then matter.
+	 * Minutes are the chargeable ones every screen shows; `workedMinutes` is
+	 * before rounding up to the billing unit. The four kinds of minutes add up
+	 * to `minutes`, and the four amounts to `amount`, both to the entries
+	 * `search` lists for the same filters.
+	 *
+	 * @filters as for `search`
+	 */
+	array function totalsByPersonAndMatter( required numeric firmId, required numeric viewerId, required struct filters ){
+		var where = whereFor( arguments.firmId, arguments.viewerId, arguments.filters );
+		var found = [];
+
+		for ( var row in queryExecute(
+			"SELECT e.staff_id, e.first_name, e.last_name, e.matter_id, e.matter_number, e.matter_title,
+			        COUNT(*) AS entries, SUM( e.duration_minutes ) AS worked, SUM( e.chargeable_minutes ) AS minutes,
+			        SUM( CASE WHEN e.status = 'open' AND e.charge_basis = 'hourly' THEN e.chargeable_minutes ELSE 0 END ) AS hourly,
+			        SUM( CASE WHEN e.status = 'open' AND e.charge_basis = 'fixed_fee' THEN e.chargeable_minutes ELSE 0 END ) AS fixed_fee,
+			        SUM( CASE WHEN e.status = 'open' AND e.charge_basis = 'no_charge' THEN e.chargeable_minutes ELSE 0 END ) AS no_charge,
+			        SUM( CASE WHEN e.status = 'written_off' THEN e.chargeable_minutes ELSE 0 END ) AS written_off,
+			        SUM( e.value ) AS amount,
+			        SUM( CASE WHEN e.status = 'open' AND e.invoice_status IS NULL THEN e.value ELSE 0 END ) AS unbilled_amount,
+			        SUM( CASE WHEN e.status = 'open' AND e.invoice_status = 'draft' THEN e.value ELSE 0 END ) AS reserved_amount,
+			        SUM( CASE WHEN e.status = 'open' AND e.invoice_status = 'issued' THEN e.value ELSE 0 END ) AS billed_amount,
+			        SUM( CASE WHEN e.status = 'written_off' THEN e.value ELSE 0 END ) AS written_off_amount
+			 FROM ( SELECT t.staff_id, t.matter_id, t.status, t.charge_basis, t.duration_minutes, t.chargeable_minutes,
+			               s.first_name, s.last_name, m.matter_number, m.title AS matter_title, i.status AS invoice_status,
+			               t.amount + ( SELECT COALESCE( SUM( x.amount_change ), 0 ) FROM time_adjustments x
+			                            WHERE x.time_entry_id = t.id AND x.firm_id = t.firm_id ) AS value
+			        FROM time_entries t
+			        JOIN matters m ON m.id = t.matter_id AND m.firm_id = t.firm_id
+			        JOIN staff s ON s.id = t.staff_id AND s.firm_id = t.firm_id
+			        LEFT JOIN invoice_time_allocations a ON a.time_entry_id = t.id AND a.firm_id = t.firm_id
+			        LEFT JOIN invoices i ON i.id = a.invoice_id AND i.firm_id = a.firm_id #where.sql# ) e
+			 GROUP BY e.staff_id, e.first_name, e.last_name, e.matter_id, e.matter_number, e.matter_title
+			 ORDER BY e.last_name, e.first_name, e.staff_id, e.matter_number",
+			where.params,
+			{ returntype : "array" }
+		) ) {
+			found.append( {
+				"staffId"           : javacast( "long", row.staff_id ),
+				"staffName"         : row.first_name & " " & row.last_name,
+				"matterId"          : javacast( "long", row.matter_id ),
+				"matterNumber"      : row.matter_number,
+				"matterTitle"       : row.matter_title,
+				"entries"           : javacast( "int", row.entries ),
+				"workedMinutes"     : javacast( "int", row.worked ),
+				"minutes"           : javacast( "int", row.minutes ),
+				"hourlyMinutes"     : javacast( "int", row.hourly ),
+				"fixedFeeMinutes"   : javacast( "int", row.fixed_fee ),
+				"noChargeMinutes"   : javacast( "int", row.no_charge ),
+				"writtenOffMinutes" : javacast( "int", row.written_off ),
+				"amount"            : variables.money.add( row.amount, 0 ),
+				"unbilledAmount"    : variables.money.add( row.unbilled_amount, 0 ),
+				"reservedAmount"    : variables.money.add( row.reserved_amount, 0 ),
+				"billedAmount"      : variables.money.add( row.billed_amount, 0 ),
+				"writtenOffAmount"  : variables.money.add( row.written_off_amount, 0 )
+			} );
+		}
+
+		return found;
+	}
+
 	/** The ids of a matter's unbilled hourly entries, oldest first. */
 	array function unbilledIds( required numeric firmId, required numeric matterId ){
 		var ids = [];

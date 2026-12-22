@@ -107,6 +107,7 @@ the bank balance. Use Trust › Reconciliations to check the bank.
 | **Calendar** | Calendar, Deadlines |
 | **Billing** | My time, Invoices, Payments |
 | **Trust** | Ledgers, Cash book, Reconciliations |
+| **Reports** | [Unpaid bills, Time per person, Matters by status](reports.md) |
 | **Firm** | Firm details, Offices & teams, Staff, Import data |
 | **Access** | Users, Roles |
 | **Setup** | Matter types, Stages & fields, Numbering, Document templates, Billing rates, Invoice details, Trust accounts, Workflows |

@@ -7,7 +7,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 	function beforeAll(){
 		super.beforeAll();
 		variables.reader   = getInstance( "XlsxReader@imports" );
-		variables.writer   = getInstance( "XlsxWriter@imports" );
+		variables.writer   = getInstance( "XlsxWriter@core" );
 		variables.template = getInstance( "ImportTemplate@imports" );
 		variables.work     = getTempDirectory() & "zzt-workbooks-" & createUUID() & "/";
 		directoryCreate( work );

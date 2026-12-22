@@ -1,8 +1,9 @@
 /**
- * Writes a small Excel workbook (.xlsx): the import template.
+ * Writes a small Excel workbook (.xlsx): the import template, and reports.
  *
  * Built with `java.util.zip`, as DocxWriter is, so it needs no ColdFusion
- * package. All text is written into the cells, never as a formula.
+ * package. All text is written into the cells, never as a formula. In Core
+ * because modules that must not depend on each other write workbooks.
  */
 component singleton {
 
@@ -13,13 +14,14 @@ component singleton {
 	variables.MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml";
 
 	// Position in the stylesheet's cellXfs below.
-	variables.STYLE_LIST = [ "normal", "heading", "text", "date", "wrapped", "title" ];
+	variables.STYLE_LIST = [ "normal", "heading", "text", "date", "wrapped", "title", "amount", "whole", "bold", "boldAmount", "boldWhole", "headingRight" ];
 
 	/**
 	 * @sheets [ {
-	 *     name, frozen : boolean,
+	 *     name, frozen : boolean (keep the first row in view), or
+	 *     frozenRows  : how many rows to keep in view,
 	 *     columns     : [ { width, style } ],
-	 *     rows        : [ [ { text, style } ] ],
+	 *     rows        : [ [ { text, style }, { number, style }, { date : "yyyy-mm-dd" or "", style } ] ],
 	 *     validations : [ { column : 3, source : "Lists!$A$1:$A$9", lastRow : 5001 } ]
 	 * } ]
 	 */
@@ -70,8 +72,10 @@ component singleton {
 
 		out.append( variables.HEAD & '<worksheet xmlns="#variables.MAIN#"><sheetViews><sheetView workbookViewId="0">' );
 
-		if ( arguments.sheet.frozen ) {
-			out.append( '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' );
+		var frozenRows = structKeyExists( arguments.sheet, "frozenRows" ) ? arguments.sheet.frozenRows : ( arguments.sheet.frozen ? 1 : 0 );
+
+		if ( frozenRows > 0 ) {
+			out.append( '<pane ySplit="#frozenRows#" topLeftCell="A#frozenRows + 1#" activePane="bottomLeft" state="frozen"/>' );
 		}
 
 		out.append( "</sheetView></sheetViews><cols>" );
@@ -90,12 +94,7 @@ component singleton {
 			var cells = arguments.sheet.rows[ r ];
 
 			for ( var i = 1; i <= cells.len(); i++ ) {
-				if ( len( cells[ i ].text ) ) {
-					out.append(
-						'<c r="#columnLetters( i )##r#" s="#styleNumber( cells[ i ].style )#" t="inlineStr"><is><t xml:space="preserve">'
-							& escapeXml( cells[ i ].text ) & "</t></is></c>"
-					);
-				}
+				out.append( cellXml( cells[ i ], columnLetters( i ) & r ) );
 			}
 
 			out.append( "</row>" );
@@ -124,6 +123,30 @@ component singleton {
 		return out.toString();
 	}
 
+	private string function cellXml( required struct cell, required string place ){
+		var start  = '<c r="#arguments.place#" s="#styleNumber( arguments.cell.style )#"';
+		var number = "";
+
+		if ( structKeyExists( arguments.cell, "number" ) ) {
+			number = toString( arguments.cell.number );
+		} else if ( structKeyExists( arguments.cell, "date" ) ) {
+			// Excel counts days from 30 December 1899.
+			number = len( arguments.cell.date )
+				? toString( javacast( "int", dateDiff( "d", createDate( 1899, 12, 30 ), parseDateTime( arguments.cell.date ) ) ) )
+				: "";
+		} else {
+			return len( arguments.cell.text )
+				? start & ' t="inlineStr"><is><t xml:space="preserve">' & escapeXml( arguments.cell.text ) & "</t></is></c>"
+				: "";
+		}
+
+		if ( len( number ) && !reFind( "^-?[0-9]+(\.[0-9]+)?$", number ) ) {
+			throw( type = "Spreadsheet.InvalidNumber", message = "[#number#] cannot be written as a number." );
+		}
+
+		return len( number ) ? start & "><v>" & number & "</v></c>" : "";
+	}
+
 	private string function stylesXml(){
 		return variables.HEAD & '<styleSheet xmlns="#variables.MAIN#">'
 			& '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>'
@@ -132,13 +155,19 @@ component singleton {
 			& '<fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/><bgColor indexed="64"/></patternFill></fill></fills>'
 			& '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
 			& '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-			& '<cellXfs count="6">'
+			& '<cellXfs count="12">'
 			& '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
 			& '<xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>'
 			& '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
 			& '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
 			& '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
 			& '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+			& '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
+			& '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
+			& '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
+			& '<xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
+			& '<xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
+			& '<xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="right"/></xf>'
 			& "</cellXfs>"
 			& '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 	}

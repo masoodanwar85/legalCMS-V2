@@ -27,7 +27,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		variables.matterService  = getInstance( "MatterService@matters" );
 		variables.setupService   = getInstance( "SetupService@setup" );
 		variables.staffRecords   = getInstance( "StaffRepository@core" );
-		variables.writer         = getInstance( "XlsxWriter@imports" );
+		variables.writer         = getInstance( "XlsxWriter@core" );
 		variables.importService  = getInstance( "ImportService@imports" );
 		variables.importRows     = getInstance( "DataImportRepository@imports" );
 		variables.work           = getTempDirectory() & "zzt-imports-" & createUUID() & "/";
