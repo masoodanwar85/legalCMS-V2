@@ -85,6 +85,7 @@ component {
 			.resource( name = "trust-deadlines", module = "trust", handler = "TrustDeadlinesApi", only = "index" )
 			.resource( name = "trust-positions", module = "trust", handler = "TrustPositionsApi", only = "index" )
 			.resource( name = "trust-statements", module = "trust", handler = "TrustStatementsApi", only = "index,create" )
+			.resource( name = "trust-totals", module = "trust", handler = "TrustTotalsApi", only = "index" )
 			.resource( name = "matter-trust", module = "trust", handler = "MatterTrustApi", only = "show" );
 
 		// Staff may look at trust ledgers. Receipting, withdrawing,

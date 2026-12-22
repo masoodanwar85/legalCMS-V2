@@ -74,11 +74,33 @@ off while your firm requires it. If you lose your phone and your recovery
 codes, someone who manages users can
 [reset your two-step sign-in](firm-staff-and-access.md#reset-two-step-sign-in).
 
+## The dashboard
+
+The first page after you sign in. Each box shows only if your role allows it,
+and leaves out matters you are walled off from. Choose a row to open it, or the
+link under a box for the full list.
+
+| Box | What it shows | Permission |
+| --- | --- | --- |
+| **My deadlines** | Open deadlines you are responsible for, the oldest first, so overdue ones lead | `calendar.view` |
+| **My hearings, next 4 weeks** | Listed hearings where you are the person appearing | `calendar.view` and `proceedings.view` |
+| **My tasks** | Open tasks assigned to you, by due date | `tasks.view` |
+| **Unpaid bills** | What clients owe on issued invoices, and how much is past its due date | `billing.view` |
+| **Held in trust** | What the trust ledgers hold, for each account when there are several, and a warning if a ledger is in debit | `trust.view` |
+
+**A deadline with nobody responsible, or a hearing with nobody appearing, is on
+no one's dashboard.** Find them in Calendar › Deadlines and Calendar. Your login
+must also be linked to your [staff record](firm-staff-and-access.md), because
+work is assigned to staff.
+
+**Held in trust** counts only the matters you can see, so it can be less than
+the bank balance. Use Trust › Reconciliations to check the bank.
+
 ## The menu
 
 | Menu | Pages |
 | --- | --- |
-| **Dashboard** | A welcome page, with the number of users and roles |
+| **Dashboard** | [Your own work and the firm's money](#the-dashboard) |
 | **Clients** | Enquiries, Contacts, Clients |
 | **Matters** | Matters, Tasks |
 | **Wills & estates** | Wills, Safe custody, Estates |

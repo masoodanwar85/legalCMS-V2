@@ -334,7 +334,8 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					var matter     = openMatter( "Cal Endar", "Calendar test" );
 					var proceeding = call( "/api/v1/proceedings", "POST", { matterId : matter.id, title : "Endar v Example", courtName : "Local Court of NSW" }, clerkToken ).body.data;
 
-					call( "/api/v1/hearings", "POST", { proceedingId : proceeding.id, listedOn : inTwoWeeks, listedTime : "10:00" }, clerkToken );
+					var unassigned = call( "/api/v1/hearings", "POST", { proceedingId : proceeding.id, listedOn : inTwoWeeks, listedTime : "10:00" }, clerkToken ).body.data;
+					var appearing  = call( "/api/v1/hearings", "POST", { proceedingId : proceeding.id, listedOn : inTwoWeeks, listedTime : "11:00", appearingStaffId : lawyerB.id }, clerkToken ).body.data;
 					call( "/api/v1/deadlines", "POST", deadlineInput( matter.id ), clerkToken );
 
 					var meeting = call( "/api/v1/calendar-events", "POST", { title : "Client meeting", matterId : matter.id, startsOn : inTwoWeeks, startsTime : "14:00", endsTime : "15:00", staffId : lawyerB.id }, clerkToken );
@@ -352,6 +353,12 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( types ).toInclude( "deadline" );
 					expect( types ).toInclude( "hearing" );
 					expect( call( "/api/v1/calendar?from=#inTwoWeeks#&to=#inTwoWeeks#&mine=true&kinds=event", "GET", {}, clerkToken ).body.data.map( ( i ) => i.title ) ).toBe( [ "Client meeting" ] );
+
+					// The dashboard's hearings: only those the user is appearing at.
+					var appearances = call( "/api/v1/calendar?mine=true&kinds=hearing", "GET", {}, clerkToken ).body.data.map( ( i ) => i.id );
+
+					expect( appearances ).toInclude( appearing.id );
+					expect( appearances ).notToInclude( unassigned.id );
 					expect( call( "/api/v1/calendar?from=2027-01-01&to=2027-12-31", "GET", {}, clerkToken ).status ).toBe( 422 );
 				} );
 

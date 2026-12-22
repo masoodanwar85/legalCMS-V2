@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import DataTable, { type DataTablePageEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
 import Select from 'primevue/select'
@@ -22,6 +22,7 @@ import {
  * debit is a breach to fix at once (Uniform Law s 148), so it can be listed
  * on its own. Ledgers are opened from the matter.
  */
+const route = useRoute()
 const rows = ref<TrustLedger[]>([])
 const accounts = ref<TrustAccount[]>([])
 const loading = ref(false)
@@ -33,7 +34,8 @@ const filters = reactive({
   trustAccountId: null as number | null,
   status: 'open' as string | null,
   nonZero: false,
-  inDebit: false,
+  // The dashboard's warning links here with ?inDebit=1.
+  inDebit: route.query.inDebit === '1',
 })
 
 const accountOptions = computed(() =>

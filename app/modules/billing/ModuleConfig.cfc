@@ -84,6 +84,7 @@ component {
 				only          = "index,show,create",
 				memberActions = "allocate,reverse"
 			)
+			.resource( name = "invoice-totals", module = "billing", handler = "InvoiceTotalsApi", only = "index" )
 			.resource( name = "matter-billing", module = "billing", handler = "MatterBillingApi", only = "show" );
 
 		// Staff record time and disbursements and prepare drafts. Issuing,

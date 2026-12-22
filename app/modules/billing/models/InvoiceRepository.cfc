@@ -91,6 +91,30 @@ component singleton extends="billing.models.BillingRepository" {
 		return rows.isEmpty() ? {} : shape( rows )[ 1 ];
 	}
 
+	/** The invoices the `unpaid` filter lists, added up. Overdue: due before `today`. */
+	struct function unpaidTotals( required numeric firmId, required numeric viewerId, required string today ){
+		var where = whereFor( arguments.firmId, arguments.viewerId, { "unpaid" : true } );
+
+		where.params[ "today" ] = { value : arguments.today, cfsqltype : "cf_sql_date" };
+
+		var row = queryExecute(
+			"SELECT COUNT(*) AS n, COALESCE( SUM( owing ), 0 ) AS outstanding,
+			        COALESCE( SUM( CASE WHEN due_on < :today THEN 1 ELSE 0 END ), 0 ) AS overdue_count,
+			        COALESCE( SUM( CASE WHEN due_on < :today THEN owing ELSE 0 END ), 0 ) AS overdue
+			 FROM ( SELECT i.due_on, i.total - #variables.PAID# - #variables.CREDITED# AS owing
+			        FROM invoices i JOIN matters m ON m.id = i.matter_id AND m.firm_id = i.firm_id #where.sql# ) unpaid",
+			where.params,
+			{ returntype : "array" }
+		)[ 1 ];
+
+		return {
+			"count"        : javacast( "int", row.n ),
+			"outstanding"  : variables.money.add( row.outstanding, 0 ),
+			"overdueCount" : javacast( "int", row.overdue_count ),
+			"overdue"      : variables.money.add( row.overdue, 0 )
+		};
+	}
+
 	/** A matter's totals: issued, credited, paid. */
 	struct function matterTotals( required numeric firmId, required numeric matterId ){
 		var rows = queryExecute(

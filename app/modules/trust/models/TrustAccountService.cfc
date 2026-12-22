@@ -119,6 +119,20 @@ component singleton {
 	}
 
 	/**
+	 * What the ledgers the user may see hold altogether, and in each open
+	 * account. A ledger in debit is counted, because the total hides it.
+	 */
+	struct function totals( required numeric firmId, required struct user ){
+		var accounts = variables.ledgers.totalsByAccount( arguments.firmId, val( arguments.user.id ) );
+
+		return {
+			"held"     : variables.money.sum( accounts.map( ( a ) => a.held ) ),
+			"inDebit"  : javacast( "int", accounts.reduce( ( n, a ) => n + a.inDebit, 0 ) ),
+			"accounts" : accounts
+		};
+	}
+
+	/**
 	 * The ledger with its entries and running balance, its authorities and
 	 * the statements given; {} when missing or behind a wall.
 	 *

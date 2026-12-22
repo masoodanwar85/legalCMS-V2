@@ -212,6 +212,7 @@ transfer to or from a ledger behind a wall (and of its reversal) is withheld.
 | `POST /api/v1/trust-reconciliations/:id/review` | `trust.reconcile` | Not by the preparer; once |
 | `GET /api/v1/trust-statements?ledgerId=` | `trust.view` | |
 | `POST /api/v1/trust-statements` | `trust.reconcile` | Records the figures shown |
+| `GET /api/v1/trust-totals` | `trust.view` | What the ledgers the user may see hold, by open account, and how many are in debit. For the dashboard; not a bank or reconciliation figure |
 | `GET /api/v1/matter-trust/:matterId` | `trust.view` | A matter's ledgers and what they hold |
 
 Errors: a bad amount or date, a missing authority, an overdraw, a cash

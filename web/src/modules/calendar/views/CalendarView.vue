@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
@@ -39,6 +39,7 @@ import {
  * span of days, grouped by day. Each date shows in the zone it was set in.
  */
 const auth = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 const confirm = useConfirm()
 
@@ -55,7 +56,8 @@ const spanOptions = [
   { label: '4 weeks', value: 28 },
   { label: '3 months', value: 91 },
 ]
-const whose = ref<'mine' | 'all'>('all')
+// The dashboard links here with ?whose=mine&kinds=hearing.
+const whose = ref<'mine' | 'all'>(route.query.whose === 'mine' ? 'mine' : 'all')
 const whoseOptions = [
   { label: 'Everything', value: 'all' },
   { label: 'Mine', value: 'mine' },
@@ -65,7 +67,9 @@ const kindOptions = computed(() => [
   { label: 'Deadlines', value: 'deadline' },
   ...(auth.can('proceedings.view') ? [{ label: 'Hearings', value: 'hearing' }] : []),
 ])
-const kinds = ref<string[]>(['event', 'deadline', 'hearing'])
+const kinds = ref<string[]>(
+  route.query.kinds === 'hearing' ? ['hearing'] : ['event', 'deadline', 'hearing'],
+)
 
 const days = computed(() => byDay(items.value))
 const to = computed(() => addDays(from.value, span.value))

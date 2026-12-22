@@ -56,6 +56,16 @@ component singleton {
 		return variables.invoices.search( arguments.firmId, val( arguments.user.id ), cleanFilters( arguments.input ), arguments.limit, arguments.offset );
 	}
 
+	/** What is owed on the issued invoices the user may see, and how much of it is past due. */
+	struct function unpaidTotals( required numeric firmId, required struct user ){
+		var today = variables.clock.today();
+		var found = variables.invoices.unpaidTotals( arguments.firmId, val( arguments.user.id ), today );
+
+		found[ "today" ] = today;
+
+		return found;
+	}
+
 	/** The invoice with its lines, credit notes and payments, or {} when it is not there or not visible. */
 	struct function get( required numeric firmId, required struct user, required numeric id ){
 		var found = arguments.id > 0 ? variables.invoices.findDetailed( arguments.firmId, arguments.id ) : {};

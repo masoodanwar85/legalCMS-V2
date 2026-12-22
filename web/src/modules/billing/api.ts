@@ -399,6 +399,17 @@ export async function listInvoices(
   const res = await api.get<Invoice[]>(`/invoices${query({ ...filters, page, perPage })}`)
   return { items: res.data, meta: res.meta as unknown as PageMeta }
 }
+
+/** What clients owe on the invoices this user may see. Overdue: due before today. */
+export interface InvoiceTotals {
+  today: string
+  count: number
+  outstanding: Money
+  overdueCount: number
+  overdue: Money
+}
+export const invoiceTotals = async () => (await api.get<InvoiceTotals>('/invoice-totals')).data
+
 export const getInvoice = async (id: number) => (await api.get<Invoice>(`/invoices/${id}`)).data
 export const createInvoice = async (input: {
   matterId: number

@@ -159,6 +159,7 @@ checked against the legislation, so nothing here claims to meet them:
 | `POST /invoices/:id/charge`, `/line`, `/dropline` | `billing.manage` | `{ timeEntryIds, disbursementIds }`; a fee or other line; remove a line |
 | `POST /invoices/:id/issue` | `billing.issue` | `Idempotency-Key` header, `{ version, dueOn? }`; issued today |
 | `POST /invoices/:id/credit` | `billing.issue` | `{ amount, reason }`: a credit note, 201 |
+| `GET /invoice-totals` | `billing.view` | What the unpaid invoices the user may see add up to, and the overdue part (due before today). For the dashboard |
 | `GET /payments[?status=&unallocated=]`, `GET /payments/:id`, `POST /payments` | `billing.view`, `billing.payments` | `Idempotency-Key` header on create |
 | `POST /payments/:id/allocate`, `/reverse` | `billing.payments` | `{ invoiceId, amount }`; `{ reason, version }` |
 | `GET /matter-billing/:matterId` | `billing.view` | The matter's totals, latest estimate and current agreement |

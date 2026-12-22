@@ -545,6 +545,71 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "what clients owe", function(){
+
+				it( "adds up exactly the invoices the unpaid list shows, and what is past due", function(){
+					var money  = getInstance( "Money@billing" );
+					var today  = getInstance( "Clock@billing" ).today();
+					var before = owed( ownerToken );
+					var late   = issuedInvoice( "Olga Owes", 60 );
+					var soon   = issuedInvoice( "Sven Soon", 60 );
+
+					// Issuing refuses a due date in the past, so age one directly.
+					queryExecute( "UPDATE invoices SET due_on = '2020-05-01' WHERE id = :id", { id : late.id } );
+					queryExecute( "UPDATE invoices SET due_on = :today WHERE id = :id", { id : soon.id, today : today } );
+
+					expect( call(
+						"/api/v1/payments",
+						"POST",
+						{ receivedOn : "2020-06-10", amount : "30", paymentMethod : "eft", payerName : "Olga Owes", allocations : [ { invoiceId : late.id, amount : "30" } ] },
+						ownerToken,
+						"#PREFIX#one.test",
+						createUUID()
+					).status ).toBe( 201 );
+					expect( call( "/api/v1/invoices/#late.id#/credit", "POST", { amount : "0.10", reason : "Rounding" }, ownerToken ).status ).toBe( 201 );
+
+					var after = owed( ownerToken );
+
+					expect( after.today ).toBe( today );
+					expect( after.count ).toBe( before.count + 2 );
+					expect( after.outstanding ).toBe( money.add( before.outstanding, "629.90" ) );
+					// Due today is not overdue.
+					expect( after.overdueCount ).toBe( before.overdueCount + 1 );
+					expect( after.overdue ).toBe( money.add( before.overdue, "299.90" ) );
+
+					var listed = call( "/api/v1/invoices", "GET", { unpaid : true, perPage : 100 }, ownerToken ).body;
+
+					expect( listed.meta.total ).toBe( after.count );
+					expect( money.sum( listed.data.map( ( i ) => i.outstanding ) ) ).toBe( after.outstanding );
+				} );
+
+				it( "leaves out drafts, walled matters and other firms, and needs billing.view", function(){
+					var money   = getInstance( "Money@billing" );
+					var invoice = issuedInvoice( "Wilma Walled", 60 );
+					var before  = owed( clerkToken );
+					var draftOn = openMatter( "Drew Draft", "Draft totals test" );
+
+					recordTime( draftOn.id, 60, "2020-04-01", clerkToken );
+					expect( call( "/api/v1/invoices", "POST", { matterId : draftOn.id, includeUnbilled : true }, clerkToken ).status ).toBe( 201 );
+					expect( owed( clerkToken ) ).toBe( before );
+
+					var ownerSees = owed( ownerToken );
+
+					expect( call( "/api/v1/matter-access", "POST", { matterId : invoice.matterId, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
+					expect( owed( clerkToken ).count ).toBe( before.count - 1 );
+					expect( owed( clerkToken ).outstanding ).toBe( money.subtract( before.outstanding, "330.00" ) );
+					expect( owed( ownerToken ) ).toBe( ownerSees );
+
+					var theirs = owed( otherOwnerToken, "#PREFIX#two.test" );
+
+					expect( theirs.count ).toBe( 0 );
+					expect( theirs.outstanding ).toBe( "0.00" );
+					expect( call( "/api/v1/invoice-totals", "GET", {}, nobodyToken ).status ).toBe( 403 );
+					expect( call( "/api/v1/invoice-totals" ).status ).toBe( 401 );
+				} );
+
+			} );
+
 			describe( "ethical walls", function(){
 
 				it( "keeps a walled matter's invoices, payments and totals from the person walled off", function(){
@@ -677,6 +742,14 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		var res = call( "/api/v1/time-entries", "POST", { matterId : arguments.matterId, durationMinutes : arguments.minutes, description : "Work", workDate : arguments.workDate }, arguments.token );
 
 		expect( res.status ).toBe( 201, serializeJSON( res.body ) );
+
+		return res.body.data;
+	}
+
+	private struct function owed( required string token, string host = "#PREFIX#one.test" ){
+		var res = call( "/api/v1/invoice-totals", "GET", {}, arguments.token, arguments.host );
+
+		expect( res.status ).toBe( 200, serializeJSON( res.body ) );
 
 		return res.body.data;
 	}
