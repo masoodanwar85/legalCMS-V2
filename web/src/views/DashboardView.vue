@@ -88,7 +88,8 @@ async function myHearings(): Promise<List> {
 }
 
 /**
- * What nobody is on, on the matters this person is responsible for. Hearings
+ * What nobody is on, on the matters this person is responsible for, and for
+ * an owner also on matters with no responsible lawyer. Hearings
  * for the next three months, all of them: no other page lists these.
  */
 async function unassigned(): Promise<{ deadlines: List; hearings: DashboardRow[] }> {
@@ -176,7 +177,7 @@ const invoices = (n: number) => `${n} ${n === 1 ? 'invoice' : 'invoices'}`
 
       <DashboardPanel
         v-if="sees.deadlines"
-        title="Nobody assigned, on my matters"
+        title="Nobody assigned"
         icon="pi pi-user-plus"
         :to="{ name: 'deadlines', query: { whose: 'unassigned' } }"
         link-label="Unassigned deadlines"
@@ -184,7 +185,7 @@ const invoices = (n: number) => `${n} ${n === 1 ? 'invoice' : 'invoices'}`
       >
         <template #default="{ data }">
           <p v-if="!data.deadlines.total && !data.hearings.length" class="hint small">
-            Nothing on the matters you are responsible for is waiting for someone.
+            Nothing is waiting for you to assign someone.
           </p>
           <template v-if="data.deadlines.total">
             <h3>Deadlines with nobody responsible</h3>
@@ -194,6 +195,10 @@ const invoices = (n: number) => `${n} ${n === 1 ? 'invoice' : 'invoices'}`
             <h3>Hearings with nobody appearing, next 3 months</h3>
             <DashboardList :rows="data.hearings" :total="data.hearings.length" empty="" />
           </template>
+          <p class="hint small note">
+            Covers matters you are responsible for. Owners also see matters with no responsible
+            lawyer.
+          </p>
         </template>
       </DashboardPanel>
 
@@ -267,6 +272,9 @@ p {
 }
 .small {
   font-size: 0.875rem;
+}
+.note {
+  margin-top: 0.5rem;
 }
 h3 {
   margin: 0.5rem 0 0;

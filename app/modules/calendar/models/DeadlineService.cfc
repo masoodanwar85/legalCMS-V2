@@ -38,7 +38,7 @@ component singleton {
 	/**
 	 * @input matterId, proceedingId, status (open, the default; met; vacated;
 	 *        all), due (overdue, week, month, reminders), unverified, mine,
-	 *        unassigned (nobody responsible, on the user's own matters), from, to
+	 *        unassigned (nobody responsible, on matters the user is responsible for, or for an owner with no responsible lawyer), from, to
 	 */
 	array function list( required numeric firmId, required struct user, required struct input, numeric limit = 25, numeric offset = 0 ){
 		var today = variables.dates.today();

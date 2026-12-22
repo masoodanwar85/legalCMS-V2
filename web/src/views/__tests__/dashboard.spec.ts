@@ -98,7 +98,7 @@ describe('the dashboard', () => {
       path.includes('unassigned=true') ? { data: [], meta: { total: 0 } } : answers(path),
     )
     const none = (await open(ALL)).text()
-    expect(none).toContain('Nothing on the matters you are responsible for is waiting for someone.')
+    expect(none).toContain('Nothing is waiting for you to assign someone.')
     expect(none).not.toContain('Orphan')
   })
 

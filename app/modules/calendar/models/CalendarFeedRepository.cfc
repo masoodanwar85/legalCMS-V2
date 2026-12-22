@@ -47,7 +47,8 @@ component singleton extends="core.models.persistence.BaseRepository" {
 
 	/**
 	 * @unassignedForUserId Only listed hearings nobody active is appearing at,
-	 *                      on matters this user is responsible for.
+	 *                      on matters this user is to staff
+	 *                      (see MatterRepository.staffedByFilter).
 	 */
 	array function hearings(
 		required numeric firmId,
@@ -88,13 +89,14 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		}
 
 		if ( arguments.unassignedForUserId > 0 ) {
+			var staffedBy = variables.matters.staffedByFilter( arguments.unassignedForUserId );
+
 			sql &= " AND h.status = 'listed'
 			         AND NOT EXISTS ( SELECT 1 FROM staff ap WHERE ap.id = h.appearing_staff_id AND ap.firm_id = h.firm_id AND ap.status = 'active' )
 			         AND EXISTS ( SELECT 1 FROM matter_proceedings rp
-			                      JOIN matters rm ON rm.id = rp.matter_id AND rm.firm_id = rp.firm_id
-			                      JOIN staff ms ON ms.id = rm.responsible_staff_id AND ms.firm_id = rm.firm_id
-			                      WHERE rp.proceeding_id = h.proceeding_id AND rp.firm_id = h.firm_id AND ms.user_id = :unassignedForUserId )";
-			params[ "unassignedForUserId" ] = { value : arguments.unassignedForUserId, cfsqltype : "cf_sql_bigint" };
+			                      JOIN matters m ON m.id = rp.matter_id AND m.firm_id = rp.firm_id
+			                      WHERE rp.proceeding_id = h.proceeding_id AND rp.firm_id = h.firm_id AND #staffedBy.sql# )";
+			params.append( staffedBy.params );
 		}
 
 		return queryExecute( sql & " ORDER BY h.listed_on, h.listed_time, h.id LIMIT 1000", params, { returntype : "array" } );

@@ -40,7 +40,7 @@ const whose = ref<Whose>(
 const whoseOptions = [
   { label: 'Everyone', value: 'all' },
   { label: 'Mine', value: 'mine' },
-  { label: 'Unassigned on my matters', value: 'unassigned' },
+  { label: 'Unassigned', value: 'unassigned' },
 ]
 const due = ref<DeadlineFilters['due']>('')
 const dueOptions = [
