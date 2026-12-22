@@ -38,7 +38,7 @@ component singleton {
 	/**
 	 * @input matterId, proceedingId, status (open, the default; met; vacated;
 	 *        all), due (overdue, week, month, reminders), unverified, mine,
-	 *        from, to
+	 *        unassigned (nobody responsible, on the user's own matters), from, to
 	 */
 	array function list( required numeric firmId, required struct user, required struct input, numeric limit = 25, numeric offset = 0 ){
 		var today = variables.dates.today();
@@ -592,6 +592,10 @@ component singleton {
 
 		if ( structKeyExists( given, "mine" ) && isBoolean( given.mine ) && given.mine ) {
 			clean[ "responsibleUserId" ] = val( arguments.user.id );
+		}
+
+		if ( structKeyExists( given, "unassigned" ) && isBoolean( given.unassigned ) && given.unassigned ) {
+			clean[ "unassignedForUserId" ] = val( arguments.user.id );
 		}
 
 		for ( var key in [ "from", "to" ] ) {

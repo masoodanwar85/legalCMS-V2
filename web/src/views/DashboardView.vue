@@ -4,14 +4,22 @@ import Message from 'primevue/message'
 import DashboardPanel from '@/components/DashboardPanel.vue'
 import DashboardList, { type DashboardRow } from '@/components/DashboardList.vue'
 import { useAuthStore } from '@/stores/auth'
-import { deadlineBadge, listCalendar, listDeadlines, whenOf } from '@/modules/calendar/api'
+import {
+  addDays,
+  deadlineBadge,
+  listCalendar,
+  listDeadlines,
+  whenOf,
+  type CalendarFilters,
+  type DeadlineFilters,
+} from '@/modules/calendar/api'
 import { dueBadge, listTasks } from '@/modules/workflow/api'
 import { formatMoney, invoiceTotals } from '@/modules/billing/api'
 import { isDebit, sydneyToday, trustTotals } from '@/modules/trust/api'
 
 /**
  * What needs this person's attention: their own deadlines, hearings and
- * tasks, then what clients owe and what is held in trust. Each box appears
+ * tasks, anything on their matters that nobody is on, then what clients owe and what is held in trust. Each box appears
  * only with the permission its page needs; the API refuses regardless, and
  * leaves out matters behind an ethical wall.
  */
@@ -39,8 +47,8 @@ const matterOf = (item: { matterNumber?: string; matterTitle?: string }) =>
   [item.matterNumber, item.matterTitle].filter(Boolean).join(' ')
 
 /** Oldest first, so anything overdue leads. */
-async function myDeadlines(): Promise<List> {
-  const { items, meta } = await listDeadlines({ mine: true }, 1, SHOWN)
+async function deadlines(whose: DeadlineFilters): Promise<List> {
+  const { items, meta } = await listDeadlines(whose, 1, SHOWN)
   return {
     total: meta.total,
     rows: items.map((d) => ({
@@ -55,15 +63,12 @@ async function myDeadlines(): Promise<List> {
   }
 }
 
-/** The next four weeks (the API's default span), leaving out listings adjourned or vacated. */
-async function myHearings(): Promise<List> {
+/** Leaves out listings adjourned or vacated. */
+async function hearings(which: CalendarFilters): Promise<DashboardRow[]> {
   const today = sydneyToday()
-  const listed = (await listCalendar({ mine: true, kinds: 'hearing' })).filter(
-    (h) => h.status === 'listed',
-  )
-  return {
-    total: listed.length,
-    rows: listed.slice(0, SHOWN).map((h) => ({
+  return (await listCalendar({ ...which, kinds: 'hearing' }))
+    .filter((h) => h.status === 'listed')
+    .map((h) => ({
       key: h.id,
       to: { name: 'proceeding', params: { id: h.proceedingId } },
       title: h.title,
@@ -71,8 +76,30 @@ async function myHearings(): Promise<List> {
         .filter(Boolean)
         .join(' · '),
       tags: h.date === today ? [{ label: 'Today', severity: 'warn' }] : [],
-    })),
-  }
+    }))
+}
+
+const myDeadlines = () => deadlines({ mine: true })
+
+/** The next four weeks, the API's default span. */
+async function myHearings(): Promise<List> {
+  const rows = await hearings({ mine: true })
+  return { total: rows.length, rows: rows.slice(0, SHOWN) }
+}
+
+/**
+ * What nobody is on, on the matters this person is responsible for. Hearings
+ * for the next three months, all of them: no other page lists these.
+ */
+async function unassigned(): Promise<{ deadlines: List; hearings: DashboardRow[] }> {
+  const today = sydneyToday()
+  const [due, listed] = await Promise.all([
+    deadlines({ unassigned: true }),
+    sees.value.hearings
+      ? hearings({ unassigned: true, from: today, to: addDays(today, 91) })
+      : Promise.resolve([]),
+  ])
+  return { deadlines: due, hearings: listed }
 }
 
 /** By due date; those with none come last. */
@@ -148,6 +175,29 @@ const invoices = (n: number) => `${n} ${n === 1 ? 'invoice' : 'invoices'}`
       </DashboardPanel>
 
       <DashboardPanel
+        v-if="sees.deadlines"
+        title="Nobody assigned, on my matters"
+        icon="pi pi-user-plus"
+        :to="{ name: 'deadlines', query: { whose: 'unassigned' } }"
+        link-label="Unassigned deadlines"
+        :load="unassigned"
+      >
+        <template #default="{ data }">
+          <p v-if="!data.deadlines.total && !data.hearings.length" class="hint small">
+            Nothing on the matters you are responsible for is waiting for someone.
+          </p>
+          <template v-if="data.deadlines.total">
+            <h3>Deadlines with nobody responsible</h3>
+            <DashboardList v-bind="data.deadlines" empty="" />
+          </template>
+          <template v-if="data.hearings.length">
+            <h3>Hearings with nobody appearing, next 3 months</h3>
+            <DashboardList :rows="data.hearings" :total="data.hearings.length" empty="" />
+          </template>
+        </template>
+      </DashboardPanel>
+
+      <DashboardPanel
         v-if="sees.bills"
         title="Unpaid bills"
         icon="pi pi-wallet"
@@ -214,6 +264,14 @@ p {
 }
 .hint {
   color: var(--p-text-muted-color);
+}
+.small {
+  font-size: 0.875rem;
+}
+h3 {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .figure {
   font-size: 1.75rem;

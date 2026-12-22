@@ -1,7 +1,7 @@
 /**
  * Legal deadlines.
  *
- *     GET   /api/v1/deadlines[?matterId=&proceedingId=&status=&due=&unverified=&mine=&from=&to=&page=]
+ *     GET   /api/v1/deadlines[?matterId=&proceedingId=&status=&due=&unverified=&mine=&unassigned=&from=&to=&page=]
  *                                                 calendar.view
  *           status: open (default), met, vacated, all. due: overdue, week, month, reminders
  *     GET   /api/v1/deadlines/:id                 calendar.view     with its revisions

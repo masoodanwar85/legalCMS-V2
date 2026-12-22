@@ -163,9 +163,9 @@ permissions below.
 
 | Method and path | Permission | Notes |
 | --- | --- | --- |
-| `GET /api/v1/calendar?from=&to=&matterId=&mine=&kinds=` | `calendar.view` | `kinds`: event, deadline, hearing (comma-separated) |
+| `GET /api/v1/calendar?from=&to=&matterId=&mine=&unassigned=&kinds=` | `calendar.view` | `kinds`: event, deadline, hearing (comma-separated). `unassigned`: only open deadlines and listed hearings with nobody active on them, on matters the user is responsible for |
 | `GET/POST/PATCH/DELETE /api/v1/calendar-events[/:id]` | `calendar.view` / `calendar.manage` | `{ title, startsOn, kind?, matterId?, staffId?, description?, location?, startsTime?, endsOn?, endsTime?, timezone? }` |
-| `GET /api/v1/deadlines?matterId=&proceedingId=&status=&due=&unverified=&mine=&from=&to=&page=` | `calendar.view` | `status`: open (default), met, vacated, all. `due`: overdue, week, month, reminders |
+| `GET /api/v1/deadlines?matterId=&proceedingId=&status=&due=&unverified=&mine=&unassigned=&from=&to=&page=` | `calendar.view` | `status`: open (default), met, vacated, all. `due`: overdue, week, month, reminders |
 | `GET /api/v1/deadlines/:id` | `calendar.view` | With revisions, the matter's number and title, `verified`, `dueState`, `responsibleName` |
 | `POST /api/v1/deadlines`, `PATCH .../:id` | `calendar.manage` | `{ matterId, title, kind, dueOn, sourceType, sourceReference, dueTime?, timezone?, description?, proceedingId?, remindDaysBefore?, responsibleStaffId? }`; a PATCH may carry `reason` for a source change |
 | `POST /api/v1/deadlines/:id/reschedule` | `calendar.manage` | `{ dueOn, reason, dueTime?, timezone?, sourceReference?, version? }` |

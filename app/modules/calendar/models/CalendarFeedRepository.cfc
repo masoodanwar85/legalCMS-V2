@@ -45,13 +45,18 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		return queryExecute( sql & " ORDER BY e.starts_on, e.starts_time, e.id LIMIT 1000", params, { returntype : "array" } );
 	}
 
+	/**
+	 * @unassignedForUserId Only listed hearings nobody active is appearing at,
+	 *                      on matters this user is responsible for.
+	 */
 	array function hearings(
 		required numeric firmId,
 		required numeric viewerId,
 		required string fromDay,
 		required string toDay,
-		numeric matterId    = 0,
-		numeric staffUserId = 0
+		numeric matterId            = 0,
+		numeric staffUserId         = 0,
+		numeric unassignedForUserId = 0
 	){
 		var walls  = variables.matters.wallFilter( arguments.viewerId );
 		var params = walls.params;
@@ -80,6 +85,16 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		if ( arguments.staffUserId > 0 ) {
 			sql &= " AND EXISTS ( SELECT 1 FROM staff s WHERE s.id = h.appearing_staff_id AND s.firm_id = h.firm_id AND s.user_id = :staffUserId )";
 			params[ "staffUserId" ] = { value : arguments.staffUserId, cfsqltype : "cf_sql_bigint" };
+		}
+
+		if ( arguments.unassignedForUserId > 0 ) {
+			sql &= " AND h.status = 'listed'
+			         AND NOT EXISTS ( SELECT 1 FROM staff ap WHERE ap.id = h.appearing_staff_id AND ap.firm_id = h.firm_id AND ap.status = 'active' )
+			         AND EXISTS ( SELECT 1 FROM matter_proceedings rp
+			                      JOIN matters rm ON rm.id = rp.matter_id AND rm.firm_id = rp.firm_id
+			                      JOIN staff ms ON ms.id = rm.responsible_staff_id AND ms.firm_id = rm.firm_id
+			                      WHERE rp.proceeding_id = h.proceeding_id AND rp.firm_id = h.firm_id AND ms.user_id = :unassignedForUserId )";
+			params[ "unassignedForUserId" ] = { value : arguments.unassignedForUserId, cfsqltype : "cf_sql_bigint" };
 		}
 
 		return queryExecute( sql & " ORDER BY h.listed_on, h.listed_time, h.id LIMIT 1000", params, { returntype : "array" } );

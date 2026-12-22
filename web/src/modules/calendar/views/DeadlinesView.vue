@@ -32,11 +32,15 @@ const perPage = ref(25)
 const loading = ref(false)
 const failure = ref<string | null>(null)
 
-// The dashboard links here with ?whose=mine.
-const whose = ref<'mine' | 'all'>(route.query.whose === 'mine' ? 'mine' : 'all')
+type Whose = 'all' | 'mine' | 'unassigned'
+// The dashboard links here with ?whose=mine or ?whose=unassigned.
+const whose = ref<Whose>(
+  route.query.whose === 'mine' || route.query.whose === 'unassigned' ? route.query.whose : 'all',
+)
 const whoseOptions = [
   { label: 'Everyone', value: 'all' },
   { label: 'Mine', value: 'mine' },
+  { label: 'Unassigned on my matters', value: 'unassigned' },
 ]
 const due = ref<DeadlineFilters['due']>('')
 const dueOptions = [
@@ -62,6 +66,7 @@ async function load() {
     const result = await listDeadlines(
       {
         mine: whose.value === 'mine',
+        unassigned: whose.value === 'unassigned',
         due: due.value,
         status: status.value,
         unverified: unverified.value,

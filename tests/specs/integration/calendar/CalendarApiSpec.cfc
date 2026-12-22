@@ -364,6 +364,58 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "work with nobody on it", function(){
+
+				it( "tells only the matter's responsible lawyer, until someone is put on it", function(){
+					var leaver     = staffRecords.insert( firm.getId(), { firstName : "Lee", lastName : "Leaver", status : "active" } );
+					var matter     = openMatter( "Nora Nobody", "Unassigned test", lawyerB.id );
+					var proceeding = call( "/api/v1/proceedings", "POST", { matterId : matter.id, title : "Nobody v Example", courtName : "Local Court of NSW" }, ownerToken ).body.data;
+					var hearing    = function( struct changes = {} ){
+						var input = { proceedingId : proceeding.id, listedOn : inTwoWeeks };
+
+						input.append( arguments.changes );
+
+						return call( "/api/v1/hearings", "POST", input, ownerToken ).body.data;
+					};
+					var overdue = call( "/api/v1/deadlines", "POST", deadlineInput( matter.id, { dueOn : yesterday } ), ownerToken ).body.data;
+					var left    = call( "/api/v1/deadlines", "POST", deadlineInput( matter.id, { responsibleStaffId : leaver.id } ), ownerToken ).body.data;
+					var taken   = call( "/api/v1/deadlines", "POST", deadlineInput( matter.id, { responsibleStaffId : lawyerA.id } ), ownerToken ).body.data;
+					var open    = hearing();
+					var gone    = hearing( { appearingStaffId : leaver.id } );
+					var covered = hearing( { appearingStaffId : lawyerA.id } );
+					var vacated = hearing();
+
+					expect( call( "/api/v1/hearings/#vacated.id#/vacate", "POST", { reason : "Settled." }, ownerToken ).status ).toBe( 200 );
+					queryExecute( "UPDATE staff SET status = 'inactive' WHERE id = :id", { id : leaver.id } );
+
+					expect( unassigned( "deadlines", clerkToken ) ).toBe( [ overdue.id, left.id ] );
+					expect( unassigned( "calendar", clerkToken, "&kinds=hearing" ) ).toBe( [ open.id, gone.id ] );
+
+					// All kinds: the overdue one is before the span, and appointments have no place here.
+					var all = call( "/api/v1/calendar?unassigned=true", "GET", {}, clerkToken ).body.data;
+
+					expect( all.map( ( i ) => i.type ) ).notToInclude( "event" );
+					expect( all.filter( ( i ) => i.type == "deadline" ).map( ( i ) => i.id ) ).toBe( [ left.id ] );
+
+					// The owner may see the matter, but it is not theirs to staff.
+					expect( unassigned( "deadlines", ownerToken ) ).notToInclude( overdue.id );
+					expect( unassigned( "calendar", ownerToken, "&kinds=hearing" ) ).notToInclude( open.id );
+					expect( unassigned( "deadlines", otherOwnerToken, "", "#PREFIX#two.test" ) ).toBe( [] );
+					expect( unassigned( "calendar", otherOwnerToken, "", "#PREFIX#two.test" ) ).toBe( [] );
+
+					expect( call( "/api/v1/deadlines/#overdue.id#", "PATCH", { responsibleStaffId : lawyerA.id }, ownerToken ).status ).toBe( 200 );
+					expect( call( "/api/v1/hearings/#open.id#", "PATCH", { appearingStaffId : lawyerA.id }, ownerToken ).status ).toBe( 200 );
+					expect( unassigned( "deadlines", clerkToken ) ).toBe( [ left.id ] );
+					expect( unassigned( "calendar", clerkToken, "&kinds=hearing" ) ).toBe( [ gone.id ] );
+
+					// Walled off, even the responsible lawyer sees neither.
+					expect( call( "/api/v1/matter-access", "POST", { matterId : matter.id, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
+					expect( unassigned( "deadlines", clerkToken ) ).toBe( [] );
+					expect( unassigned( "calendar", clerkToken ) ).toBe( [] );
+				} );
+
+			} );
+
 			describe( "walls and firms", function(){
 
 				it( "hides a walled matter's deadlines, proceedings and diary entries", function(){
@@ -482,6 +534,15 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 	/* ----------------------------------------------------------- helpers */
 
 	/** A court deadline on the matter, due in two weeks, with these changes. */
+	/** Ids of the work with nobody on it that this user is told about. */
+	private array function unassigned( required string resource, required string token, string more = "", string host = "#PREFIX#one.test" ){
+		var res = call( "/api/v1/#arguments.resource#?unassigned=true#arguments.more#", "GET", {}, arguments.token, arguments.host );
+
+		expect( res.status ).toBe( 200, serializeJSON( res.body ) );
+
+		return res.body.data.map( ( i ) => i.id );
+	}
+
 	private struct function deadlineInput( required numeric matterId, struct changes = {} ){
 		var input = {
 			matterId        : arguments.matterId,

@@ -27,6 +27,11 @@ const deadline = {
 const hearing = { title: 'Wren v Example', date: '2026-12-30', time: '09:30', proceedingId: 3 }
 
 function answers(path: string): { data: unknown; meta?: unknown } {
+  if (path.includes('unassigned=true')) {
+    if (path.startsWith('/deadlines'))
+      return { data: [{ ...deadline, id: 9, title: 'Orphan deadline' }], meta: { total: 1 } }
+    return { data: [{ ...hearing, id: 4, title: 'Orphan hearing', status: 'listed' }] }
+  }
   if (path.startsWith('/deadlines')) return { data: [deadline], meta: { total: 8 } }
   if (path.startsWith('/calendar'))
     return {
@@ -75,9 +80,26 @@ describe('the dashboard', () => {
     expect(text).toContain('$500.00')
     expect(text).toContain('1 ledger is in debit')
 
-    const own = get.mock.calls.map(([path]) => path).filter((p) => /^\/(dead|cal|task)/.test(p))
+    const own = get.mock.calls.map(([path]) => path).filter((p) => p.includes('mine=true'))
     expect(own).toHaveLength(3)
-    expect(own.every((path) => path.includes('mine=true'))).toBe(true)
+    expect(own.map((path) => path.split('?')[0]).sort()).toEqual([
+      '/calendar',
+      '/deadlines',
+      '/tasks',
+    ])
+  })
+
+  it('lists what nobody is on, and says so when there is nothing', async () => {
+    const text = (await open(ALL)).text()
+    expect(text).toContain('Orphan deadline')
+    expect(text).toContain('Orphan hearing')
+
+    get.mockImplementation(async (path) =>
+      path.includes('unassigned=true') ? { data: [], meta: { total: 0 } } : answers(path),
+    )
+    const none = (await open(ALL)).text()
+    expect(none).toContain('Nothing on the matters you are responsible for is waiting for someone.')
+    expect(none).not.toContain('Orphan')
   })
 
   it('leaves out hearings that were adjourned', async () => {
@@ -90,7 +112,7 @@ describe('the dashboard', () => {
   it('neither shows nor asks for what the role does not allow', async () => {
     const text = (await open(['calendar.view', 'tasks.view'])).text()
 
-    expect(asked().sort()).toEqual(['/deadlines', '/tasks'])
+    expect(asked().sort()).toEqual(['/deadlines', '/deadlines', '/tasks'])
     expect(text).not.toContain('My hearings')
     expect(text).not.toContain('Unpaid bills')
     expect(text).not.toContain('Held in trust')

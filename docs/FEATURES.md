@@ -457,6 +457,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | Dashboard and Deadlines: deadlines and hearings with nobody on them are shown to the matter's responsible lawyer | F05, B07 |
 | 22 Dec 2026 | Dashboard: each person's own deadlines, hearings and tasks, with unpaid bills and trust money for those allowed to see them | F05 |
 | 21 Dec 2026 | Task and deadline reminders are emailed once to the people they are for; each person can turn them off | A07.1, A07.2, A07.3, B06.5, B07.5, E02.6 |
 | 21 Dec 2026 | AI providers: each firm adds its own keys for OpenAI, Claude, Gemini and others, tests them, and chooses which are on and in what order | G01.1, G01.2, G01.3 |
