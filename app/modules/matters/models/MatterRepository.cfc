@@ -27,7 +27,8 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		{ column : "responsible_staff_id", key : "responsibleStaffId", type : "id" },
 		{ column : "opened_on",            key : "openedOn",           type : "date" },
 		{ column : "closed_on",            key : "closedOn",           type : "date" },
-		{ column : "restricted",           key : "restricted",         type : "bool" }
+		{ column : "restricted",           key : "restricted",         type : "bool" },
+		{ column : "origin",               key : "origin",             type : "string" }
 	];
 
 	/**

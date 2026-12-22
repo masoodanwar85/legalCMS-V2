@@ -192,6 +192,52 @@ component singleton {
 	}
 
 	/**
+	 * Everything `create` would refuse in this input, without saving it: all
+	 * of it at once, where `create` stops at the first. For an import's preview.
+	 *
+	 * @return [ { field, message } ], empty when it would be accepted
+	 */
+	array function problemsWith( required struct input ){
+		var trial = duplicate( arguments.input );
+		var found = [];
+		var seen  = {};
+
+		// Each refusal names its field. Take that field out and try again,
+		// until nothing is refused or the same field is refused twice (a
+		// missing name cannot be taken out).
+		for ( var attempt = 1; attempt <= 30; attempt++ ) {
+			try {
+				var kind = cleanKind( trial );
+
+				cleanDetail( kind, trial, {} );
+				cleanCommon( trial );
+				cleanLists( trial );
+				cleanAliases( trial );
+
+				return found;
+			} catch ( "Contacts.InvalidContact" e ) {
+				var field = e.extendedInfo;
+
+				if ( structKeyExists( seen, field ) ) {
+					return found;
+				}
+
+				seen[ field ] = true;
+				found.append( { "field" : field, "message" : e.message } );
+				structDelete( trial, field );
+
+				for ( var part in variables.KIND_LIST ) {
+					if ( structKeyExists( trial, part ) ) {
+						structDelete( trial[ part ], field );
+					}
+				}
+			}
+		}
+
+		return found;
+	}
+
+	/**
 	 * Only what is sent changes: detail fields merge into the current ones,
 	 * and a list that is sent replaces the current list.
 	 *

@@ -75,6 +75,14 @@ component singleton extends="core.models.persistence.BaseRepository" {
 	 * @return { value, prefix, padding }, or an empty struct when the firm has no row for the key.
 	 */
 	struct function takeNext( required numeric firmId, required string sequenceKey ){
+		return takeMany( arguments.firmId, arguments.sequenceKey, 1, 1 );
+	}
+
+	/**
+	 * Take several values in a row, the first no lower than `atLeast`. As
+	 * takeNext otherwise; `value` is the first of them.
+	 */
+	struct function takeMany( required numeric firmId, required string sequenceKey, required numeric atLeast, required numeric howMany ){
 		var rows = queryExecute(
 			"
 			SELECT `id`, `prefix`, `padding`, `next_value`
@@ -93,22 +101,24 @@ component singleton extends="core.models.persistence.BaseRepository" {
 			return {};
 		}
 
-		var row = rows[ 1 ];
+		var row   = rows[ 1 ];
+		var first = max( row.next_value, arguments.atLeast );
 
 		queryExecute(
 			"
 			UPDATE `number_sequences`
-			SET `next_value` = `next_value` + 1, `version` = `version` + 1, `updated_at` = :updatedAt
+			SET `next_value` = :nextValue, `version` = `version` + 1, `updated_at` = :updatedAt
 			WHERE `id` = :id
 			",
 			{
 				id        : { value : row.id, cfsqltype : "cf_sql_bigint" },
+				nextValue : { value : first + arguments.howMany, cfsqltype : "cf_sql_bigint" },
 				updatedAt : { value : now(), cfsqltype : "cf_sql_timestamp" }
 			}
 		);
 
 		return {
-			"value"   : javacast( "long", row.next_value ),
+			"value"   : javacast( "long", first ),
 			"prefix"  : textOf( row, "prefix" ),
 			"padding" : javacast( "int", row.padding )
 		};

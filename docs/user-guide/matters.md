@@ -44,6 +44,10 @@ The cards on a matter's page:
 A matter can only be opened from an enquiry whose conflict check is cleared and
 which has been accepted. There is no "new matter" button, on purpose.
 
+Matters your firm already had when it started with LegalCMS can be
+[imported](importing-your-data.md) instead. They show **Imported, no conflict check
+recorded here**.
+
 1. Open the [accepted enquiry](enquiries-and-conflicts.md) and choose **Open
    matter**.
 2. Check the **Title**, and choose the **Matter type** and the **Responsible**

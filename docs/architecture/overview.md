@@ -81,6 +81,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | `workflow` | Workflow templates and versions, workflows on matters, tasks, dependencies, checklists, approval, reminders and escalation. Built in group 9: see [workflow.md](workflow.md) |
 | `documents` | Uploads, versions, private storage, malware scan, approval of an exact version; templates, clauses and generation. Built in group 11: see [documents.md](documents.md) |
 | `communications` | Emails saved from .eml and .msg files, phone calls and file notes of a matter. Plan module B10: see [communications.md](communications.md) |
+| `imports` | A firm's existing contacts, clients and open matters from an Excel template, previewed, imported all or nothing, and undone while untouched. See [imports.md](imports.md) |
 | `calendar` | Calendar events, legal deadlines with source, verification and revisions, court proceedings, hearings, orders, filing and service. Built in group 10: see [calendar.md](calendar.md) |
 | `setup` | Jurisdictions, practice areas, matter types, numbering. Built in group 5: see [setup.md](setup.md) |
 | `billing` | Rates, charging rules, estimates, disclosures and costs agreements; time, timers, disbursements, invoices, credit notes and payments. Built in group 12: see [billing.md](billing.md) |

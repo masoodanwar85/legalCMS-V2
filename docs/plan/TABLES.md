@@ -17,7 +17,8 @@ Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_l
 `matter_custom_fields`, `matter_custom_values`, `matter_events` (the timeline) and
 `matter_access` (ethical walls), and from group 9 `workflow_steps` (the steps
 within a workflow version's stages), and `engagement_documents` (the signed letter
-behind an acceptance), and from group 15 `estate_distribution_lines`.
+behind an acceptance), and from group 15 `estate_distribution_lines`, and for
+imports `data_imports` and `data_import_records`.
 
 Tables named only in the knowledge chapters, to settle when their group is
 specified: `contact_names` (historical names, A04, now built), `matter_type_jurisdictions`

@@ -137,6 +137,8 @@ export interface Matter {
   parentMatterId: number | ''
   matterGroupId: number | ''
   enquiryId: number | ''
+  /** `import`: brought in from the firm's old records, so no conflict check is held. */
+  origin: 'enquiry' | 'import'
   responsibleStaffId: number | ''
   openedOn: string
   closedOn: string

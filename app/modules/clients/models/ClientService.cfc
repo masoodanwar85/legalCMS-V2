@@ -111,30 +111,74 @@ component singleton {
 			data[ "openedOn" ] = dateFormat( now(), "yyyy-mm-dd" );
 		}
 
-		var givenNumber = arguments.input.clientNumber ?: "";
+		return save( arguments.firmId, data, cleanNumber( arguments.input.clientNumber ?: "" ) );
+	}
 
-		if ( !isSimpleValue( givenNumber ) ) {
-			invalid( "clientNumber", "Must be text." );
+	/**
+	 * Make a contact a client as the firm's old records have them: a client
+	 * already former, or from years ago. For an import only.
+	 *
+	 * @input contactId, status ("active" or "former"), and optionally
+	 *        clientNumber, openedOn, closedOn. A date the old records do not
+	 *        give is today's.
+	 *
+	 * @throws as `create` does
+	 */
+	struct function bringOver( required numeric firmId, required struct input ){
+		var contact = variables.contactRecords.findInFirm( arguments.firmId, val( arguments.input.contactId ) );
+
+		if ( contact.isEmpty() ) {
+			invalid( "contactId", "Choose a contact of this firm." );
 		}
 
-		givenNumber = trim( givenNumber );
-
-		if ( len( givenNumber ) && ( len( givenNumber ) > 40 || !reFind( "^[A-Za-z0-9/\-\.]+$", givenNumber ) ) ) {
-			invalid( "clientNumber", "Use up to 40 letters, digits, / - or . only." );
+		if ( !variables.STATUS_LIST.find( arguments.input.status ) ) {
+			invalid( "status", "Choose active or former." );
 		}
 
-		var created = {};
+		var today    = dateFormat( now(), "yyyy-mm-dd" );
+		var isFormer = arguments.input.status == "former";
+		var opened   = cleanDate( arguments.input.openedOn ?: "", "openedOn" );
+		var closed   = isFormer ? cleanDate( arguments.input.closedOn ?: "", "closedOn" ) : "";
 
-		// One transaction: if the insert fails, the number taken from the
-		// sequence is given back rather than skipped.
-		transaction {
-			data[ "clientNumber" ] = len( givenNumber )
-				? givenNumber
-				: variables.setupService.nextNumber( arguments.firmId, "client" );
-			created = variables.clientRecords.insert( arguments.firmId, data );
+		if ( isFormer && !len( closed ) ) {
+			closed = today;
 		}
 
-		return get( arguments.firmId, created.id );
+		if ( !len( opened ) ) {
+			opened = isFormer ? closed : today;
+		}
+
+		if ( isFormer && compare( closed, opened ) < 0 ) {
+			invalid( "closedOn", "Cannot be before the date the client was opened." );
+		}
+
+		return save(
+			arguments.firmId,
+			{
+				"contactId" : contact.id,
+				"status"    : arguments.input.status,
+				"openedOn"  : opened,
+				"closedOn"  : closed,
+				"notes"     : ""
+			},
+			cleanNumber( arguments.input.clientNumber ?: "" )
+		);
+	}
+
+	/** The client record of a contact. @throws Clients.NotFound when it has none */
+	numeric function idForContact( required numeric firmId, required numeric contactId ){
+		var found = variables.clientRecords.forContacts( arguments.firmId, [ arguments.contactId ] );
+
+		if ( found.isEmpty() ) {
+			throw( type = "Clients.NotFound", message = "That contact is not a client." );
+		}
+
+		return found[ toString( arguments.contactId ) ].id;
+	}
+
+	/** Whether a client number has the right shape. */
+	boolean function isUsableNumber( required string given ){
+		return len( arguments.given ) <= 40 && reFind( "^[A-Za-z0-9/\-\.]+$", arguments.given ) > 0;
 	}
 
 	/**
@@ -215,6 +259,37 @@ component singleton {
 	}
 
 	/* ----------------------------------------------------------- internals */
+
+	private string function cleanNumber( required any given ){
+		if ( !isSimpleValue( arguments.given ) ) {
+			invalid( "clientNumber", "Must be text." );
+		}
+
+		var number = trim( arguments.given );
+
+		if ( len( number ) && !isUsableNumber( number ) ) {
+			invalid( "clientNumber", "Use up to 40 letters, digits, / - or . only." );
+		}
+
+		return number;
+	}
+
+	/** @number "" for the firm's next one */
+	private struct function save( required numeric firmId, required struct data, required string number ){
+		var values  = duplicate( arguments.data );
+		var created = {};
+
+		// One transaction: if the insert fails, the number taken from the
+		// sequence is given back rather than skipped.
+		transaction {
+			values[ "clientNumber" ] = len( arguments.number )
+				? arguments.number
+				: variables.setupService.nextNumber( arguments.firmId, "client" );
+			created = variables.clientRecords.insert( arguments.firmId, values );
+		}
+
+		return get( arguments.firmId, created.id );
+	}
 
 	private struct function cleanFilters( required struct filters ){
 		var cleaned = { "q" : "", "status" : "" };

@@ -262,6 +262,43 @@ component singleton {
 	}
 
 	/**
+	 * Take many numbers at once, past those that came from somewhere else (an
+	 * import keeps the firm's old ones), so none of them is ever issued again.
+	 * The counter only ever moves forward.
+	 *
+	 * Counted as old numbers: digits alone, or the sequence's own prefix and
+	 * digits. Any other style ("2019/0043") cannot clash with one issued here.
+	 *
+	 * For long work: call it before the caller's transaction, not inside, so
+	 * others can go on taking numbers. If that work then fails, these are
+	 * skipped.
+	 *
+	 * @return the numbers, in order; [] when howMany is 0
+	 */
+	array function reserveNumbers( required numeric firmId, required string sequenceKey, required array numbers, required numeric howMany ){
+		var highest = highestOf( sequenceOf( arguments.firmId, arguments.sequenceKey ), arguments.numbers );
+		var taken   = {};
+		var issued  = [];
+
+		transaction {
+			taken = variables.sequences.takeMany( arguments.firmId, arguments.sequenceKey, highest + 1, arguments.howMany );
+		}
+
+		for ( var n = 0; n < arguments.howMany; n++ ) {
+			issued.append( format( taken.prefix, taken.padding, taken.value + n ) );
+		}
+
+		return issued;
+	}
+
+	/** The first number `reserveNumbers` would give, without taking it. */
+	string function nextAfter( required numeric firmId, required string sequenceKey, required array numbers ){
+		var sequence = sequenceOf( arguments.firmId, arguments.sequenceKey );
+
+		return format( sequence.prefix, sequence.padding, max( sequence.nextValue, highestOf( sequence, arguments.numbers ) + 1 ) );
+	}
+
+	/**
 	 * How a number looks: prefix, then the value zero-padded. A value longer
 	 * than the padding is not cut: 123456 with padding 5 is "123456".
 	 */
@@ -276,6 +313,30 @@ component singleton {
 	}
 
 	/* ----------------------------------------------------------- internals */
+
+	private struct function sequenceOf( required numeric firmId, required string sequenceKey ){
+		var key = arguments.sequenceKey;
+
+		return listSequences( arguments.firmId ).filter( ( s ) => s.key == key )[ 1 ];
+	}
+
+	private numeric function highestOf( required struct sequence, required array numbers ){
+		var highest = 0;
+		var prefix  = arguments.sequence.prefix;
+
+		for ( var number in arguments.numbers ) {
+			var digits = len( prefix ) && left( number, len( prefix ) ) == prefix
+				? mid( number, len( prefix ) + 1, len( number ) )
+				: number;
+
+			// Up to nine digits: a longer one is an account number, not a count.
+			if ( reFind( "^0*[0-9]{1,9}$", digits ) ) {
+				highest = max( highest, val( digits ) );
+			}
+		}
+
+		return highest;
+	}
 
 	private struct function definitionOf( required string kind ){
 		if ( !structKeyExists( variables.KINDS, arguments.kind ) ) {

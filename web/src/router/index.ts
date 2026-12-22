@@ -13,6 +13,7 @@ import trustRoutes from '@/modules/trust/routes'
 import estateRoutes from '@/modules/estates/routes'
 import profileRoutes from '@/modules/profile/routes'
 import aiRoutes from '@/modules/ai/routes'
+import importRoutes from '@/modules/imports/routes'
 import { useAuthStore } from '@/stores/auth'
 import { resolveNavigation } from './guards'
 
@@ -42,6 +43,7 @@ const router = createRouter({
     ...estateRoutes,
     ...profileRoutes,
     ...aiRoutes,
+    ...importRoutes,
     { path: '/:pathMatch(.*)*', redirect: { name: 'dashboard' } },
   ],
 })

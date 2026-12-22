@@ -2,7 +2,8 @@
 
 Group 8. The `matters` module, which depends on `core`, `setup` and `clients`.
 
-A matter is opened from an enquiry, never from nothing: the enquiry must be
+A matter is opened from an enquiry, never from nothing (except when a firm
+[imports its open matters](imports.md)): the enquiry must be
 accepted (its conflict check cleared and decided by a lawyer) or already
 converted. Opening converts an accepted enquiry on the way, so the
 prospective clients become clients and then the matter's clients.
@@ -51,10 +52,12 @@ Permissions come from `2026_12_17_100100_seed_matter_permissions`.
 - **Only from a cleared enquiry.** `POST /matters` needs an `enquiryId` whose
   enquiry is accepted or converted; anything else is refused. The title,
   practice area, matter type and responsible person default from the enquiry.
+  A matter from an import has `origin` `import` and no enquiry.
   Opening is one transaction: convert if needed, number, insert, add the
   clients (the first is primary), the responsible person, the opener's access
   if restricted, custom values, and an "opened" timeline entry.
-- **A matter is closed, never deleted.** Closing sets the closed date;
+- **A matter is closed, never deleted.** The one exception is undoing an
+  [import](imports.md) nobody has touched since. Closing sets the closed date;
   reopening clears it. Both go on the timeline, and both go through the closing
   checks and history in [engagement-and-closure.md](engagement-and-closure.md),
   never through a status edit.
