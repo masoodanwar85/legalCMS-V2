@@ -51,6 +51,11 @@ Permissions come from `2026_12_16_100100_seed_intake_permissions`.
   against what the lawyer saw.
 - **Changing the parties supersedes the checks** and reopens an accepted
   enquiry. A superseded check cannot be decided or consented to.
+- **Linking a returning client does not supersede the check.** `link` takes only
+  a contact the current check found as a likeness of that prospective client
+  (not one merely related to a match), so the names searched for and what the
+  lawyer saw are both unchanged. Conversion then uses that contact and its
+  client. The contact's own details are not overwritten.
 - **Every check needs a decision, even one that found nothing.** The search is
   only as good as the firm's records. Reasons are required unless the outcome
   is "no conflict" on a check with no matches (then "No matches found." is
@@ -101,6 +106,7 @@ Permissions come from `2026_12_16_100100_seed_intake_permissions`.
 | `POST /api/v1/enquiries` | `intake.manage` | `{ parties[], receivedAt?, source?, summary?, practiceAreaId?, matterTypeId?, assignedStaffId?, urgentDate?, urgentNote? }` |
 | `PATCH /api/v1/enquiries/:id` | `intake.manage` | Any of those, `version` |
 | `POST /api/v1/enquiries/:id/check` | `intake.manage` | Runs a conflict check; 201 with the check |
+| `POST /api/v1/enquiries/:id/link` | `intake.manage` | `{ partyId, contactId, version? }`: this prospective client is that contact; `contactId` 0 undoes it |
 | `POST /api/v1/enquiries/:id/accept` | `intake.manage` | Needs clearance |
 | `POST /api/v1/enquiries/:id/decline` | `intake.manage` | `{ outcomeReason }` required |
 | `POST /api/v1/enquiries/:id/withdraw` | `intake.manage` | `{ outcomeReason? }` |
@@ -127,25 +133,28 @@ evidence for later conflict checks.
 
 ## Tests
 
-`tests/specs/integration/clients/IntakeApiSpec.cfc` (14 specs): taking an
+`tests/specs/integration/clients/IntakeApiSpec.cfc` (19 specs): taking an
 enquiry and its validation; matches by name, phone (+61 form), relationship
 and an earlier enquiry, with another firm's identical contact not found; a
 decision needed when nothing matched; parties changing supersede the check
 and reopen the enquiry; reasons and consent required where they apply;
 "cannot act" blocks acceptance; staff cannot decide; decline needs a reason;
 conversion once, under four concurrent requests, reusing a linked client;
+linking a returning client to a match, undoing it, and what cannot be linked;
 consultations; firm isolation; VOI keeping only the last four characters and
 refusing a future date; authorities once, within the firm, and refused by the
 database across firms; and firm deletion taking every intake table with it.
 
 `web/src/modules/clients/__tests__/intake.spec.ts`: the current check, match
-grouping, reason labels, the next step shown on an enquiry, and last-four.
+grouping, reason labels, who may already be in the records, links dropped when
+a party is retyped, the next step shown on an enquiry, and last-four.
 
 ## Screens
 
 - **Enquiries** (`/enquiries`): a paged list with search and status filter.
 - **An enquiry** (`/enquiries/new`, `/enquiries/:id`): details and the parties
-  editor; the conflict check with matches grouped by party, the decision
+  editor; the conflict check with matches grouped by party, a button to say a
+  prospective client is the match, a warning while that is unanswered, the decision
   history and the decision form (for those with `conflicts.decide`), consents
   where needed; Accept (enabled only when cleared), Convert, Decline and
   Withdrawn; consultations; and, once converted, links to the new clients. A

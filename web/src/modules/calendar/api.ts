@@ -514,6 +514,19 @@ export interface HearingInput {
   version?: number
 }
 
+/** Who can be sent to a hearing. Whoever is already going stays in the list. */
+export function appearingOptions(
+  staff: { id: number; displayName: string }[],
+  hearing?: Pick<Hearing, 'appearingStaffId' | 'appearingName'>,
+): { label: string; value: number }[] {
+  const choices = staff.map((s) => ({ label: s.displayName, value: s.id }))
+  const going = hearing?.appearingStaffId
+  if (going && !choices.some((c) => c.value === going)) {
+    choices.push({ label: hearing.appearingName || 'Someone no longer listed', value: going })
+  }
+  return choices
+}
+
 export const createHearing = async (input: HearingInput) =>
   (await api.post<Hearing>('/hearings', input)).data
 export const updateHearing = async (id: number, input: HearingInput) =>

@@ -319,6 +319,113 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( again.body.data.parties[ 1 ].clientId ).toBe( after.parties[ 1 ].clientId );
 				} );
 
+				it( "links a returning client to the record found by the check, so no second one is made", function(){
+					var known   = returningClient( "Robin", "Returnfield" );
+					var enquiry = makeEnquiry( [ { givenNames : "Robin", familyName : "Returnfield" } ] );
+					var checkId = runAndClear( enquiry.id );
+					var current = call( "/api/v1/enquiries/#enquiry.id#", "GET", {}, clerkToken ).body.data;
+					var linked  = linkParty( enquiry.id, current.parties[ 1 ].id, known.contactId, current.version );
+
+					expect( linked.status ).toBe( 200, serializeJSON( linked.body ) );
+					expect( linked.body.data.parties[ 1 ].contactId ).toBe( known.contactId );
+					expect( linked.body.data.version ).toBe( current.version + 1 );
+					// The names searched for are unchanged, so the lawyer's decision stands.
+					expect( linked.body.data.clearance.cleared ).toBeTrue();
+					expect( linked.body.data.clearance.checkId ).toBe( checkId );
+
+					expect( call( "/api/v1/enquiries/#enquiry.id#/accept", "POST", {}, clerkToken ).status ).toBe( 200 );
+
+					var before    = countClients();
+					var converted = call( "/api/v1/enquiries/#enquiry.id#/convert", "POST", {}, clerkToken );
+
+					expect( converted.status ).toBe( 200 );
+					expect( converted.body.data.parties[ 1 ].clientId ).toBe( known.clientId );
+					expect( countClients() ).toBe( before );
+
+					// Once converted, the link is history.
+					expect( linkParty( enquiry.id, current.parties[ 1 ].id, 0 ).status ).toBe( 422 );
+				} );
+
+				it( "links after acceptance too, and undoes a link", function(){
+					var known   = returningClient( "Toni", "Undowick" );
+					var enquiry = makeEnquiry( [ { givenNames : "Toni", familyName : "Undowick" } ] );
+
+					clearAndAccept( enquiry.id );
+
+					var linked = linkParty( enquiry.id, enquiry.parties[ 1 ].id, known.contactId );
+
+					expect( linked.status ).toBe( 200, serializeJSON( linked.body ) );
+					expect( linked.body.data.status ).toBe( "accepted" );
+					expect( linked.body.data.parties[ 1 ].contactId ).toBe( known.contactId );
+
+					var undone = linkParty( enquiry.id, enquiry.parties[ 1 ].id, 0 );
+
+					expect( undone.status ).toBe( 200 );
+					expect( undone.body.data.parties[ 1 ].contactId ).toBe( "" );
+				} );
+
+				it( "links only a prospective client, and only to a contact the check found for them", function(){
+					var known     = returningClient( "Lou", "Matchington" );
+					var unrelated = returningClient( "Someone", "Elsewhere" );
+					var enquiry   = makeEnquiry( [
+						{ givenNames : "Lou", familyName : "Matchington" },
+						{ role : "other_party", givenNames : "Lou", familyName : "Matchington" },
+						{ givenNames : "Lou", familyName : "Matchington" }
+					] );
+
+					// Nothing has been checked yet.
+					expect( linkParty( enquiry.id, enquiry.parties[ 1 ].id, known.contactId ).status ).toBe( 422 );
+
+					runAndClear( enquiry.id );
+
+					expect( linkParty( enquiry.id, enquiry.parties[ 1 ].id, unrelated.contactId ).body.error.fieldErrors ).toHaveKey( "contactId" );
+					expect( linkParty( enquiry.id, enquiry.parties[ 2 ].id, known.contactId ).body.error.fieldErrors ).toHaveKey( "partyId" );
+					expect( linkParty( enquiry.id, 999999999, known.contactId ).body.error.fieldErrors ).toHaveKey( "partyId" );
+
+					expect( linkParty( enquiry.id, enquiry.parties[ 1 ].id, known.contactId ).status ).toBe( 200 );
+					// Two prospective clients cannot both be the same person.
+					expect( linkParty( enquiry.id, enquiry.parties[ 3 ].id, known.contactId ).status ).toBe( 422 );
+				} );
+
+				it( "does not link to someone who is only related to a match", function(){
+					var known   = returningClient( "Kit", "Relatedson" );
+					var partner = contactService.create( firm.getId(), { kind : "individual", individual : { givenNames : "Unlike", familyName : "Zebrawood" } } );
+
+					var related = call(
+						"/api/v1/contact-relationships",
+						"POST",
+						{ contactId : known.contactId, relatedContactId : partner.id, relationship : "spouse" },
+						ownerToken
+					);
+					expect( related.status ).toBe( 201, serializeJSON( related.body ) );
+
+					var enquiry = makeEnquiry( [ { givenNames : "Kit", familyName : "Relatedson" } ] );
+					var check   = call( "/api/v1/enquiries/#enquiry.id#/check", "POST", {}, clerkToken ).body.data;
+
+					expect( check.matches.filter( ( m ) => m.contactId == partner.id && m.reason == "related" ).len() ).toBe( 1 );
+					expect( linkParty( enquiry.id, enquiry.parties[ 1 ].id, partner.id ).body.error.fieldErrors ).toHaveKey( "contactId" );
+				} );
+
+				it( "refuses a link made from an out of date page, or by another firm", function(){
+					var known   = returningClient( "Ash", "Stalewood" );
+					var enquiry = makeEnquiry( [ { givenNames : "Ash", familyName : "Stalewood" } ] );
+					var partyId = enquiry.parties[ 1 ].id;
+
+					runAndClear( enquiry.id );
+
+					expect( linkParty( enquiry.id, partyId, known.contactId, enquiry.version + 5 ).status ).toBe( 409 );
+					expect(
+						call(
+							"/api/v1/enquiries/#enquiry.id#/link",
+							"POST",
+							{ partyId : partyId, contactId : known.contactId },
+							otherOwnerToken,
+							"#PREFIX#two.test"
+						).status
+					).toBe( 404 );
+					expect( call( "/api/v1/enquiries/#enquiry.id#", "GET", {}, clerkToken ).body.data.parties[ 1 ].contactId ).toBe( "" );
+				} );
+
 				it( "records consultations against an enquiry", function(){
 					var enquiry = makeEnquiry( [ { givenNames : "Quinn", familyName : "Consulted" } ] );
 					var created = call(
@@ -540,15 +647,47 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		return call( "/api/v1/enquiries", "POST", { parties : arguments.parties }, clerkToken ).body.data;
 	}
 
-	/** Run a check, have the owner clear it, and accept the enquiry. */
-	private function clearAndAccept( required numeric enquiryId ){
+	/** Run a check and have the owner clear it. Answers the check's id. */
+	private numeric function runAndClear( required numeric enquiryId ){
 		var check = call( "/api/v1/enquiries/#arguments.enquiryId#/check", "POST", {}, clerkToken ).body.data;
 
 		call( "/api/v1/conflict-checks/#check.id#/decide", "POST", { outcome : "no_conflict", reasons : "Checked." }, ownerToken );
 
+		return check.id;
+	}
+
+	/** Run a check, have the owner clear it, and accept the enquiry. */
+	private function clearAndAccept( required numeric enquiryId ){
+		runAndClear( arguments.enquiryId );
+
 		var accepted = call( "/api/v1/enquiries/#arguments.enquiryId#/accept", "POST", {}, clerkToken );
 
 		expect( accepted.status ).toBe( 200 );
+	}
+
+	/** A person who is already a client of the firm. */
+	private struct function returningClient( required string givenNames, required string familyName ){
+		var person = contactService.create(
+			firm.getId(),
+			{ kind : "individual", individual : { givenNames : arguments.givenNames, familyName : arguments.familyName } }
+		);
+
+		return { contactId : person.id, clientId : clientService.create( firm.getId(), { contactId : person.id } ).id };
+	}
+
+	private struct function linkParty(
+		required numeric enquiryId,
+		required numeric partyId,
+		required numeric contactId,
+		numeric version = 0
+	){
+		var body = { partyId : arguments.partyId, contactId : arguments.contactId };
+
+		if ( arguments.version > 0 ) {
+			body[ "version" ] = arguments.version;
+		}
+
+		return call( "/api/v1/enquiries/#arguments.enquiryId#/link", "POST", body, clerkToken );
 	}
 
 	private numeric function countClients(){

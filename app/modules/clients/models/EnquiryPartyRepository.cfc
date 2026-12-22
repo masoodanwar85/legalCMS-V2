@@ -91,6 +91,25 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		return this;
 	}
 
+	/** Say which existing contact a party is; 0 says none. */
+	function setContact( required numeric firmId, required numeric partyId, required numeric contactId ){
+		queryExecute(
+			"
+			UPDATE `enquiry_parties`
+			SET `contact_id` = :contactId, `updated_at` = :stamp
+			WHERE `id` = :id AND `firm_id` = :firmId
+			",
+			{
+				contactId : { value : arguments.contactId, cfsqltype : "cf_sql_bigint", null : arguments.contactId <= 0 },
+				stamp     : { value : now(), cfsqltype : "cf_sql_timestamp" },
+				id        : { value : arguments.partyId, cfsqltype : "cf_sql_bigint" },
+				firmId    : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" }
+			}
+		);
+
+		return this;
+	}
+
 	/** Record what a prospective client became on conversion. */
 	function setConverted(
 		required numeric firmId,

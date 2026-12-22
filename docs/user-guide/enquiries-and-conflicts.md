@@ -53,6 +53,24 @@ expect some matches that mean nothing.
 **If you change the parties afterwards**, the old check no longer counts and an
 accepted enquiry goes back to open. Run the check again.
 
+## Use a record you already have
+
+When a prospective client is already one of your contacts, link them so no second
+record is made:
+
+1. In the conflict check, find them under the prospective client's name.
+2. Choose **Same person** or **Same organisation** beside the match. It then says
+   **Will use this record**.
+3. To undo it, choose **Not them**.
+
+You can do this while the enquiry is open or accepted, and the check's decision
+still counts. When the enquiry is converted or its matter opened, their existing
+contact and client number are used. Their existing details are not changed by what
+was typed on the enquiry.
+
+There is no such button beside someone who is only related to a match, or named in
+another enquiry. Retyping the party as somebody else removes the link.
+
 ## Decide the check
 
 Every check needs a decision, even one that found nothing.
@@ -94,9 +112,8 @@ conflict checks.
 Each prospective client becomes a client once only, however many times this is
 done. Other parties do not become clients.
 
-**Already a client?** The enquiry cannot be linked to them yet, so this makes a
-second record. [Merge the two](legal-work-step-by-step.md#someone-comes-back) before
-you bill.
+**Already in your records?** [Say so first](#use-a-record-you-already-have), or a
+second record is made.
 
 ## Record a consultation
 
@@ -105,7 +122,7 @@ your notes, and choose **Add consultation**.
 
 ## Not available yet
 
-- Choosing a practice area, matter type or assigned person on the enquiry form,
-  or linking a party to an existing contact.
+- Choosing a practice area, matter type or assigned person on the enquiry form.
+- Linking a party to a contact the conflict check did not find.
 - Questionnaires per matter type, web enquiry forms for the public, and
   reminders for urgent dates.

@@ -34,8 +34,14 @@ who represents them, tick **Our client** if so, and choose **Add**.
 ## Add a listing
 
 Under **Listings**, choose the kind (directions, mention, final hearing and so
-on), the date, time, courtroom and who it is before, then choose **Add
-listing**. It appears in the calendar.
+on), the date, time, courtroom, who it is before and **Who is going** from the
+firm, then choose **Add listing**. It appears in the calendar.
+
+To send somebody else, change **Who is going** on the listing. It saves at once.
+They must be active and able to see every matter the proceeding belongs to. Their
+hearings show under **My hearings** on their dashboard, and a hearing with nobody
+chosen is counted under **Nobody assigned**. The list appears only if you may view
+staff.
 
 After the date, type the **Outcome** and choose **Heard**.
 
@@ -44,7 +50,8 @@ After the date, type the **Outcome** and choose **Heard**.
 1. On the listing, choose **Adjourn**.
 2. Enter the **New date** and the **Reason**, and choose **Adjourn**.
 
-The old listing stays, marked adjourned, with a new one linked to it.
+The old listing stays, marked adjourned, with a new one linked to it. The same
+person is down to go, if they still can.
 
 > **An adjournment does not move any deadline.** Review each deadline yourself
 > and [change its date](calendar-and-deadlines.md#change-a-deadlines-date) if
@@ -88,8 +95,6 @@ If a proceeding has several matters, a hold on any of them is enough.
 
 ## Not available yet
 
-- Choosing who from the firm appears at a listing. The dashboard's **My hearings**
-  and **Nobody assigned** boxes depend on it, so add a task for that person instead.
 - Linking a second matter to a proceeding. The page mentions doing it from the
   other matter, but that button is not built.
 - Correcting an order, obligation or service record. Remove it and add it

@@ -6,6 +6,7 @@
  *     POST  /api/v1/enquiries                      intake.manage  { parties[], receivedAt?, source?, summary?, ... }
  *     PATCH /api/v1/enquiries/:id                  intake.manage  { ...any of those, version? }
  *     POST  /api/v1/enquiries/:id/check            intake.manage  run a conflict check on the current parties
+ *     POST  /api/v1/enquiries/:id/link             intake.manage  { partyId, contactId, version? }  this party is that contact (0 undoes it)
  *     POST  /api/v1/enquiries/:id/accept           intake.manage  { version? }  needs clearance
  *     POST  /api/v1/enquiries/:id/decline          intake.manage  { outcomeReason, version? }
  *     POST  /api/v1/enquiries/:id/withdraw         intake.manage  { outcomeReason?, version? }
@@ -24,6 +25,7 @@ component extends="core.models.api.ApiHandler" {
 		"create"   : "intake.manage",
 		"update"   : "intake.manage",
 		"check"    : "intake.manage",
+		"link"     : "intake.manage",
 		"accept"   : "intake.manage",
 		"decline"  : "intake.manage",
 		"withdraw" : "intake.manage",
@@ -102,6 +104,29 @@ component extends="core.models.api.ApiHandler" {
 		recordChange( prc, "create", "conflict_check", created.id, {}, created );
 
 		return respond( event = event, data = created, statusCode = 201 );
+	}
+
+	/** Say a prospective client is a contact the check found, or undo that. */
+	function link( event, rc, prc ){
+		var before = findInFirm( rc, prc );
+
+		if ( before.isEmpty() ) {
+			return fail( event, 404, "not_found", "No such enquiry." );
+		}
+
+		if ( refuseMissing( event, rc, [ "partyId", "contactId" ] ) || refuseIfStale( event, rc, before.version ) ) {
+			return;
+		}
+
+		try {
+			var after = intakeService.linkParty( prc.currentFirm.getId(), before.id, before.version, rc );
+		} catch ( any e ) {
+			return failFromException( event, e );
+		}
+
+		recordChange( prc, "update", "enquiry", after.id, before, after );
+
+		return respond( event = event, data = after );
 	}
 
 	function accept( event, rc, prc ){

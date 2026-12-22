@@ -208,8 +208,8 @@ This is the moment several things happen by themselves:
 
 - The matter gets its number, such as M00016.
 - The prospective client becomes a **contact** and a **client**, with a client
-  number. The other party does not. Were they a client already? See
-  [Someone comes back](#someone-comes-back).
+  number. The other party does not. Were they a client already? Say so **before**
+  you open the matter: see [Someone comes back](#someone-comes-back).
 - The **Timeline** starts, with a line saying which enquiry it came from.
 
 ![The top of a matter's page](images/matter-page.png)
@@ -410,8 +410,8 @@ Only if the work goes to a court or tribunal. If not, skip to
 3. Under **Filed documents**, record what was lodged. Under **Service**, record
    what was given to the other side, how and when.
 4. Under **Listings**, add each court date. It appears in the calendar.
-5. The screen cannot yet record who from the firm is going, so add a task on the
-   matter for that person.
+5. Choose **Who is going** from the firm. Until you do, the hearing is counted
+   under **Nobody assigned** on the dashboard.
 6. After each date, type the **Outcome** and choose **Heard**, or choose
    **Adjourn** and give the new date.
 
@@ -567,21 +567,26 @@ Then, on the **Closing** card:
 
 An existing or former client with new work starts again at
 [step 1](#step-1-the-enquiry-comes-in), because the other side may be someone you
-now act for. The conflict check shows they are already on file.
+now act for. Then tell LegalCMS it is the same client, so the new matter goes
+under their existing number:
 
-**There is one extra job.** An enquiry cannot yet be linked to the client you
-already have, so opening the matter makes a second contact with a new client
-number. Put this right **the same day, before any bill or trust money**, because
-after that it may be refused:
+1. Run the conflict check as usual. It finds them in your records.
+2. Beside the match, choose **Same person** (or **Same organisation**). Open the
+   name first if you are not sure: two people can share a name.
+3. It now says **Will use this record**. Chose the wrong one? Choose **Not
+   them**.
 
-1. Open Clients › Contacts and choose **Find duplicates**.
-2. Beside the pair, choose **Compare**. Check that the older record is the one to
-   **Keep**. If not, choose **Swap**.
-3. Choose **Merge**, then confirm. The new matter now belongs to the original
-   client, under the original number.
+![A returning client linked to their existing record](images/returning-client.png)
 
-This needs the *Merge duplicate contacts* permission, which only the owner has at
-first. More: [Merge a duplicate](contacts-and-clients.md#merge-a-duplicate).
+You can do this before or after the lawyer decides, up to the moment the matter is
+opened. The decision still counts. If you forget, the **Next** box and the **Open a
+matter** page both remind you when somebody looks like a person in your records.
+
+Your existing record is kept as it is. If they gave a new phone number or address,
+update their contact page yourself.
+
+**If a second record was made anyway**, [merge the two](contacts-and-clients.md#merge-a-duplicate)
+the same day, before any bill or trust money. After that it may be refused.
 
 ---
 
@@ -595,11 +600,12 @@ first. More: [Merge a duplicate](contacts-and-clients.md#merge-a-duplicate).
 | The client changes their mind | Record a new instruction with **Replace**. If the work itself changes, also **Replace** the engagement |
 | The work will cost more than estimated | Add a new **Estimate**, and record how you told the client with **Disclosure** |
 | Work stops for a while | Set **Status** to On hold. Deadlines keep running |
-| Someone leaves the firm | Reassign their tasks and deadlines, change the responsible person, then [stop their sign-in](firm-staff-and-access.md#stop-someone-signing-in) |
+| Someone leaves the firm | Reassign their tasks, deadlines and hearings, change the responsible person, then [stop their sign-in](firm-staff-and-access.md#stop-someone-signing-in) |
 | An email, call or note was saved on the wrong matter | **Withdraw** the entry, and save it on the right one |
 | An issued invoice is wrong | **Credit** it, then bill correctly |
 | Records may be needed for a claim or complaint | [Place a legal hold](matters.md#place-a-legal-hold) |
-| The same person is in Contacts twice, or a client came back | [Merge them](contacts-and-clients.md#merge-a-duplicate) |
+| A client came back with new work | [Use the record you already have](#someone-comes-back) |
+| The same person is in Contacts twice | [Merge them](contacts-and-clients.md#merge-a-duplicate) |
 | You need to know who changed something | [Change log](firm-staff-and-access.md#see-who-changed-what) |
 | "Someone else changed this since you opened it" | Reload the page and make your change again |
 

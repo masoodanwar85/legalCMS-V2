@@ -15,6 +15,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '@/stores/auth'
 import { fieldErrorsOf, isStale, messageOf } from '@/modules/admin/errors'
+import { listStaff, type StaffMember } from '@/modules/admin/api'
 import { listContacts, type ContactSummary } from '@/modules/clients/api'
 import {
   DEFAULT_ZONE,
@@ -30,6 +31,7 @@ import {
   ZONE_OPTIONS,
   addParty,
   adjournHearing,
+  appearingOptions,
   canVerifyObligation,
   createFiling,
   createHearing,
@@ -244,6 +246,7 @@ const listing = reactive({
   timezone: DEFAULT_ZONE,
   location: '',
   judicialOfficer: '',
+  appearingStaffId: null as number | null,
 })
 const listingErrors = ref<Record<string, string>>({})
 
@@ -251,14 +254,40 @@ async function addListing() {
   if (!proceeding.value) return
   listingErrors.value = {}
   try {
-    await createHearing({ ...listing, proceedingId: proceeding.value.id })
-    Object.assign(listing, { listedOn: '', listedTime: '', location: '', judicialOfficer: '' })
+    await createHearing({
+      ...listing,
+      appearingStaffId: listing.appearingStaffId ?? 0,
+      proceedingId: proceeding.value.id,
+    })
+    Object.assign(listing, {
+      listedOn: '',
+      listedTime: '',
+      location: '',
+      judicialOfficer: '',
+      appearingStaffId: null,
+    })
     await reload()
   } catch (e) {
     listingErrors.value = fieldErrorsOf(e)
     if (!Object.keys(listingErrors.value).length) actionError.value = messageOf(e)
   }
 }
+
+const staff = ref<StaffMember[]>([])
+
+async function loadStaff() {
+  if (!canManage.value || !auth.can('staff.view')) return
+  try {
+    staff.value = (await listStaff(1, 100)).items.filter((s) => s.status === 'active')
+  } catch {
+    // The rest of the page works without the list; nobody can be chosen.
+    staff.value = []
+  }
+}
+loadStaff()
+
+const setAppearing = (hearing: Hearing, staffId: number | null) =>
+  run(() => updateHearing(hearing.id, { appearingStaffId: staffId ?? 0, version: hearing.version }))
 
 const adjourning = ref<Hearing | null>(null)
 const adjourn = reactive({ listedOn: '', listedTime: '', timezone: DEFAULT_ZONE, reason: '' })
@@ -700,7 +729,11 @@ const openDeadline = (id: number | '') => id && router.push({ name: 'deadline', 
                 <strong>{{ labelOf(h.kind) }}</strong>
                 {{ whenOf(h.listedOn, h.listedTime, h.timezone) }}
                 <span class="hint small">
-                  {{ [h.location, h.judicialOfficer, h.appearingName].filter(Boolean).join(' · ') }}
+                  {{
+                    [h.location, h.judicialOfficer, h.appearingName && `${h.appearingName} going`]
+                      .filter(Boolean)
+                      .join(' · ')
+                  }}
                 </span>
                 <span v-if="h.adjournedFromHearingId" class="hint small">
                   Adjourned from {{ hearingLabel(h.adjournedFromHearingId) }}
@@ -715,6 +748,19 @@ const openDeadline = (id: number | '') => id && router.push({ name: 'deadline', 
                 >
                 <span v-if="h.outcome" class="small">Outcome: {{ h.outcome }}</span>
                 <span v-if="canManage && h.status === 'listed'" class="row">
+                  <Select
+                    v-if="staff.length"
+                    :model-value="h.appearingStaffId || null"
+                    :options="appearingOptions(staff, h)"
+                    option-label="label"
+                    option-value="value"
+                    placeholder="Who is going"
+                    aria-label="Who is going"
+                    size="small"
+                    show-clear
+                    :disabled="busy"
+                    @update:model-value="setAppearing(h, $event)"
+                  />
                   <InputText
                     v-model="outcomeOf[h.id]"
                     placeholder="Outcome"
@@ -768,6 +814,16 @@ const openDeadline = (id: number | '') => id && router.push({ name: 'deadline', 
               v-model="listing.judicialOfficer"
               placeholder="Before"
               aria-label="Judicial officer"
+            />
+            <Select
+              v-if="staff.length"
+              v-model="listing.appearingStaffId"
+              :options="appearingOptions(staff)"
+              option-label="label"
+              option-value="value"
+              placeholder="Who is going"
+              aria-label="Who is going to the new listing"
+              show-clear
             />
             <Button
               type="submit"

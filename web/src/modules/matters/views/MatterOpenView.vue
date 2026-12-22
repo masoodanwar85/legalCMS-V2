@@ -12,7 +12,7 @@ import { useAuthStore } from '@/stores/auth'
 import { fieldErrorsOf, messageOf } from '@/modules/admin/errors'
 import { listStaff, type StaffMember } from '@/modules/admin/api'
 import { listClassification, type ClassificationRecord } from '@/modules/setup/api'
-import { getEnquiry, nameOfParty, type Enquiry } from '@/modules/clients/intake'
+import { getEnquiry, mayBeClients, nameOfParty, type Enquiry } from '@/modules/clients/intake'
 import { choicesOf, listSetup, openMatter, type CustomField, type MatterInput } from '../api'
 
 /**
@@ -54,8 +54,12 @@ const ready = computed(
 const clientsToBe = computed(() =>
   (enquiry.value?.parties ?? [])
     .filter((p) => p.role === 'prospective_client')
-    .map(nameOfParty)
+    .map((p) => `${nameOfParty(p)} (${p.contactId ? 'already in your records' : 'new'})`)
     .join(', '),
+)
+/** Opening the matter makes the client records, so this is the last chance to link. */
+const unanswered = computed(() =>
+  enquiry.value?.status === 'accepted' ? mayBeClients(enquiry.value) : [],
 )
 
 const fieldsShown = computed(() =>
@@ -149,6 +153,13 @@ async function save() {
       <template #title>From the enquiry of {{ enquiry.receivedAt.slice(0, 10) }}</template>
       <template #subtitle>Clients: {{ clientsToBe }}</template>
       <template #content>
+        <Message v-if="unanswered.length" severity="warn" :closable="false">
+          {{ unanswered.map(nameOfParty).join(', ') }} may already be in your records.
+          <RouterLink :to="{ name: 'enquiry', params: { id: enquiry.id } }"
+            >Go back to the enquiry</RouterLink
+          >
+          and choose the match there, or opening this matter makes a second record.
+        </Message>
         <form class="grid" @submit.prevent="save">
           <label class="wide">
             Title

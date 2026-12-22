@@ -71,6 +71,34 @@ component singleton {
 		return result;
 	}
 
+	/**
+	 * Whether the current check found this contact as a likeness of the
+	 * party itself. A contact that is only related to a match is somebody
+	 * else.
+	 *
+	 * @checkList the enquiry's checks, from listForEnquiry
+	 */
+	boolean function foundFor( required array checkList, required struct party, required numeric contactId ){
+		var current = currentCheck( arguments.checkList );
+
+		if ( current.isEmpty() ) {
+			return false;
+		}
+
+		for ( var match in current.matches ) {
+			if (
+				match.contactId == arguments.contactId
+				&& match.reason != "related"
+				&& match.partyRole == arguments.party.role
+				&& match.partyLabel == arguments.party.label
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	/* --------------------------------------------------------------- writes */
 
 	/** Called when the parties change: the old checks no longer describe them. */
