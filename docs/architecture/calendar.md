@@ -163,7 +163,7 @@ permissions below.
 
 | Method and path | Permission | Notes |
 | --- | --- | --- |
-| `GET /api/v1/calendar?from=&to=&matterId=&mine=&unassigned=&kinds=` | `calendar.view` | `kinds`: event, deadline, hearing (comma-separated). `unassigned`: only open deadlines and listed hearings with nobody active on them, on matters the user is responsible for |
+| `GET /api/v1/calendar?from=&to=&matterId=&mine=&unassigned=&kinds=` | `calendar.view` | `kinds`: event, deadline, hearing (comma-separated). `unassigned`: only open deadlines and listed hearings with nobody active on them, on matters the user is responsible for; a firm owner also gets those of matters with no responsible lawyer who can sign in |
 | `GET/POST/PATCH/DELETE /api/v1/calendar-events[/:id]` | `calendar.view` / `calendar.manage` | `{ title, startsOn, kind?, matterId?, staffId?, description?, location?, startsTime?, endsOn?, endsTime?, timezone? }` |
 | `GET /api/v1/deadlines?matterId=&proceedingId=&status=&due=&unverified=&mine=&unassigned=&from=&to=&page=` | `calendar.view` | `status`: open (default), met, vacated, all. `due`: overdue, week, month, reminders |
 | `GET /api/v1/deadlines/:id` | `calendar.view` | With revisions, the matter's number and title, `verified`, `dueState`, `responsibleName` |

@@ -85,14 +85,13 @@ link under a box for the full list.
 | **My deadlines** | Open deadlines you are responsible for, the oldest first, so overdue ones lead | `calendar.view` |
 | **My hearings, next 4 weeks** | Listed hearings where you are the person appearing | `calendar.view` and `proceedings.view` |
 | **My tasks** | Open tasks assigned to you, by due date | `tasks.view` |
-| **Nobody assigned, on my matters** | On matters you are the responsible lawyer for: open deadlines with nobody responsible, and hearings in the next 3 months with nobody appearing. Someone marked inactive counts as nobody | `calendar.view`; hearings also need `proceedings.view` |
+| **Nobody assigned** | On matters you are the responsible lawyer for (and for an owner, also matters with no responsible lawyer who can sign in): open deadlines with nobody responsible, and hearings in the next 3 months with nobody appearing. Someone marked inactive counts as nobody | `calendar.view`; hearings also need `proceedings.view` |
 | **Unpaid bills** | What clients owe on issued invoices, and how much is past its due date | `billing.view` |
 | **Held in trust** | What the trust ledgers hold, for each account when there are several, and a warning if a ledger is in debit | `trust.view` |
 
-**Give every matter a responsible lawyer.** On a matter without one, a deadline or
-hearing with nobody on it is on no one's dashboard. Your login must also be
-linked to your [staff record](firm-staff-and-access.md), because work is assigned
-to staff.
+**Give every matter a responsible lawyer.** Without one, its unassigned deadlines
+and hearings show only to the firm's owners. Your login must also be linked to
+your [staff record](firm-staff-and-access.md), because work is assigned to staff.
 
 **Held in trust** counts only the matters you can see, so it can be less than
 the bank balance. Use Trust › Reconciliations to check the bank.

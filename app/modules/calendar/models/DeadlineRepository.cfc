@@ -36,7 +36,7 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 	 * @filters matterId, proceedingId, status (open, met, vacated; "" for all),
 	 *          due (overdue, week, month, reminders), unverified (true),
 	 *          responsibleUserId, unassignedForUserId (nobody active is
-	 *          responsible, on matters this user is responsible for), from, to (`yyyy-mm-dd`, inclusive)
+	 *          responsible, on matters this user is to staff), from, to (`yyyy-mm-dd`, inclusive)
 	 */
 	array function search(
 		required numeric firmId,
@@ -166,9 +166,11 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 
 		// Somebody who has left cannot do it either.
 		if ( structKeyExists( given, "unassignedForUserId" ) ) {
+			var staffedBy = variables.matters.staffedByFilter( given.unassignedForUserId );
+
 			sql &= " AND NOT EXISTS ( SELECT 1 FROM staff ra WHERE ra.id = d.responsible_staff_id AND ra.firm_id = d.firm_id AND ra.status = 'active' )
-			         AND EXISTS ( SELECT 1 FROM staff ms WHERE ms.id = m.responsible_staff_id AND ms.firm_id = m.firm_id AND ms.user_id = :unassignedForUserId )";
-			params[ "unassignedForUserId" ] = { value : given.unassignedForUserId, cfsqltype : "cf_sql_bigint" };
+			         AND #staffedBy.sql#";
+			params.append( staffedBy.params );
 		}
 
 		if ( structKeyExists( given, "from" ) ) {

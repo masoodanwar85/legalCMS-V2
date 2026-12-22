@@ -29,7 +29,8 @@ component singleton {
 	 * @input from, to (`yyyy-mm-dd`; default today and four weeks on),
 	 *        matterId, mine (only the user's own), unassigned (only open
 	 *        deadlines and listed hearings with nobody on them, on matters the
-	 *        user is responsible for; events are left out), kinds (event, deadline,
+	 *        user is responsible for, or for an owner with no responsible
+	 *        lawyer; events are left out), kinds (event, deadline,
 	 *        hearing; comma-separated)
 	 */
 	array function between( required numeric firmId, required struct user, required struct input ){

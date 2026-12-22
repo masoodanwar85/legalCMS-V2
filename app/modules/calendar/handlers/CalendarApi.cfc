@@ -4,7 +4,8 @@
  *     GET /api/v1/calendar[?from=&to=&matterId=&mine=&unassigned=&kinds=]   calendar.view
  *         from, to: yyyy-mm-dd (default: today and four weeks on; at most 92 days)
  *         kinds: event, deadline, hearing (comma-separated; default all three)
- *         unassigned: only deadlines and hearings with nobody on them, on matters the user is responsible for
+ *         unassigned: only deadlines and hearings with nobody on them, on matters the user is responsible for;
+ *                     an owner also gets those of matters with no responsible lawyer able to sign in
  *
  * Each item: { type, id, title, kind, date, time, endDate, endTime, timezone,
  * location, status, matterId, matterNumber, proceedingId, detail }. Dates

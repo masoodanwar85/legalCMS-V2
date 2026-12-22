@@ -20,7 +20,7 @@ not have.
 | Screen | What it shows |
 | --- | --- |
 | Calendar › Calendar | A day-by-day list for a week, four weeks or three months |
-| Calendar › Deadlines | Every deadline, filtered by date, status, mine, unassigned on matters you are responsible for, or not yet verified |
+| Calendar › Deadlines | Every deadline, filtered by date, status, mine, [unassigned](getting-started.md#the-dashboard), or not yet verified |
 | A deadline's page | The date, its source, who verified it, and every date it has had |
 | Matter page › Deadlines card | That matter's deadlines |
 

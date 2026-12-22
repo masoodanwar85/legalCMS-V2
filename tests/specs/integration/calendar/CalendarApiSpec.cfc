@@ -397,7 +397,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( all.map( ( i ) => i.type ) ).notToInclude( "event" );
 					expect( all.filter( ( i ) => i.type == "deadline" ).map( ( i ) => i.id ) ).toBe( [ left.id ] );
 
-					// The owner may see the matter, but it is not theirs to staff.
+					// The owner may see the matter, but it has a lawyer to tell.
 					expect( unassigned( "deadlines", ownerToken ) ).notToInclude( overdue.id );
 					expect( unassigned( "calendar", ownerToken, "&kinds=hearing" ) ).notToInclude( open.id );
 					expect( unassigned( "deadlines", otherOwnerToken, "", "#PREFIX#two.test" ) ).toBe( [] );
@@ -412,6 +412,55 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( "/api/v1/matter-access", "POST", { matterId : matter.id, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
 					expect( unassigned( "deadlines", clerkToken ) ).toBe( [] );
 					expect( unassigned( "calendar", clerkToken ) ).toBe( [] );
+				} );
+
+				it( "tells the owner, and only the owner, when the matter has no lawyer to tell", function(){
+					var matter     = openMatter( "Olaf Orphan", "No lawyer test" );
+					var proceeding = call( "/api/v1/proceedings", "POST", { matterId : matter.id, title : "Orphan v Example", courtName : "Local Court of NSW" }, ownerToken ).body.data;
+					var hearing    = call( "/api/v1/hearings", "POST", { proceedingId : proceeding.id, listedOn : inTwoWeeks }, ownerToken ).body.data;
+					var deadline   = call( "/api/v1/deadlines", "POST", deadlineInput( matter.id ), ownerToken ).body.data;
+					var staffIt    = function( required numeric staffId ){
+						queryExecute(
+							"UPDATE matters SET responsible_staff_id = :staffId WHERE id = :id",
+							{ staffId : arguments.staffId, id : matter.id }
+						);
+					};
+					var expectOwnerTold = function( required boolean told ){
+						expect( unassigned( "deadlines", ownerToken, "&matterId=#matter.id#" ) ).toBe( arguments.told ? [ deadline.id ] : [] );
+						expect( unassigned( "calendar", ownerToken, "&kinds=hearing&matterId=#matter.id#" ) ).toBe( arguments.told ? [ hearing.id ] : [] );
+					};
+
+					expectOwnerTold( true );
+					expect( unassigned( "deadlines", clerkToken, "&matterId=#matter.id#" ) ).toBe( [] );
+					expect( unassigned( "calendar", clerkToken, "&matterId=#matter.id#" ) ).toBe( [] );
+					expect( unassigned( "deadlines", otherOwnerToken, "", "#PREFIX#two.test" ) ).toBe( [] );
+
+					// A lawyer with no sign-in, or who has left, is told nothing: still the owner's.
+					var noLogin = staffRecords.insert( firm.getId(), { firstName : "Nell", lastName : "Nologin", status : "active" } );
+
+					staffIt( noLogin.id );
+					expectOwnerTold( true );
+
+					staffIt( lawyerB.id );
+					expectOwnerTold( false );
+					expect( unassigned( "deadlines", clerkToken, "&matterId=#matter.id#" ) ).toBe( [ deadline.id ] );
+
+					queryExecute( "UPDATE staff SET status = 'inactive' WHERE id = :id", { id : lawyerB.id } );
+
+					try {
+						expectOwnerTold( true );
+					} finally {
+						queryExecute( "UPDATE staff SET status = 'active' WHERE id = :id", { id : lawyerB.id } );
+					}
+
+					// The owner's own wall still holds.
+					staffIt( noLogin.id );
+					queryExecute(
+						"UPDATE matters SET restricted = 1 WHERE id = :id",
+						{ id : matter.id }
+					);
+					expect( unassigned( "deadlines", ownerToken ) ).notToInclude( deadline.id );
+					expect( unassigned( "calendar", ownerToken, "&kinds=hearing" ) ).notToInclude( hearing.id );
 				} );
 
 			} );

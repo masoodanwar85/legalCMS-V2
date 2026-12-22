@@ -301,6 +301,27 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		return { "sql" : wallClause(), "params" : wallParams( arguments.viewerId ) };
 	}
 
+	/**
+	 * Whose job it is to put someone on a matter's work, as `{ sql, params }`:
+	 * a condition (no leading AND) for a query that joins matters as `m`.
+	 * True for the matter's responsible lawyer, and for a firm owner when the
+	 * matter has none who can sign in and act, so no matter is left to nobody.
+	 */
+	struct function staffedByFilter( required numeric userId ){
+		return {
+			"sql" : "( EXISTS ( SELECT 1 FROM staff ms WHERE ms.id = m.responsible_staff_id AND ms.firm_id = m.firm_id AND ms.user_id = :staffedByUser )
+			           OR ( EXISTS ( SELECT 1 FROM user_roles our JOIN roles o ON o.id = our.role_id AND o.firm_id = our.firm_id
+			                         WHERE our.user_id = :staffedByOwner AND our.firm_id = m.firm_id AND o.slug = 'owner' )
+			                AND NOT EXISTS ( SELECT 1 FROM staff rl JOIN users ru ON ru.id = rl.user_id AND ru.firm_id = rl.firm_id
+			                                 WHERE rl.id = m.responsible_staff_id AND rl.firm_id = m.firm_id
+			                                   AND rl.status = 'active' AND ru.status = 'active' ) ) )",
+			"params" : {
+				staffedByUser  : { value : arguments.userId, cfsqltype : "cf_sql_bigint" },
+				staffedByOwner : { value : arguments.userId, cfsqltype : "cf_sql_bigint" }
+			}
+		};
+	}
+
 	/** The walls rule, for a query whose matters alias is `m`. */
 	private string function wallClause(){
 		return "
