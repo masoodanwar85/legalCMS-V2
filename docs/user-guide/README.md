@@ -29,6 +29,7 @@ Looking for what is built and what is still to come? See the
 | [Documents and templates](documents-and-templates.md) | Uploading, versions, approval, and generating documents |
 | [Emails, calls and file notes](communications.md) | Saving emails with their attachments, recording calls and meetings, correcting and withdrawing |
 | [Billing](billing.md) | Rates, costs agreements, time, disbursements, invoices and payments |
+| [Reports](reports.md) | Unpaid bills by age, time per person, matters by status, and their Excel files |
 | [Trust money](trust.md) | Trust accounts, ledgers, receipts, payments and reconciliation |
 | [AI providers](ai-providers.md) | Adding the firm's AI services and their keys, testing them, and choosing which are used |
 | [Wills and estates](wills-and-estates.md) | Wills, safe custody of originals, probate, and an estate's assets, debts, money and beneficiaries |
@@ -79,6 +80,8 @@ reached from the matter's page.
 | Record my time | [Record time](billing.md#record-time) |
 | Send a bill | [Prepare and issue an invoice](billing.md#prepare-and-issue-an-invoice) |
 | Record a payment from a client | [Record a payment](billing.md#record-a-payment) |
+| See who owes us money, and for how long | [Unpaid bills](reports.md#see-which-bills-are-overdue) |
+| See how much time people recorded | [Time per person](reports.md#see-how-much-time-people-recorded) |
 | Receipt trust money | [Receipt trust money](trust.md#receipt-trust-money) |
 | Pay our bill from trust | [Pay costs from trust](trust.md#pay-our-costs-from-trust) |
 | Do the monthly trust reconciliation | [Reconcile a month](trust.md#reconcile-a-month) |

@@ -52,6 +52,7 @@ at the end of their table. Database tables are tracked separately in
 | [E02 Probate](#e02-probate) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md#follow-a-probate-application) |
 | [E03 Estate administration](#e03-estate-administration) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md#record-assets-and-debts) |
 | [D03 Audit](#d03-audit) | 🟡 | |
+| [F03 Reports](#f03-reports) | 🟡 | [Reports](user-guide/reports.md) |
 | [G01 AI foundation](#g01-ai-foundation) | 🟡 | [AI providers](user-guide/ai-providers.md) |
 | [Everything else in the plan](#modules-not-started) | ⬜ | |
 
@@ -188,7 +189,7 @@ at the end of their table. Database tables are tracked separately in
 | B04.2 | Several clients, a team and other people | ✅ | |
 | B04.3 | Status kept separate from stage | ✅ | |
 | B04.4 | Parent, sub-matter and related matters | ✅ | |
-| B04.5 | Groups for reporting | ✅ | The reports themselves are F03 |
+| B04.5 | Groups for reporting | ✅ | No [report](#f03-reports) uses them yet |
 | B04.6 | Custom fields per matter type | ✅ | |
 | B04.7 | Timeline with notes | ✅ | |
 | B04.8 | Ethical walls and restricted matters | ✅ | |
@@ -425,6 +426,18 @@ at the end of their table. Database tables are tracked separately in
 | D03.2 | Screen to read the log | ⬜ | |
 | D03.3 | Log entry saved in the same step as a money posting | ✅ | If the entry cannot be saved, nothing is posted. Other changes are still logged just after they are saved |
 
+## Reports
+
+### F03 Reports
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| F03.1 | Unpaid bills by age, by client | ✅ | As at today only |
+| F03.2 | Time per person, and what became of it, for any dates | ✅ | |
+| F03.3 | Matters by status, by lawyer, type, practice area or stage | ✅ | |
+| F03.4 | Every report as an Excel file | ✅ | |
+| F03.5 | Saved, scheduled or emailed reports, and choosing columns | ⬜ | |
+
 ## AI
 
 ### G01 AI foundation
@@ -455,9 +468,8 @@ at the end of their table. Database tables are tracked separately in
 | E09 Immigration | Applications and evidence | ⬜ |
 | F01 Client portal | Clients see what the firm publishes to them | ⬜ |
 | F02 Business development | Leads and referrers, before intake | ⬜ |
-| F03 Reports | Reports and exports | ⬜ |
 | F04 Research and knowledge | Internal know-how and citations | ⬜ |
-| F05 Management dashboard | Each person's deadlines, hearings and tasks, unpaid bills and trust money are [on the dashboard](user-guide/getting-started.md#the-dashboard). Firm-wide reports and choosing what to show are not built | 🟡 |
+| F05 Management dashboard | Each person's deadlines, hearings and tasks, unpaid bills and trust money are [on the dashboard](user-guide/getting-started.md#the-dashboard). Firm-wide numbers are in [Reports](#f03-reports). Choosing what to show is not built | 🟡 |
 | G02 Document intelligence | Read documents into data a person reviews | ⬜ |
 | G03 Legal AI assistant | Answers from what the user may see | ⬜ |
 | G04 Knowledge retrieval | Search with sources | ⬜ |
@@ -473,6 +485,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | Reports: unpaid bills by age, time per person and matters by status, each with an Excel file. The first two are for owners and roles given View money reports. Needs `box migrate up` and a restart | F03 |
 | 22 Dec 2026 | Invoices as PDFs, emailed to the client; choose which work goes on a bill; correct or write off time on screen. Needs `box migrate up` | C02.3, C04.5, C04.6 |
 | 22 Dec 2026 | Import a firm's existing contacts, clients and open matters from an Excel template, with preview and undo. Needs `box migrate up` and a server restart (a data source setting changed) | A01.11, B04.1 |
 | 22 Dec 2026 | Emails, phone calls and file notes on a matter, in one list. Needs `box migrate up` | B10 |

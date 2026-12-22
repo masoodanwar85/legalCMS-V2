@@ -89,7 +89,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | `estates` | Wills, safe custody, probate and estate administration. Built in group 15: see [estates.md](estates.md) |
 | `ai` | AI providers with each firm's own keys, and the gateway every AI feature will call. Providers built (G01, first part): see [ai.md](ai.md) |
 | `notes` | Notes and activity timeline |
-| `reports` | Reports across matters and billing |
+| `reports` | Unpaid bills by age, time per person and matters by status, with Excel files. First part of F03 built: see [reports.md](reports.md) |
 | `notifications` | Email and SMS |
 
 ## 6. Delivery groups
