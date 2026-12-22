@@ -107,6 +107,10 @@ component {
 			.register( "certificates", wirebox.getInstance( "CertificateReminders@core" ), true );
 
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "user", "user_two_step", "role", "firm", "security_settings", "office", "department", "job_title", "staff", "practising_certificate", "firm_export", "notification_preference" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "users", module = "core", handler = "UsersApi", only = "index,show,create,update", memberActions = "reset-two-step:resetTwoStep" )
 			.resource( name = "roles", module = "core", handler = "RolesApi" )
@@ -120,6 +124,8 @@ component {
 			.resource( name = "job-titles", module = "core", handler = "JobTitlesApi" )
 			.resource( name = "staff", module = "core", handler = "StaffApi", only = "index,show,create,update" )
 			.resource( name = "practising-certificates", module = "core", handler = "PractisingCertificatesApi", only = "index,show,create,update" )
+			.resource( name = "change-log", module = "core", handler = "ChangeLogApi", only = "index,show" )
+			.resource( name = "change-log-choices", module = "core", handler = "ChangeLogChoicesApi", singular = true, only = "show" )
 			.resource( name = "renewals", module = "core", handler = "RenewalsApi", only = "index" );
 	}
 

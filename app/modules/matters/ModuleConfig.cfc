@@ -40,6 +40,13 @@ component {
 				? "An ethical wall keeps you out of at least one matter, so you cannot export the whole firm."
 				: "" );
 
+		// Nor may the change log, which holds copies of what the wall hides.
+		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "matter_stage", "matter_group", "matter_custom_field", "retention_rule" ] )
+			.registerMatterTypes( [ "matter_client", "matter_participant", "matter_team_member", "matter_note", "matter_closure", "legal_hold", "instruction" ] )
+			.registerHidden( ( firmId, userId ) => walls.listHiddenFrom( firmId, userId ) );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(

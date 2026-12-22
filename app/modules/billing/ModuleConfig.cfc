@@ -43,6 +43,11 @@ component {
 		wirebox.getInstance( "ClosureCheckRegistry@matters" ).register( "BillingClosureCheck@billing" );
 
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "billing_rate", "invoice_settings" ] )
+			.registerMatterTypes( [ "charging_rule", "cost_agreement", "cost_disclosure", "cost_estimate", "disbursement", "time_entry", "timer", "invoice" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "billing-rates", module = "billing", handler = "BillingRatesApi", only = "index,create" )
 			.resource( name = "charging-rules", module = "billing", handler = "ChargingRulesApi", only = "index,create" )

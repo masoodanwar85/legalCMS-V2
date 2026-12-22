@@ -62,6 +62,13 @@ Every update takes an optional `version` and answers 409 `stale` if the record
 moved on. The owner role holds all of these; the default staff role gets
 `staff.view`.
 
+## Reminders
+
+`CertificateReminders@core` is a `ReminderRegistry` source (see
+[access-and-api.md](access-and-api.md#reminder-emails-a07)): 60, 30 and 7 days
+before `valid_to`, and once it has passed, unless a later certificate for the
+same jurisdiction exists. To the holder and everyone with `staff.update`.
+
 ## Screens
 
 **Staff** (`/admin/staff`) and **Offices & teams** (`/admin/structure`) in the
@@ -74,4 +81,3 @@ Vue app.
 - Billing rates per person (`staff_billing_rates`, plan C01): with billing.
 - Matter team members (B04): with matters. The plan's acceptance test,
   "inactive staff cannot receive new assignments", applies there.
-- Reminders for certificates about to expire: with notifications.

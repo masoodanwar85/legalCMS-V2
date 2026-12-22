@@ -72,8 +72,13 @@ Read it as a sentence: "Jane Citizen *is* director *of* Citizen Pty Ltd".
 3. Enter the date, how it was done, the outcome and the **Standard followed**.
 4. If a document was seen, choose its type and enter the issuer, number and
    expiry. **Only the last four characters of the number are kept.**
-5. Set **Review by** if your firm wants to check again later.
+5. Set **Review by** if your firm wants to check again later. Whoever did the
+   check is reminded 30 and 7 days before, and on the day, by
+   [email](getting-started.md#reminder-emails) and on the dashboard.
 6. Choose **Record**.
+
+Recording a newer check of the same contact stops the old one's reminders. If the
+person who did it can no longer sign in, the firm's owners are reminded instead.
 
 A check cannot be edited or deleted. If you made a mistake, record a new one.
 The software records what was done; it does not say whether a check is required
@@ -96,4 +101,3 @@ person's own page shows the same under **May instruct for**.
 ## Not available yet
 
 - Merging duplicate contacts.
-- Reminders when an identity check is due for review.

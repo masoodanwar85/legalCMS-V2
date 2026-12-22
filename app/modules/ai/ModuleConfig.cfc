@@ -46,6 +46,10 @@ component {
 
 	function onLoad(){
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "ai_provider" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "ai-providers",

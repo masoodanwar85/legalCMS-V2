@@ -43,6 +43,11 @@ component singleton {
 		return variables.matters.countHiddenFrom( arguments.firmId, arguments.userId );
 	}
 
+	/** The matters a wall hides from this user, for the change log: `[ { id, words } ]`, the words being what gives one away. */
+	array function listHiddenFrom( required numeric firmId, required numeric userId ){
+		return variables.matters.listHiddenFrom( arguments.firmId, arguments.userId );
+	}
+
 	boolean function canSee( required numeric firmId, required struct user, required numeric matterId ){
 		return variables.matters.isVisible( arguments.firmId, val( arguments.user.id ), arguments.matterId );
 	}

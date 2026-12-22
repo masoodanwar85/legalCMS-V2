@@ -254,3 +254,58 @@ export interface Renewal {
 }
 
 export const listRenewals = async () => (await api.get<Renewal[]>('/renewals')).data
+
+/** One entry in the change log: who did what to which record. */
+export interface Change {
+  id: number
+  /** UTC. */
+  madeAt: string
+  /** 0 once the user has been deleted. */
+  userId: number
+  userName: string
+  /** The integration's token, or empty for someone using the app. */
+  tokenName: string
+  action: string
+  resourceType: string
+  resourceId: number
+  title: string
+  changedFields: string[]
+}
+
+export interface ChangeDetail extends Change {
+  before: Record<string, unknown>
+  after: Record<string, unknown>
+}
+
+export interface ChangeFilters {
+  userId?: number | null
+  resourceType?: string | null
+  action?: string | null
+  from?: string
+  to?: string
+}
+
+export interface ChangeChoices {
+  people: { id: number; name: string }[]
+  types: string[]
+  /** The firm's own; `from` and `to` are days in it. */
+  timezone: string
+  /** An ethical wall keeps some entries from this user. */
+  limited: boolean
+}
+
+export async function listChanges(
+  filters: ChangeFilters,
+  page = 1,
+  perPage = 25,
+): Promise<{ items: Change[]; meta: PageMeta }> {
+  const query = new URLSearchParams({ page: String(page), perPage: String(perPage) })
+  for (const [name, value] of Object.entries(filters)) {
+    if (value) query.set(name, String(value))
+  }
+  const res = await api.get<Change[]>(`/change-log?${query}`)
+  return { items: res.data, meta: res.meta as unknown as PageMeta }
+}
+export const getChange = async (id: number) =>
+  (await api.get<ChangeDetail>(`/change-log/${id}`)).data
+export const changeChoices = async () => (await api.get<ChangeChoices>('/change-log-choices')).data

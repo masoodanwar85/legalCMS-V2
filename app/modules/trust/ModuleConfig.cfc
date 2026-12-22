@@ -35,6 +35,11 @@ component {
 		wirebox.getInstance( "ClosureCheckRegistry@matters" ).register( "TrustClosureCheck@trust" );
 
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "trust_account", "trust_holiday", "trust_settings" ] )
+			.registerMatterTypes( [ "trust_ledger", "trust_payment_request" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "trust-accounts",

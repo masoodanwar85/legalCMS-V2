@@ -31,6 +31,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('./views/FirmView.vue'),
     meta: { permission: 'firm.view' },
   },
+  {
+    path: '/admin/change-log',
+    name: 'admin-change-log',
+    component: () => import('./views/ChangeLogView.vue'),
+    meta: { permission: 'audit.view' },
+  },
 ]
 
 export default routes

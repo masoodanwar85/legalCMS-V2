@@ -38,6 +38,10 @@ component {
 		wirebox.getInstance( "MergeFields@documents" ).register( "will", wirebox.getInstance( "WillMergeFields@estates" ).catalogue() );
 
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerMatterTypes( [ "will", "custody_record" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "wills",

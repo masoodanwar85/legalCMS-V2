@@ -32,6 +32,11 @@ component {
 			.getInstance( "ReminderRegistry@core" )
 			.register( "identity", wirebox.getInstance( "IdentityReminders@clients" ), true );
 
+		// Not enquiries, consultations or conflict checks: those can name a matter.
+		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "contact", "client", "contact_relationship", "contact_authority", "contact_verification" ] );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "contacts", module = "clients", handler = "ContactsApi" )

@@ -31,6 +31,10 @@ component {
 
 	function onLoad(){
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerMatterTypes( [ "communication" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "communications",

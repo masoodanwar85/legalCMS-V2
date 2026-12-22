@@ -32,6 +32,10 @@ component {
 		wirebox.getInstance( "ReminderRegistry@core" ).register( "deadlines", wirebox.getInstance( "DeadlineReminders@calendar" ) );
 
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerMatterTypes( [ "deadline", "calendar_event" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "calendar", module = "calendar", handler = "CalendarApi", only = "index" )
 			.resource( name = "calendar-events", module = "calendar", handler = "CalendarEventsApi", only = "show,create,update,remove" )
