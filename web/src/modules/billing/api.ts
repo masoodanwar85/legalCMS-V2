@@ -1,4 +1,4 @@
-import { api, apiRequest } from '@/api/client'
+import { api, apiRequest, saveDownload } from '@/api/client'
 import type { PageMeta } from '@/api/types'
 
 /**
@@ -254,6 +254,12 @@ export interface TimeInput {
 
 export const recordTime = async (input: TimeInput) =>
   (await api.post<TimeEntry>('/time-entries', input)).data
+/** Only unbilled time. Anything but the description prices it again at the rate in force that day. */
+export const updateTime = async (
+  id: number,
+  input: Partial<Omit<TimeInput, 'matterId'>> & { version: number },
+) => (await api.patch<TimeEntry>(`/time-entries/${id}`, input)).data
+export const getTime = async (id: number) => (await api.get<TimeEntry>(`/time-entries/${id}`)).data
 export const writeOffTime = async (id: number, reason: string, version: number) =>
   (await api.post<TimeEntry>(`/time-entries/${id}/writeoff`, { reason, version })).data
 export const adjustTime = async (
@@ -323,6 +329,51 @@ export const createDisbursement = async (input: {
   gstAmount?: string
 }) => (await api.post<Disbursement>('/disbursements', input)).data
 
+// ---- what can go on a bill -------------------------------------------------------------
+
+/** A matter's unbilled charges that an invoice can take. */
+export interface UnbilledWork {
+  time: TimeEntry[]
+  disbursements: Disbursement[]
+}
+
+async function everyPage<T>(path: (page: number) => string): Promise<T[]> {
+  const found: T[] = []
+  for (let page = 1; ; page++) {
+    const res = await api.get<T[]>(path(page))
+    found.push(...res.data)
+    if (!(res.meta as unknown as PageMeta).hasNext) return found
+  }
+}
+
+/**
+ * All of it, oldest first, as it would be billed. Fixed-fee and
+ * non-chargeable time is left out: the API refuses it on an invoice.
+ */
+export async function unbilledWork(matterId: number): Promise<UnbilledWork> {
+  const filters = { matterId, state: 'unbilled', perPage: 100 }
+  const [time, disbursements] = await Promise.all([
+    everyPage<TimeEntry>((page) => `/time-entries${query({ ...filters, page })}`),
+    everyPage<Disbursement>((page) => `/disbursements${query({ ...filters, page })}`),
+  ])
+  return {
+    time: time.filter((entry) => entry.chargeBasis === 'hourly').reverse(),
+    disbursements: disbursements.filter((cost) => cost.paidFrom === 'firm').reverse(),
+  }
+}
+
+/** The charges chosen for an invoice. An empty list is left out: the API refuses one. */
+export interface ChosenCharges {
+  timeEntryIds?: number[]
+  disbursementIds?: number[]
+}
+export function chosenCharges(time: number[], disbursements: number[]): ChosenCharges {
+  return {
+    ...(time.length ? { timeEntryIds: time } : {}),
+    ...(disbursements.length ? { disbursementIds: disbursements } : {}),
+  }
+}
+
 // ---- invoices ------------------------------------------------------------------------
 
 export interface InvoiceLine {
@@ -358,6 +409,23 @@ export interface InvoicePayment {
   paymentStatus: 'received' | 'reversed'
 }
 
+/** `sending`: it is not known whether it went. `logged`: a development server, nothing was sent. */
+export type InvoiceEmailStatus = 'sending' | 'sent' | 'logged' | 'failed'
+
+export interface InvoiceEmail {
+  id: number
+  invoiceId: number
+  sentTo: string
+  copiedTo: string
+  replyTo: string
+  subject: string
+  body: string
+  status: InvoiceEmailStatus
+  fileName: string
+  sentByName: string
+  createdAt: string
+}
+
 export interface Invoice {
   id: number
   matterId: number
@@ -383,6 +451,7 @@ export interface Invoice {
   lines?: InvoiceLine[]
   creditNotes?: CreditNote[]
   payments?: InvoicePayment[]
+  emails?: InvoiceEmail[]
 }
 
 export interface InvoiceFilters {
@@ -414,6 +483,8 @@ export const getInvoice = async (id: number) => (await api.get<Invoice>(`/invoic
 export const createInvoice = async (input: {
   matterId: number
   includeUnbilled?: boolean
+  timeEntryIds?: number[]
+  disbursementIds?: number[]
   dueOn?: string
   notes?: string
 }) => (await api.post<Invoice>('/invoices', input)).data
@@ -424,10 +495,8 @@ export const updateInvoice = async (
 export const discardInvoice = async (id: number) => {
   await api.delete<null>(`/invoices/${id}`)
 }
-export const chargeInvoice = async (
-  id: number,
-  input: { timeEntryIds?: number[]; disbursementIds?: number[] },
-) => (await api.post<Invoice>(`/invoices/${id}/charge`, input)).data
+export const chargeInvoice = async (id: number, input: ChosenCharges) =>
+  (await api.post<Invoice>(`/invoices/${id}/charge`, input)).data
 export const addInvoiceLine = async (
   id: number,
   input: { description: string; amountExGst: string; kind?: 'fee' | 'other'; taxCode?: TaxCode },
@@ -454,6 +523,68 @@ export async function issueInvoice(
 }
 export const creditInvoice = async (id: number, amount: string, reason: string) =>
   (await api.post<Invoice>(`/invoices/${id}/credit`, { amount, reason })).data
+
+// ---- an invoice as a PDF, and emailing it ------------------------------------------------
+
+export const downloadInvoice = (id: number) => saveDownload(`/invoice-pdfs/${id}`)
+/** The PDF an email carried, as it was sent. */
+export const downloadSentInvoice = (emailId: number) =>
+  saveDownload(`/invoice-email-files/${emailId}`)
+
+/** What the email would say, for the sender to check. */
+export interface InvoiceEmailDraft {
+  invoiceId: number
+  to: string
+  addresses: string[]
+  subject: string
+  body: string
+  fileName: string
+  canSend: boolean
+}
+export const draftInvoiceEmail = async (id: number) =>
+  (await api.get<InvoiceEmailDraft>(`/invoice-email-drafts/${id}`)).data
+
+/** Email an issued invoice once: send the same key again on a retry of the same attempt. */
+export async function emailInvoice(
+  id: number,
+  input: { to: string; cc?: string; subject: string; body: string },
+  key: string,
+): Promise<InvoiceEmail> {
+  const res = await apiRequest<InvoiceEmail>(`/invoices/${id}/email`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': key },
+    body: JSON.stringify(input),
+  })
+  return res.data
+}
+
+/** How an email's status looks as a tag. */
+export function emailBadge(status: InvoiceEmailStatus): { label: string; severity: string } {
+  switch (status) {
+    case 'sent':
+      return { label: 'Sent', severity: 'success' }
+    case 'failed':
+      return { label: 'Not sent', severity: 'danger' }
+    case 'logged':
+      return { label: 'Test only, not sent', severity: 'secondary' }
+    default:
+      return { label: 'Not confirmed', severity: 'warn' }
+  }
+}
+
+/** What the firm prints on its invoices. `version` is 0 until it first saves them. */
+export interface InvoiceSettings {
+  legalName: string
+  abn: string
+  heading: string
+  paymentDetails: string
+  closingText: string
+  version: number
+}
+export const getInvoiceSettings = async () =>
+  (await api.get<InvoiceSettings>('/invoice-settings')).data
+export const saveInvoiceSettings = async (input: InvoiceSettings) =>
+  (await api.patch<InvoiceSettings>('/invoice-settings', input)).data
 
 // ---- payments ------------------------------------------------------------------------
 

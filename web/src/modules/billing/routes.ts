@@ -27,6 +27,12 @@ const routes: RouteRecordRaw[] = [
     meta: { permission: 'billing.view' },
   },
   {
+    path: '/setup/invoice-details',
+    name: 'invoice-details',
+    component: () => import('./views/InvoiceSettingsView.vue'),
+    meta: { permission: 'billing.view' },
+  },
+  {
     path: '/setup/billing-rates',
     name: 'billing-rates',
     component: () => import('./views/RatesView.vue'),

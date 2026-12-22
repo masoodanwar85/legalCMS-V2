@@ -1,5 +1,5 @@
 /**
- * Writes paragraphs as a PDF, through ColdFusion's own renderer
+ * Writes paragraphs, or a page of HTML, as a PDF, through ColdFusion's own renderer
  * (`cfdocument`), so no other library is installed. The text is escaped
  * before it becomes HTML: a merged value can never add markup.
  *
@@ -35,6 +35,16 @@ component singleton {
 
 		html.append( "</body></html>" );
 
+		return render( html.toString() );
+	}
+
+	/**
+	 * A whole HTML page as an A4 PDF. Every value in it must already be escaped.
+	 *
+	 * No page numbers: `cfdocumentitem` was seen to hang the request on the
+	 * second page of any PDF (ColdFusion 2025 update 15).
+	 */
+	binary function render( required string html ){
 		var rendered = "";
 
 		try {
@@ -49,7 +59,7 @@ component singleton {
 				marginright  = "2.5",
 				localUrl     = true
 			) {
-				writeOutput( html.toString() );
+				writeOutput( html );
 			}
 		} catch ( any e ) {
 			throw(

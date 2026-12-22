@@ -37,6 +37,14 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( () => mail.send( "a@b.test", "Subject", "Body" ) ).toThrow( "Mail.NotConfigured" );
 			} );
 
+			it( "says beforehand whether it would accept a message", function(){
+				settings.mail.environment = "development";
+				expect( mail.canSend() ).toBeTrue();
+
+				settings.mail.environment = "production";
+				expect( mail.canSend() ).toBeFalse();
+			} );
+
 		} );
 	}
 

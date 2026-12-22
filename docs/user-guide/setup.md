@@ -15,6 +15,7 @@ setup data**.
 | Setup › Numbering | How matter, client and billing numbers look, and the next one |
 | Setup › Document templates | See [Documents and templates](documents-and-templates.md#write-a-template) |
 | Setup › Billing rates | See [Billing](billing.md#set-an-hourly-rate) |
+| Setup › Invoice details | See [Billing](billing.md#set-what-your-invoices-say) |
 | Setup › Trust accounts | See [Trust money](trust.md#set-up-a-trust-account) |
 | Setup › Workflows | See [Tasks and workflows](tasks-and-workflows.md#build-a-workflow) |
 

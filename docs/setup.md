@@ -102,6 +102,14 @@ times. Links in them use the firm's primary address with `MAIL_LINK_SCHEME`.
 Without SMTP outside development, nothing is sent and reminders show on screen
 only.
 
+### Emailed invoices
+
+Invoices are emailed to clients through the same settings, showing the firm's
+name with `MAIL_FROM`'s address. Replies go to the person who sent it. A notice
+that an address does not exist comes back to `MAIL_FROM`, so use a mailbox
+someone reads. The PDF needs ColdFusion's `document` package, as generated
+documents do.
+
 ## Virus scanner (ClamAV)
 
 Every uploaded and generated file is scanned before anyone can download it.
