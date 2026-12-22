@@ -27,7 +27,9 @@ component singleton {
 	 * Events, deadlines and hearings between two days, in date order.
 	 *
 	 * @input from, to (`yyyy-mm-dd`; default today and four weeks on),
-	 *        matterId, mine (only the user's own), kinds (event, deadline,
+	 *        matterId, mine (only the user's own), unassigned (only open
+	 *        deadlines and listed hearings with nobody on them, on matters the
+	 *        user is responsible for; events are left out), kinds (event, deadline,
 	 *        hearing; comma-separated)
 	 */
 	array function between( required numeric firmId, required struct user, required struct input ){
@@ -59,11 +61,13 @@ component singleton {
 
 		var mine     = reader.valueOf( given, "mine", false );
 		var mineUser = isBoolean( mine ) && mine ? val( arguments.user.id ) : 0;
+		var gaps     = reader.valueOf( given, "unassigned", false );
+		var gapsUser = isBoolean( gaps ) && gaps ? val( arguments.user.id ) : 0;
 		var wanted   = cleanKinds( reader.valueOf( given, "kinds", "" ), arguments.user );
 		var viewer   = val( arguments.user.id );
 		var items    = [];
 
-		if ( listFindNoCase( wanted, "event" ) ) {
+		if ( listFindNoCase( wanted, "event" ) && gapsUser == 0 ) {
 			for ( var row in variables.feed.events( arguments.firmId, viewer, fromDay, toDay, matterId, mineUser ) ) {
 				items.append( {
 					"type"         : "event",
@@ -96,6 +100,11 @@ component singleton {
 				filters[ "responsibleUserId" ] = mineUser;
 			}
 
+			if ( gapsUser > 0 ) {
+				filters[ "unassignedForUserId" ] = gapsUser;
+				filters[ "status" ]              = "open";
+			}
+
 			for ( var deadline in variables.deadlines.search( arguments.firmId, viewer, filters, variables.dates.today(), 1000, 0 ) ) {
 				if ( deadline.status == "vacated" ) {
 					continue;
@@ -122,7 +131,7 @@ component singleton {
 		}
 
 		if ( listFindNoCase( wanted, "hearing" ) ) {
-			for ( var listing in variables.feed.hearings( arguments.firmId, viewer, fromDay, toDay, matterId, mineUser ) ) {
+			for ( var listing in variables.feed.hearings( arguments.firmId, viewer, fromDay, toDay, matterId, mineUser, gapsUser ) ) {
 				items.append( {
 					"type"         : "hearing",
 					"id"           : javacast( "long", listing.id ),

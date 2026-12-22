@@ -65,6 +65,8 @@ export interface CalendarFilters {
   to?: string
   matterId?: number
   mine?: boolean
+  /** Nobody active is on it, and the user is responsible for its matter. */
+  unassigned?: boolean
   /** Comma-separated: event, deadline, hearing. */
   kinds?: string
 }
@@ -201,6 +203,8 @@ export interface DeadlineFilters {
   matterId?: number
   proceedingId?: number
   mine?: boolean
+  /** Nobody active is on it, and the user is responsible for its matter. */
+  unassigned?: boolean
   unverified?: boolean
   /** open (default), met, vacated, all */
   status?: string

@@ -35,7 +35,8 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 	 *
 	 * @filters matterId, proceedingId, status (open, met, vacated; "" for all),
 	 *          due (overdue, week, month, reminders), unverified (true),
-	 *          responsibleUserId, from, to (`yyyy-mm-dd`, inclusive)
+	 *          responsibleUserId, unassignedForUserId (nobody active is
+	 *          responsible, on matters this user is responsible for), from, to (`yyyy-mm-dd`, inclusive)
 	 */
 	array function search(
 		required numeric firmId,
@@ -161,6 +162,13 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		if ( structKeyExists( given, "responsibleUserId" ) ) {
 			sql &= " AND EXISTS ( SELECT 1 FROM staff rs WHERE rs.id = d.responsible_staff_id AND rs.firm_id = d.firm_id AND rs.user_id = :responsibleUserId )";
 			params[ "responsibleUserId" ] = { value : given.responsibleUserId, cfsqltype : "cf_sql_bigint" };
+		}
+
+		// Somebody who has left cannot do it either.
+		if ( structKeyExists( given, "unassignedForUserId" ) ) {
+			sql &= " AND NOT EXISTS ( SELECT 1 FROM staff ra WHERE ra.id = d.responsible_staff_id AND ra.firm_id = d.firm_id AND ra.status = 'active' )
+			         AND EXISTS ( SELECT 1 FROM staff ms WHERE ms.id = m.responsible_staff_id AND ms.firm_id = m.firm_id AND ms.user_id = :unassignedForUserId )";
+			params[ "unassignedForUserId" ] = { value : given.unassignedForUserId, cfsqltype : "cf_sql_bigint" };
 		}
 
 		if ( structKeyExists( given, "from" ) ) {
