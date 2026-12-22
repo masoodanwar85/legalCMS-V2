@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
 import Select from 'primevue/select'
@@ -22,6 +22,7 @@ import {
  * Legal deadlines across the matters this user may see. Each one carries the
  * source of its date; one not yet checked by a second person is flagged.
  */
+const route = useRoute()
 const router = useRouter()
 
 const rows = ref<Deadline[]>([])
@@ -31,7 +32,8 @@ const perPage = ref(25)
 const loading = ref(false)
 const failure = ref<string | null>(null)
 
-const whose = ref<'mine' | 'all'>('all')
+// The dashboard links here with ?whose=mine.
+const whose = ref<'mine' | 'all'>(route.query.whose === 'mine' ? 'mine' : 'all')
 const whoseOptions = [
   { label: 'Everyone', value: 'all' },
   { label: 'Mine', value: 'mine' },

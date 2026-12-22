@@ -124,7 +124,9 @@ why. The invoices it paid are owing again, and the payment stays on record.
 
 ## See who owes money
 
-Open Billing › Invoices and choose **Owing**.
+Open Billing › Invoices and choose **Owing**. The
+[dashboard](getting-started.md#the-dashboard) shows the total, and how much of it
+is overdue.
 
 ## Not available yet
 

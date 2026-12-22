@@ -441,7 +441,7 @@ at the end of their table. Database tables are tracked separately in
 | F02 Business development | Leads and referrers, before intake | ⬜ |
 | F03 Reports | Reports and exports | ⬜ |
 | F04 Research and knowledge | Internal know-how and citations | ⬜ |
-| F05 Management dashboard | Key figures on the dashboard, which is only a welcome page today | ⬜ |
+| F05 Management dashboard | Each person's deadlines, hearings and tasks, unpaid bills and trust money are [on the dashboard](user-guide/getting-started.md#the-dashboard). Firm-wide reports and choosing what to show are not built | 🟡 |
 | G02 Document intelligence | Read documents into data a person reviews | ⬜ |
 | G03 Legal AI assistant | Answers from what the user may see | ⬜ |
 | G04 Knowledge retrieval | Search with sources | ⬜ |
@@ -457,6 +457,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | Dashboard: each person's own deadlines, hearings and tasks, with unpaid bills and trust money for those allowed to see them | F05 |
 | 21 Dec 2026 | Task and deadline reminders are emailed once to the people they are for; each person can turn them off | A07.1, A07.2, A07.3, B06.5, B07.5, E02.6 |
 | 21 Dec 2026 | AI providers: each firm adds its own keys for OpenAI, Claude, Gemini and others, tests them, and chooses which are on and in what order | G01.1, G01.2, G01.3 |
 | 21 Dec 2026 | Scan again files stored while the malware scanner was missing or down: one file, or all the firm's waiting files from Firm details | B08.5 |

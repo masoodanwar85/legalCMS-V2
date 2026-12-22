@@ -138,6 +138,22 @@ export async function listLedgers(
   const res = await api.get<TrustLedger[]>(`/trust-ledgers${query({ ...filters, page, perPage })}`)
   return { items: res.data, meta: res.meta as unknown as PageMeta }
 }
+
+/** What is held in trust, counting only ledgers of matters this user may see. */
+export interface TrustTotals {
+  held: Money
+  /** Ledgers below nothing: the total hides them. */
+  inDebit: number
+  accounts: {
+    trustAccountId: number
+    accountName: string
+    held: Money
+    ledgers: number
+    inDebit: number
+  }[]
+}
+export const trustTotals = async () => (await api.get<TrustTotals>('/trust-totals')).data
+
 export const getLedger = async (id: number, period: { from?: string; to?: string } = {}) =>
   (await api.get<TrustLedger>(`/trust-ledgers/${id}${query(period)}`)).data
 export const createLedger = async (input: {

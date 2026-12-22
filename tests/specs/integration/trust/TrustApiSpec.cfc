@@ -415,6 +415,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					var inDebit = call( "/api/v1/trust-ledgers", "GET", { inDebit : true, trustAccountId : account.id }, clerkToken ).body.data;
 
 					expect( inDebit.filter( ( row ) => row.id == ledger.id ).len() ).toBe( 1 );
+					expect( held( clerkToken ).inDebit ).toBe( 1 );
 
 					// The same request again answers with the reversal; another is refused.
 					var repeat = call( "/api/v1/trust-transactions/#cheque.id#/reverse", "POST", { reason : "Dishonoured", version : cheque.version }, ownerToken, "#PREFIX#one.test", key );
@@ -954,6 +955,43 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( "/api/v1/trust-transactions/#receipt.id#", "GET", {}, ownerToken ).status ).toBe( 200 );
 				} );
 
+				it( "adds up what is held only from ledgers the user may see, account by account", function(){
+					var money   = getInstance( "Money@billing" );
+					var apart   = newAccount();
+					var open    = openMatter( "Hana Held", "Totals test" );
+					var hidden  = openMatter( "Hugo Hidden", "Hidden totals test" );
+					var seen    = openLedger( open.id, "Hana Held", apart.id );
+					var walled  = openLedger( hidden.id, "Hugo Hidden", apart.id );
+					var inApart = ( required struct totals ) => arguments.totals.accounts.filter( ( a ) => a.trustAccountId == apart.id )[ 1 ];
+
+					receive( seen.id, "100.10", "2021-08-02" );
+					receive( walled.id, "40.20", "2021-08-02" );
+
+					var before = held( clerkToken );
+
+					expect( inApart( before ).held ).toBe( "140.30" );
+					expect( inApart( before ).ledgers ).toBe( 2 );
+					expect( inApart( before ).inDebit ).toBe( 0 );
+					expect( before.held ).toBe( money.sum( before.accounts.map( ( a ) => a.held ) ) );
+
+					expect( call( "/api/v1/matter-access", "POST", { matterId : hidden.id, userId : clerk.getId(), access : "deny" }, ownerToken ).status ).toBe( 201 );
+
+					var after = held( clerkToken );
+
+					expect( inApart( after ).held ).toBe( "100.10" );
+					expect( inApart( after ).ledgers ).toBe( 1 );
+					expect( after.held ).toBe( money.subtract( before.held, "40.20" ) );
+					expect( inApart( held( ownerToken ) ).held ).toBe( "140.30" );
+
+					// Another firm sees neither the account nor the money.
+					var theirs = held( otherOwnerToken, "#PREFIX#two.test" );
+
+					expect( theirs.held ).toBe( "0.00" );
+					expect( theirs.accounts.len() ).toBe( 0 );
+					expect( call( "/api/v1/trust-totals", "GET", {}, nobodyToken ).status ).toBe( 403 );
+					expect( call( "/api/v1/trust-totals" ).status ).toBe( 401 );
+				} );
+
 				it( "withholds a transfer's purpose from someone walled off from the other matter", function(){
 					var secret = openMatter( "Sue Secret", "Secret matter" );
 					var seen   = openLedger( openMatter( "Owen Open", "Open matter" ).id, "Owen Open" );
@@ -1184,6 +1222,14 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		);
 
 		expect( res.status ).toBe( 201, serializeJSON( res.body ) );
+
+		return res.body.data;
+	}
+
+	private struct function held( required string token, string host = "#PREFIX#one.test" ){
+		var res = call( "/api/v1/trust-totals", "GET", {}, arguments.token, arguments.host );
+
+		expect( res.status ).toBe( 200, serializeJSON( res.body ) );
 
 		return res.body.data;
 	}

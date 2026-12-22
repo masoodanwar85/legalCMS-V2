@@ -209,6 +209,39 @@ component singleton extends="trust.models.TrustRepository" {
 		return { "total" : variables.money.add( rows[ 1 ].total, 0 ), "inDebit" : javacast( "int", rows[ 1 ].in_debit ) };
 	}
 
+	/**
+	 * Each open account, with what its ledgers on matters this viewer may see
+	 * hold now, how many are not at nothing and how many are in debit. An
+	 * account with no such ledger is listed at nothing.
+	 */
+	array function totalsByAccount( required numeric firmId, required numeric viewerId ){
+		var where = whereFor( arguments.firmId, arguments.viewerId, {} );
+		var found = [];
+
+		for ( var row in queryExecute(
+			"SELECT a.id, a.account_name, COALESCE( SUM( b.balance ), 0 ) AS held,
+			        COALESCE( SUM( CASE WHEN b.balance <> 0 THEN 1 ELSE 0 END ), 0 ) AS ledgers,
+			        COALESCE( SUM( CASE WHEN b.balance < 0 THEN 1 ELSE 0 END ), 0 ) AS in_debit
+			 FROM trust_accounts a
+			 LEFT JOIN ( #variables.SELECT & where.sql# ) b ON b.trust_account_id = a.id
+			 WHERE a.firm_id = :firmId AND a.status = 'open'
+			 GROUP BY a.id, a.account_name
+			 ORDER BY a.account_name, a.id",
+			where.params,
+			{ returntype : "array" }
+		) ) {
+			found.append( {
+				"trustAccountId" : javacast( "long", row.id ),
+				"accountName"    : row.account_name,
+				"held"           : variables.money.add( row.held, 0 ),
+				"ledgers"        : javacast( "int", row.ledgers ),
+				"inDebit"        : javacast( "int", row.in_debit )
+			} );
+		}
+
+		return found;
+	}
+
 	/** How many of the account's ledgers hold money now (any sign but zero). */
 	numeric function nonZeroCount( required numeric firmId, required numeric accountId ){
 		return val( queryExecute(
