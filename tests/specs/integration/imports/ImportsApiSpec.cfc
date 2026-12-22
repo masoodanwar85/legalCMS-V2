@@ -13,7 +13,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 	variables.PREFIX = "zzt-imports-";
 
-	variables.PEOPLE_HEADS = [ "Type", "Given name", "Family name", "Date of birth", "Organisation name", "ABN", "Email", "Mobile", "Client?", "Client number", "Client since", "Client until", "Other names" ];
+	variables.PEOPLE_HEADS = [ "Type", "Given name", "Family name", "Date of birth", "Organisation name", "ABN", "Email", "Mobile", "Client?", "Client number", "Client since", "Client until", "Other names", "Postcode" ];
 	variables.MATTER_HEADS = [ "Matter number", "Title", "Client", "Matter type", "Responsible lawyer", "Opened on", "Status", "Other side", "Restricted?" ];
 
 	function beforeAll(){
@@ -216,6 +216,12 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 					shown = decide( here, shown.id, { people : { "2" : { choice : "same", match : "contact:#before.id#" } } } );
 					expect( shown.people[ 1 ].problems[ 1 ] ).toInclude( "Client since" );
+				} );
+
+				it( "says what to do about an address with no street", function(){
+					var shown = preview( here, [ [ "Person", "Jane", "Citizen", "", "", "", "", "", "", "", "", "", "", "0800" ] ], [] );
+
+					expect( shown.people[ 1 ].problems ).toBe( [ "Address: add the street or PO box, or empty the other address columns." ] );
 				} );
 
 				it( "asks about two rows that look like one person, and makes one of them", function(){

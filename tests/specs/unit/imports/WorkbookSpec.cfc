@@ -54,6 +54,20 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( read.people[ 1 ].row ).toBe( 2 );
 			} );
 
+			it( "keeps a typed date as typed: Excel set to US dates would swap the day and month", function(){
+				var path = work & createUUID() & ".xlsx";
+
+				fileWrite( path, template.blank( [ "Probate" ], [ "Olivia Owner" ] ) );
+
+				var zip    = createObject( "java", "java.util.zip.ZipFile" ).init( path );
+				var people = charsetEncode( zip.getInputStream( zip.getEntry( "xl/worksheets/sheet2.xml" ) ).readAllBytes(), "utf-8" );
+
+				zip.close();
+
+				// Style 2 is text (numFmtId 49), the seventh column the date of birth.
+				expect( reFind( '<col min="7" max="7" width="14" style="2"', people ) ).toBeGT( 0 );
+			} );
+
 			it( "refuses to guess at a date", function(){
 				for ( var bad in [ text( "31/02/2020" ), text( "1/2/20" ), text( "Feb 2020" ), number( "12" ), text( "2020-13-01" ) ] ) {
 					var row = people( [ "Type", "Date of birth" ], [ text( "Person" ), bad ] ).people[ 1 ];
@@ -107,7 +121,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 			} );
 
 			it( "is refused when it unpacks to far more than its size", function(){
-				var path = workbook( sheetOf( [ '<c r="A1" t="inlineStr"><is><t>' & repeatString( "a", 120 * 1024 * 1024 ) & "</t></is></c>" ] ) );
+				var path = workbook( sheetOf( [ '<c r="A1" t="inlineStr"><is><t>@@</t></is></c>' ] ), 40 );
 
 				expect( getFileInfo( path ).size ).toBeLT( 1024 * 1024 );
 				expect( () => reader.read( path ) ).toThrow( "DataImports.InvalidFile" );
@@ -147,21 +161,36 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		return xml & "</sheetData></worksheet>";
 	}
 
-	private string function workbook( required string sheetXml ){
+	/** @paddingMb put this much text where the sheet says @@ */
+	private string function workbook( required string sheetXml, numeric paddingMb = 0 ){
 		return zipped( {
 			"xl/workbook.xml"            : '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="People and organisations" sheetId="1" r:id="rId1"/></sheets></workbook>',
 			"xl/_rels/workbook.xml.rels" : '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
 			"xl/worksheets/sheet1.xml"   : arguments.sheetXml
-		} );
+		}, arguments.paddingMb );
 	}
 
-	private string function zipped( required struct parts ){
+	private string function zipped( required struct parts, numeric paddingMb = 0 ){
 		var path = work & createUUID() & ".xlsx";
 		var out  = createObject( "java", "java.util.zip.ZipOutputStream" ).init( createObject( "java", "java.io.FileOutputStream" ).init( path ) );
 
 		for ( var name in arguments.parts ) {
 			out.putNextEntry( createObject( "java", "java.util.zip.ZipEntry" ).init( name ) );
-			out.write( charsetDecode( arguments.parts[ name ], "utf-8" ) );
+
+			var cut = find( "@@", arguments.parts[ name ] );
+
+			// Written a piece at a time: a string this size would take the memory the reader is meant to save.
+			if ( arguments.paddingMb > 0 && cut > 0 ) {
+				var piece = charsetDecode( repeatString( "a", 1024 * 1024 ), "utf-8" );
+
+				out.write( charsetDecode( left( arguments.parts[ name ], cut - 1 ), "utf-8" ) );
+				for ( var n = 1; n <= arguments.paddingMb; n++ ) {
+					out.write( piece );
+				}
+				out.write( charsetDecode( mid( arguments.parts[ name ], cut + 2, len( arguments.parts[ name ] ) ), "utf-8" ) );
+			} else {
+				out.write( charsetDecode( arguments.parts[ name ], "utf-8" ) );
+			}
 			out.closeEntry();
 		}
 		out.close();

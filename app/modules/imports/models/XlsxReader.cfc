@@ -17,7 +17,9 @@
  */
 component singleton {
 
-	variables.MAX_PART_BYTES = 104857600;
+	// Held in memory while it is read, on a server with 512 MB: 32 MB. The
+	// fullest template (5,000 rows, every column) needs about a third of it.
+	variables.MAX_PART_BYTES = 33554432;
 	variables.MAX_ROW        = 20000;
 	variables.MAX_COLUMN     = 200;
 	variables.MAX_CELLS      = 600000;
