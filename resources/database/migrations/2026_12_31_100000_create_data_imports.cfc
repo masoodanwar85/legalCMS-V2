@@ -93,7 +93,7 @@ component {
 	function down( schema, qb ){
 		var options = arguments.schema.getDefaultOptions();
 
-		queryExecute( "ALTER TABLE `matters` DROP CONSTRAINT `ck_matters_origin`, DROP COLUMN `origin`", {}, options );
+		queryExecute( "ALTER TABLE `matters` DROP CHECK `ck_matters_origin`, DROP COLUMN `origin`", {}, options );
 		queryExecute( "DROP TABLE IF EXISTS `data_import_records`", {}, options );
 		queryExecute( "DROP TABLE IF EXISTS `data_imports`", {}, options );
 	}

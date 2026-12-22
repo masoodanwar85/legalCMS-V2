@@ -14,11 +14,15 @@
  * A module whose rules hide records from some people (matters' ethical
  * walls) registers a guard: given `( firmId, userId )` it returns "" or why
  * that person may not export the whole firm.
+ *
+ * A module that keeps something private even from an exporter (an import's
+ * unfinished preview) names those columns, and they are left out.
  */
 component singleton {
 
 	variables.providers = {};
 	variables.guards    = {};
+	variables.private   = {};
 
 	function registerFiles( required string name, required any provider ){
 		variables.providers[ arguments.name ] = arguments.provider;
@@ -28,6 +32,17 @@ component singleton {
 
 	struct function getFileProviders(){
 		return variables.providers;
+	}
+
+	/** @columns names in `table` that no export may hold */
+	function registerPrivateColumns( required string table, required array columns ){
+		variables.private[ arguments.table ] = arguments.columns;
+
+		return this;
+	}
+
+	boolean function isPrivate( required string table, required string column ){
+		return structKeyExists( variables.private, arguments.table ) && variables.private[ arguments.table ].findNoCase( arguments.column ) > 0;
 	}
 
 	function registerGuard( required string name, required any guard ){

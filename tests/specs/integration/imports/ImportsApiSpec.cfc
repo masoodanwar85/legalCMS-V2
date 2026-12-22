@@ -210,6 +210,14 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( after.client.clientNumber ).toBe( "C100" );
 				} );
 
+				it( "still minds an unreadable client date once the row is someone here", function(){
+					var before = contactService.create( here.id, { kind : "individual", individual : { givenNames : "Jane", familyName : "Citizen" } } );
+					var shown  = preview( here, [ [ "Person", "Jane", "Citizen", "", "", "", "", "", "Yes", "", "3/4/19" ] ], [] );
+
+					shown = decide( here, shown.id, { people : { "2" : { choice : "same", match : "contact:#before.id#" } } } );
+					expect( shown.people[ 1 ].problems[ 1 ] ).toInclude( "Client since" );
+				} );
+
 				it( "asks about two rows that look like one person, and makes one of them", function(){
 					var shown = preview( here, [ jane(), [ "Person", "Jane", "Citizen", "", "", "", "", "", "Yes", "C555" ] ], [ [ "", "Under the second number", "C555", "", "", "1/2/2024" ] ] );
 
@@ -348,7 +356,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					var shown = preview( here, [ jane(), acme() ], [ [ "", "Hers", "C100", "", "", "1/2/2024" ] ] );
 					var key   = createUUID();
 
-					importRows.change( here.id, shown.id, { "status" : "running", "run_key" : key } );
+					importRows.change( here.id, shown.id, { "status" : "running", "run_key" : key, "confirmed_acting" : 1 } );
 
 					var broken  = prepareMock( importService );
 
@@ -373,6 +381,50 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					// And it can be tried again.
 					finish( here, shown.id );
 					expect( countOf( "matters", here.id ) ).toBe( 1 );
+				} );
+
+				it( "lets others take numbers while it runs", function(){
+					var shown = preview( here, [ [ "Person", "Nora", "Nonumber", "", "", "", "", "", "Yes" ], [ "Person", "Ned", "Nonumber", "", "", "", "", "", "Yes" ] ], [] );
+
+					expect( setupService.reserveNumbers( here.id, "client", [ "C00010", "7" ], 2 ) ).toBe( [ "C00011", "C00012" ] );
+					finish( here, shown.id );
+					expect( clientService.list( here.id, {}, 50, 0 ).map( ( c ) => c.clientNumber ).sort( "text" ) ).toBe( [ "C00013", "C00014" ] );
+					expect( setupService.reserveNumbers( here.id, "client", [ "3" ], 0 ) ).toBeEmpty();
+					expect( setupService.nextNumber( here.id, "client" ) ).toBe( "C00015" );
+				} );
+
+				it( "opens no matter that nobody confirmed, even if a choice changes on the way", function(){
+					var shown = preview( here, [ jane() ], [ [ "", "Hers", "C100", "", "", "1/2/2024" ] ] );
+					var key   = createUUID();
+
+					importRows.change( here.id, shown.id, { "status" : "running", "run_key" : key, "confirmed_acting" : 0 } );
+					importService.run( here.id, here.ownerUser, shown.id, key, 0 );
+
+					expect( countOf( "matters", here.id ) ).toBe( 0 );
+					expect( show( here, shown.id ).error ).toInclude( "Confirm that the firm" );
+				} );
+
+				it( "can be changed, replaced or thrown away after its server died", function(){
+					var id = preview( here, [ jane() ], [] ).id;
+					var die = () => queryExecute( "UPDATE data_imports SET status = 'running', run_key = 'dead', updated_at = '2020-01-01' WHERE id = :id", { id : id } );
+
+					die();
+					expect( decide( here, id, { people : { "2" : { choice : "skip" } } } ).status ).toBe( "preview" );
+					die();
+					expect( call( "/api/v1/data-imports/#id#", "DELETE", {}, here.owner.token, here.host ).status ).toBe( 204 );
+					expect( countOf( "data_imports", here.id ) ).toBe( 0 );
+				} );
+
+				it( "does not wait for another run before saying there is one", function(){
+					var second = person( here, "Second", "owner" );
+					var first  = preview( here, [ jane() ], [] ).id;
+					var other  = upload( peopleBook( [ acme() ], [] ), second.token, here.host ).body.data.id;
+
+					importRows.change( here.id, first, { "status" : "running", "run_key" : createUUID() } );
+
+					var answer = call( "/api/v1/data-imports/#other#/run", "POST", {}, second.token, here.host );
+					expect( answer.status ).toBe( 409 );
+					expect( answer.body.error.message ).toInclude( "Another import is being saved" );
 				} );
 
 				it( "runs once, however often it is asked", function(){
@@ -501,6 +553,14 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					expect( call( "/api/v1/data-imports", "GET", {}, second.token, here.host ).body.data.len() ).toBe( 1 );
 				} );
 
+				it( "keeps a preview out of the firm's export", function(){
+					var registry = getInstance( "FirmExportRegistry@core" );
+
+					expect( registry.isPrivate( "data_imports", "rows_json" ) ).toBeTrue();
+					expect( registry.isPrivate( "data_imports", "decisions_json" ) ).toBeTrue();
+					expect( registry.isPrivate( "data_imports", "original_name" ) ).toBeFalse();
+				} );
+
 				it( "keeps an import with a restricted matter from being undone by someone shut out of it", function(){
 					var second = person( here, "Second", "owner" );
 					var id     = preview( here, [ jane() ], [ [ "", "Quiet one", "C100", "", "", "1/2/2024", "", "", "Yes" ] ] ).id;
@@ -508,6 +568,7 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 					finish( here, id );
 
 					expect( call( "/api/v1/data-imports/#id#/undo", "POST", {}, second.token, here.host ).status ).toBe( 409 );
+					expect( serializeJSON( call( "/api/v1/data-imports/#id#/undo", "POST", {}, second.token, here.host ).body ) ).notToInclude( "wall" );
 					expect( countOf( "matters", here.id ) ).toBe( 1 );
 				} );
 

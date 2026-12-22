@@ -47,7 +47,7 @@ component extends="documents.models.UploadApiHandler" {
 		}
 
 		try {
-			var made = importService.upload( prc.currentFirm.getId(), userOf( prc ), staged );
+			var made = importService.upload( prc.currentFirm.getId(), userOf( prc ), staged, prc.currentToken.getId() );
 		} catch ( any e ) {
 			return failFromException( event, e );
 		} finally {
@@ -60,13 +60,12 @@ component extends="documents.models.UploadApiHandler" {
 	}
 
 	function decide( event, rc, prc ){
+		// Logged by the service, which knows what was chosen before.
 		try {
-			var after = importService.decide( prc.currentFirm.getId(), userOf( prc ), idOf( rc ), rc );
+			var after = importService.decide( prc.currentFirm.getId(), userOf( prc ), idOf( rc ), rc, prc.currentToken.getId() );
 		} catch ( any e ) {
 			return failFromException( event, e );
 		}
-
-		recordChange( prc, "update", "data_import", after.id, {}, logged( after ) );
 
 		return respond( event = event, data = after );
 	}

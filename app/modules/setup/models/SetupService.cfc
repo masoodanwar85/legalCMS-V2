@@ -260,34 +260,43 @@ component singleton {
 
 		return format( taken.prefix, taken.padding, taken.value );
 	}
-	/**
-	 * Move a sequence past numbers that came from somewhere else (an import
-	 * keeps the firm's old ones), so it never issues one of them again. It
-	 * only ever moves forward.
-	 *
-	 * Counted: digits alone, or the sequence's own prefix and digits. Any
-	 * other style ("2019/0043") cannot clash with a number issued here.
-	 *
-	 * @return the number that will be issued next, as it will be shown
-	 */
-	string function advancePast( required numeric firmId, required string sequenceKey, required array numbers ){
-		var sequence = sequenceOf( arguments.firmId, arguments.sequenceKey );
-		var highest  = highestOf( sequence, arguments.numbers );
 
-		if ( highest >= sequence.nextValue ) {
-			variables.sequences.moveTo( arguments.firmId, arguments.sequenceKey, highest + 1 );
+	/**
+	 * Take many numbers at once, past those that came from somewhere else (an
+	 * import keeps the firm's old ones), so none of them is ever issued again.
+	 * The counter only ever moves forward.
+	 *
+	 * Counted as old numbers: digits alone, or the sequence's own prefix and
+	 * digits. Any other style ("2019/0043") cannot clash with one issued here.
+	 *
+	 * For long work: call it before the caller's transaction, not inside, so
+	 * others can go on taking numbers. If that work then fails, these are
+	 * skipped.
+	 *
+	 * @return the numbers, in order; [] when howMany is 0
+	 */
+	array function reserveNumbers( required numeric firmId, required string sequenceKey, required array numbers, required numeric howMany ){
+		var highest = highestOf( sequenceOf( arguments.firmId, arguments.sequenceKey ), arguments.numbers );
+		var taken   = {};
+		var issued  = [];
+
+		transaction {
+			taken = variables.sequences.takeMany( arguments.firmId, arguments.sequenceKey, highest + 1, arguments.howMany );
 		}
 
-		return format( sequence.prefix, sequence.padding, max( sequence.nextValue, highest + 1 ) );
+		for ( var n = 0; n < arguments.howMany; n++ ) {
+			issued.append( format( taken.prefix, taken.padding, taken.value + n ) );
+		}
+
+		return issued;
 	}
 
-	/** What `advancePast` would answer, without moving anything. */
+	/** The first number `reserveNumbers` would give, without taking it. */
 	string function nextAfter( required numeric firmId, required string sequenceKey, required array numbers ){
 		var sequence = sequenceOf( arguments.firmId, arguments.sequenceKey );
 
 		return format( sequence.prefix, sequence.padding, max( sequence.nextValue, highestOf( sequence, arguments.numbers ) + 1 ) );
 	}
-
 
 	/**
 	 * How a number looks: prefix, then the value zero-padded. A value longer

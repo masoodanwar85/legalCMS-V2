@@ -131,6 +131,14 @@ component singleton {
 		line.work[ "key" ] = entity.key;
 		planClient( arguments.state, line, values, entity );
 
+		// The rest of the row is not used for a record that is here, but what makes it a client is.
+		if ( isSame && structKeyExists( line.work, "client" ) ) {
+			line.problems.append(
+				plainProblems( arguments.source.problems.filter( ( p ) => [ "client", "clientNumber", "clientSince", "clientUntil" ].find( p.field ) > 0 ), [] ),
+				true
+			);
+		}
+
 		if ( line.problems.len() ) {
 			line.outcome = "problem";
 		}
@@ -179,7 +187,7 @@ component singleton {
 		}
 
 		if ( len( arguments.entity.clientStatus ) ) {
-			if ( len( number ) && number != arguments.entity.clientNumber ) {
+			if ( len( number ) && compareNoCase( number, arguments.entity.clientNumber ) != 0 ) {
 				arguments.line.notes.append( "Already a client, with number #arguments.entity.clientNumber#. The number #number# is not kept." );
 
 				// Matters in the file may still use it.

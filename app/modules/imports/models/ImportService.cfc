@@ -57,10 +57,12 @@ component singleton {
 	 * @staged { path, clientFile }
 	 * @throws DataImports.InvalidFile, Documents.InvalidFile
 	 */
-	struct function upload( required numeric firmId, required struct user, required struct staged ){
+	struct function upload( required numeric firmId, required struct user, required struct staged, numeric tokenId = 0 ){
 		if ( variables.uploadPolicy.check( arguments.staged.path, arguments.staged.clientFile ) != "xlsx" ) {
 			throw( type = "DataImports.InvalidFile", message = "Upload the template as an Excel workbook (.xlsx).", extendedInfo = "file" );
 		}
+
+		variables.imports.releaseStale( arguments.firmId, staleBefore() );
 
 		var read      = variables.template.readFile( arguments.staged.path );
 		var earlier   = variables.imports.previewsOf( arguments.firmId, arguments.user.id );
@@ -70,6 +72,7 @@ component singleton {
 		transaction {
 			for ( var old in earlier ) {
 				variables.imports.deletePreview( arguments.firmId, old.id );
+				record( arguments.firmId, arguments.user, arguments.tokenId, "delete", "data_import", old.id, { "id" : old.id, "status" : "preview" }, {} );
 			}
 
 			importId = variables.imports.insert( arguments.firmId, arguments.user, arguments.staged.clientFile, serializeJSON( read ), serializeJSON( decisions ) );
@@ -123,13 +126,15 @@ component singleton {
 	 *        Rows not named keep what they had; "" takes a choice back.
 	 * @throws DataImports.NotFound, DataImports.InvalidDecision, DataImports.InUse
 	 */
-	struct function decide( required numeric firmId, required struct user, required numeric id, required struct input ){
+	struct function decide( required numeric firmId, required struct user, required numeric id, required struct input, numeric tokenId = 0 ){
+		variables.imports.releaseStale( arguments.firmId, staleBefore() );
 		requireMine( arguments.firmId, arguments.user, arguments.id );
 
 		transaction {
 			requirePreview( variables.imports.lock( arguments.firmId, arguments.id ) );
 
 			var content = contentOf( arguments.firmId, arguments.id );
+			var before  = duplicate( content.decisions );
 
 			for ( var sheet in [ "people", "matters" ] ) {
 				if ( !structKeyExists( arguments.input, sheet ) ) {
@@ -169,6 +174,7 @@ component singleton {
 				arguments.id,
 				{ "decisions_json" : { value : serializeJSON( content.decisions ), cfsqltype : "cf_sql_longvarchar" } }
 			);
+			record( arguments.firmId, arguments.user, arguments.tokenId, "update", "data_import", arguments.id, { "decisions" : before }, { "decisions" : content.decisions } );
 		}
 
 		return get( arguments.firmId, arguments.user, arguments.id );
@@ -176,6 +182,7 @@ component singleton {
 
 	/** Throw a preview away. @throws DataImports.NotFound, DataImports.InUse */
 	function discard( required numeric firmId, required struct user, required numeric id ){
+		variables.imports.releaseStale( arguments.firmId, staleBefore() );
 		requireMine( arguments.firmId, arguments.user, arguments.id );
 
 		transaction {
@@ -196,6 +203,7 @@ component singleton {
 	 * @throws DataImports.NotFound, DataImports.InvalidImport, DataImports.InUse
 	 */
 	struct function start( required numeric firmId, required struct user, required numeric id, required boolean confirmed, numeric tokenId = 0 ){
+		variables.imports.releaseStale( arguments.firmId, staleBefore() );
 		requireMine( arguments.firmId, arguments.user, arguments.id );
 
 		var planned = planOf( arguments.firmId, arguments.user, contentOf( arguments.firmId, arguments.id ) );
@@ -210,13 +218,14 @@ component singleton {
 
 		var runKey = createUUID();
 
+		// Before the lock as well: a run in progress keeps the firm's row until it ends.
+		refuseIfRunning( arguments.firmId );
+
 		transaction {
 			variables.imports.lockFirm( arguments.firmId );
 			requirePreview( variables.imports.lock( arguments.firmId, arguments.id ) );
 
-			if ( variables.imports.hasRunning( arguments.firmId, staleBefore() ) ) {
-				throw( type = "DataImports.InUse", message = "Another import is being saved. Wait for it to finish, then check this one again." );
-			}
+			refuseIfRunning( arguments.firmId );
 
 			variables.imports.change(
 				arguments.firmId,
@@ -228,6 +237,7 @@ component singleton {
 					"confirmed_acting" : { value : arguments.confirmed ? 1 : 0, cfsqltype : "cf_sql_tinyint" }
 				}
 			);
+			record( arguments.firmId, arguments.user, arguments.tokenId, "update", "data_import", arguments.id, { "status" : "preview" }, { "status" : "running", "confirmedActing" : arguments.confirmed } );
 		}
 
 		cfthread(
@@ -250,6 +260,10 @@ component singleton {
 	/** Save everything, or nothing. Called only from start()'s thread; public so the thread can reach it. */
 	function run( required numeric firmId, required struct user, required numeric importId, required string runKey, required numeric tokenId ){
 		try {
+			// Taken before the long transaction, which would otherwise make everyone
+			// else in the firm wait for a number until it ends.
+			var spare = spareNumbers( arguments.firmId, arguments.user, arguments.importId, arguments.runKey );
+
 			transaction {
 				var held = variables.imports.lock( arguments.firmId, arguments.importId );
 
@@ -265,7 +279,11 @@ component singleton {
 					throw( type = "DataImports.InvalidImport", message = "The firm's records changed since the preview. #notReadyReason( planned.counts )#" );
 				}
 
-				save( arguments.firmId, arguments.user, arguments.importId, planned, arguments.tokenId );
+				if ( planned.counts.matters > 0 && !held.confirmed_acting ) {
+					throw( type = "DataImports.InvalidImport", message = "Confirm that the firm already acts on these matters." );
+				}
+
+				save( arguments.firmId, arguments.user, arguments.importId, planned, spare, arguments.tokenId );
 
 				var baseline = variables.lookups.referencesTo( arguments.firmId, arguments.importId );
 
@@ -282,7 +300,7 @@ component singleton {
 					}
 				);
 
-				record( arguments.firmId, arguments.user, arguments.tokenId, "update", "data_import", arguments.importId, { "status" : "preview" }, { "status" : "imported", "counts" : planned.counts, "confirmedActing" : planned.counts.matters > 0 } );
+				record( arguments.firmId, arguments.user, arguments.tokenId, "update", "data_import", arguments.importId, { "status" : "running" }, { "status" : "imported", "counts" : planned.counts, "confirmedActing" : held.confirmed_acting ? true : false } );
 			}
 		} catch ( any e ) {
 			log.error( "Import [#arguments.importId#] of firm [#arguments.firmId#] failed: #e.message# #e.detail#", e );
@@ -290,15 +308,10 @@ component singleton {
 			// What our own services refuse is worth reading; anything else may name a table.
 			var isOurs = reFindNoCase( "^(DataImports|Contacts|Clients|Matters|Records)\.", e.type ) > 0;
 
-			variables.imports.change(
-				arguments.firmId,
-				arguments.importId,
-				{
-					"status"  : "preview",
-					"run_key" : { value : "", cfsqltype : "cf_sql_varchar", null : true },
-					"error"   : left( "Nothing was saved. " & ( isOurs ? e.message : "The import stopped on an unexpected error. Try again, or ask for help." ), 500 )
-				}
-			);
+			var reason = "Nothing was saved. " & ( isOurs ? e.message : "The import stopped on an unexpected error. Try again, or ask for help." );
+
+			variables.imports.stopRun( arguments.firmId, arguments.importId, arguments.runKey, reason );
+			record( arguments.firmId, arguments.user, arguments.tokenId, "update", "data_import", arguments.importId, { "status" : "running" }, { "status" : "preview", "error" : reason } );
 		}
 	}
 
@@ -325,7 +338,7 @@ component singleton {
 			var matterIds = variables.lookups.recordsOf( arguments.firmId, arguments.id, "matter" ).map( ( r ) => r.record_id );
 
 			if ( variables.matters.visibleIds( arguments.firmId, arguments.user.id, matterIds ).len() < matterIds.len() ) {
-				throw( type = "DataImports.InUse", message = "An ethical wall keeps you out of at least one of its matters, or a matter is gone, so you cannot undo this import." );
+				throw( type = "DataImports.InUse", message = "This import cannot be undone by you." );
 			}
 
 			var why = reasonsInUse( arguments.firmId, arguments.id, changed );
@@ -395,7 +408,7 @@ component singleton {
 
 	/* --------------------------------------------------------------- saving */
 
-	private function save( required numeric firmId, required struct user, required numeric importId, required struct planned, required numeric tokenId ){
+	private function save( required numeric firmId, required struct user, required numeric importId, required struct planned, required struct spare, required numeric tokenId ){
 		var contactIds = {};
 		var clientIds  = {};
 
@@ -408,17 +421,12 @@ component singleton {
 			}
 		}
 
-		// The counters move past the firm's old numbers before any new one is given.
-		var numbers = givenNumbers( arguments.planned );
-
-		variables.setupService.advancePast( arguments.firmId, "client", numbers.client );
-		variables.setupService.advancePast( arguments.firmId, "matter", numbers.matter );
-
 		for ( var line in arguments.planned.people ) {
 			if ( [ "create", "use" ].find( line.outcome ) && structKeyExists( line.work, "client" ) ) {
 				var input = duplicate( line.work.client );
 
-				input[ "contactId" ] = idIn( contactIds, line.work.key );
+				input[ "contactId" ]    = idIn( contactIds, line.work.key );
+				input[ "clientNumber" ] = numberFor( input.clientNumber, arguments.spare.client );
 
 				var made = variables.clientService.bringOver( arguments.firmId, input );
 
@@ -434,6 +442,7 @@ component singleton {
 
 			var input = duplicate( line.work );
 
+			input[ "matterNumber" ] = numberFor( input.matterNumber, arguments.spare.matter );
 			input[ "clientIds" ]    = [];
 			input[ "otherSideIds" ] = [];
 
@@ -451,6 +460,54 @@ component singleton {
 
 			note( arguments.firmId, arguments.user, arguments.importId, arguments.tokenId, "matter", variables.matterService.bringOver( arguments.firmId, arguments.user, input ), line.row );
 		}
+	}
+
+	/** The row's own number, or the next one set aside. Left blank, the service takes one itself. */
+	private string function numberFor( required string given, required any spare ){
+		if ( len( arguments.given ) || arguments.spare.isEmpty() ) {
+			return arguments.given;
+		}
+
+		// A Java queue, so taking from it here takes from the caller's too.
+		return arguments.spare.poll();
+	}
+
+	/**
+	 * Move the firm's counters past the numbers in the file, and set aside one
+	 * for each record without its own. If the import then fails they are skipped.
+	 *
+	 * @return { client, matter }, each a queue
+	 */
+	private struct function spareNumbers( required numeric firmId, required struct user, required numeric importId, required string runKey ){
+		var spare = {
+			"client" : createObject( "java", "java.util.LinkedList" ).init(),
+			"matter" : createObject( "java", "java.util.LinkedList" ).init()
+		};
+		var row   = variables.imports.findForFirm( arguments.firmId, arguments.importId );
+
+		if ( row.isEmpty() || row.status != "running" || row.run_key != arguments.runKey ) {
+			return spare;
+		}
+
+		var planned = planOf( arguments.firmId, arguments.user, contentOf( arguments.firmId, arguments.importId ) );
+
+		if ( !planned.ready ) {
+			return spare;
+		}
+
+		var numbers = givenNumbers( planned );
+		var blanks  = {
+			"client" : planned.counts.clients - numbers.client.len(),
+			"matter" : planned.counts.matters - numbers.matter.len()
+		};
+
+		for ( var kind in blanks ) {
+			for ( var number in variables.setupService.reserveNumbers( arguments.firmId, kind, numbers[ kind ], blanks[ kind ] ) ) {
+				spare[ kind ].add( javacast( "string", number ) );
+			}
+		}
+
+		return spare;
 	}
 
 	/** "row:14" is a contact this import made; "contact:9" one the firm had. */
@@ -544,6 +601,12 @@ component singleton {
 	/** A run whose server died saved nothing, so it is a preview again. */
 	private string function statusOf( required struct row ){
 		return arguments.row.status == "running" && dateCompare( arguments.row.updated_at, staleBefore() ) < 0 ? "preview" : arguments.row.status;
+	}
+
+	private function refuseIfRunning( required numeric firmId ){
+		if ( variables.imports.hasRunning( arguments.firmId, staleBefore() ) ) {
+			throw( type = "DataImports.InUse", message = "Another import is being saved. Wait for it to finish, then check this one again." );
+		}
 	}
 
 	private date function staleBefore(){

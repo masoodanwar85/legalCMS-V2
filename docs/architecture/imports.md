@@ -41,7 +41,9 @@ and `documents` (its upload rules). Web: `web/src/modules/imports`.
 - **Former clients come too**, because conflict checks only find people who are in
   the system.
 - **Numbers.** The firm's own are kept. The counters move past the highest one
-  that has the firm's prefix (`SetupService.advancePast`), never backwards.
+  that has the firm's prefix (`SetupService.reserveNumbers`), never backwards.
+  Numbers for the rest are set aside before the long transaction starts, so nobody
+  waits for one while it runs; an import that fails skips them.
 - **Undo is the one exception to "clients and matters are never deleted".** It
   deletes what the import made, all of it, and only while none of it has been
   touched: every record must have the version it was made with, and every foreign
@@ -51,7 +53,9 @@ and `documents` (its upload rules). Web: `web/src/modules/imports`.
   record held.
 - **A preview is its uploader's alone** (404 to everyone else): it lists the firm's
   whole client base. Finished imports show to everyone with the permission, as
-  counts only.
+  counts only. A firm export leaves the rows of a preview out.
+- **A matter number behind a wall still counts as used**, and the preview says so: a
+  number is unique in the firm. Its title is not matched or shown.
 - **Restricted matters** let in the importer and the responsible lawyer. Someone
   kept out of one cannot undo the import that made it.
 - **Dates are never guessed.** Day first, four-digit year, or a real Excel date.

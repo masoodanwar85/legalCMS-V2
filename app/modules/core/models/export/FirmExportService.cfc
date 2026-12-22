@@ -217,7 +217,7 @@ component singleton {
 		var names   = [];
 
 		for ( var column in repository.columnsOf( arguments.table ) ) {
-			if ( !reFindNoCase( variables.SKIP_COLUMN_SHAPE, column.name ) ) {
+			if ( !reFindNoCase( variables.SKIP_COLUMN_SHAPE, column.name ) && !registry.isPrivate( arguments.table, column.name ) ) {
 				columns.append( column );
 				names.append( column.name );
 			}

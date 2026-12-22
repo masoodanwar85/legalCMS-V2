@@ -50,10 +50,10 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		return { "rows" : row.rows_json ?: "", "decisions" : row.decisions_json ?: "" };
 	}
 
-	/** Lock the row until the transaction ends. @return { status, run_key }, or {} */
+	/** Lock the row until the transaction ends. @return { status, run_key, confirmed_acting, updated_at }, or {} */
 	struct function lock( required numeric firmId, required numeric id ){
 		var rows = queryExecute(
-			"SELECT status, COALESCE( run_key, '' ) AS run_key, updated_at FROM data_imports WHERE id = :id AND firm_id = :firmId FOR UPDATE",
+			"SELECT status, COALESCE( run_key, '' ) AS run_key, confirmed_acting, updated_at FROM data_imports WHERE id = :id AND firm_id = :firmId FOR UPDATE",
 			{
 				id     : { value : arguments.id, cfsqltype : "cf_sql_bigint" },
 				firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" }
@@ -67,6 +67,44 @@ component singleton extends="core.models.persistence.BaseRepository" {
 	/** Hold every other import of this firm until the transaction ends, so two cannot start at once. */
 	function lockFirm( required numeric firmId ){
 		queryExecute( "SELECT id FROM firms WHERE id = :firmId FOR UPDATE", { firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" } } );
+
+		return this;
+	}
+
+	/**
+	 * Make a run whose server died a preview again. Read first, without a lock:
+	 * an UPDATE that has to look for its rows would wait on a run in progress.
+	 */
+	function releaseStale( required numeric firmId, required date before ){
+		var dead = variables.query
+			.from( variables.TABLE )
+			.select( [ "id", "run_key" ] )
+			.where( "firm_id", arguments.firmId )
+			.where( "status", "running" )
+			.where( "updated_at", "<", { value : arguments.before, cfsqltype : "cf_sql_timestamp" } )
+			.get();
+
+		for ( var row in dead ) {
+			stopRun( arguments.firmId, row.id, row.run_key ?: "", "The last try stopped before it finished. Nothing was saved." );
+		}
+
+		return this;
+	}
+
+	/** End a run that saved nothing. Does nothing when another run has taken over since. */
+	function stopRun( required numeric firmId, required numeric id, required string runKey, required string reason ){
+		variables.query
+			.from( variables.TABLE )
+			.where( "firm_id", arguments.firmId )
+			.where( "id", arguments.id )
+			.where( "status", "running" )
+			.where( "run_key", arguments.runKey )
+			.update( {
+				"status"     : "preview",
+				"run_key"    : { value : "", cfsqltype : "cf_sql_varchar", null : true },
+				"error"      : left( arguments.reason, 500 ),
+				"updated_at" : { value : now(), cfsqltype : "cf_sql_timestamp" }
+			} );
 
 		return this;
 	}

@@ -30,6 +30,9 @@ component {
 	// No `extendDefaultRole`: importing opens matters with no conflict check
 	// recorded, so only the owner role has it unless the owner grants it.
 	function onLoad(){
+		// A preview is its uploader's alone, and may name matters about to be restricted.
+		wirebox.getInstance( "FirmExportRegistry@core" ).registerPrivateColumns( "data_imports", [ "rows_json", "decisions_json" ] );
+
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
