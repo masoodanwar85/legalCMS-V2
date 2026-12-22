@@ -40,6 +40,7 @@ at the end of their table. Database tables are tracked separately in
 | [B07 Calendar and deadlines](#b07-calendar-and-deadlines) | 🟡 | [Calendar](user-guide/calendar-and-deadlines.md) |
 | [B08 Documents](#b08-documents) | 🟡 | [Documents](user-guide/documents-and-templates.md) |
 | [B09 Document automation](#b09-document-automation) | 🟡 | [Documents](user-guide/documents-and-templates.md) |
+| [B10 Communications](#b10-communications) | 🟡 | [Emails, calls and file notes](user-guide/communications.md) |
 | [B11 Court proceedings](#b11-court-proceedings) | 🟡 | [Court proceedings](user-guide/court-proceedings.md) |
 | [B12 Matter closure](#b12-matter-closure) | 🟡 | [Matters](user-guide/matters.md#close-a-matter) |
 | [C01 Costs and agreements](#c01-costs-and-agreements) | 🟡 | [Billing](user-guide/billing.md) |
@@ -252,6 +253,21 @@ at the end of their table. Database tables are tracked separately in
 | B09.4 | Generate again with the same result | ✅ | |
 | B09.5 | Bold, tables and numbering in templates | ⬜ | |
 
+### B10 Communications
+
+| No. | Feature | | Note |
+| --- | --- | :---: | --- |
+| B10.1 | Save an email on a matter from its file, with its attachments | ✅ | .eml, and .msg from Outlook. The original is kept. Not yet tried with a file from a real Outlook |
+| B10.2 | Record phone calls: who, when, how long, and what was said | ✅ | |
+| B10.3 | Write file notes of meetings and advice | ✅ | |
+| B10.4 | One list of all of these on the matter, with search | ✅ | Does not search inside attachments |
+| B10.5 | Entries never edited or deleted: corrected by a new one, or withdrawn with a reason | ✅ | |
+| B10.6 | Save an attachment as a document of the matter | ✅ | |
+| B10.7 | Connect to Outlook or Gmail so emails are saved without a file | ⬜ | Needs the firm to choose which, and an account to connect |
+| B10.8 | Send email from the software | ⬜ | |
+| B10.9 | Group an email with its replies | ⬜ | |
+| B10.10 | A client's history across all their matters | ⬜ | |
+
 ### B11 Court proceedings
 
 | No. | Feature | | Note |
@@ -274,7 +290,7 @@ at the end of their table. Database tables are tracked separately in
 | B12.4 | Closing checks the firm defines itself | ⬜ | |
 | B12.5 | How long to keep a closed file, and a list of those past it | ✅ | The firm enters its own periods. None is built in, as they need legal checking |
 | B12.6 | A closed matter takes no new or reopened tasks and deadlines, and no new workflows, proceedings, time, disbursements, engagements or instructions | ✅ | Also when saved in the same instant as the closing |
-| B12.7 | Legal holds that stop records being removed | ✅ | Covers court records, calendar events, signed letters, originals in safe custody and estate records. Releasing needs its own permission |
+| B12.7 | Legal holds that stop records being removed | ✅ | Covers court records, calendar events, signed letters, originals in safe custody, estate records, and emails, calls and file notes. Releasing needs its own permission |
 | B12.8 | Dispose of a file once its period ends, with approval | ⏸ | Needs legal checking. Nothing is destroyed today |
 
 ## Money
@@ -426,7 +442,6 @@ at the end of their table. Database tables are tracked separately in
 | Module | What it will do | |
 | --- | --- | :---: |
 | A08 Integrations | Connections to other systems | ⬜ |
-| B10 Communications | Emails, calls and file notes on a matter | ⬜ |
 | C06 Office accounting | Link to Xero or MYOB; no ledger of our own | ⬜ |
 | D01 Legal compliance | Required controls and evidence, including anti-money-laundering | ⬜ |
 | D02 Risk | Risks, incidents and undertakings | ⬜ |
@@ -457,6 +472,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | Emails, phone calls and file notes on a matter, in one list. Needs `box migrate up` | B10 |
 | 22 Dec 2026 | Unassigned deadlines and hearings on a matter with no responsible lawyer are shown to the firm's owners | F05, B07 |
 | 22 Dec 2026 | Dashboard and Deadlines: deadlines and hearings with nobody on them are shown to the matter's responsible lawyer | F05, B07 |
 | 22 Dec 2026 | Dashboard: each person's own deadlines, hearings and tasks, with unpaid bills and trust money for those allowed to see them | F05 |

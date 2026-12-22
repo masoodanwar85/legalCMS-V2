@@ -132,6 +132,63 @@ component singleton {
 		return get( arguments.firmId, arguments.user, made.id );
 	}
 
+	/**
+	 * A new document whose version 1 is a file another module already holds
+	 * (an email's attachment). It points at the same stored bytes, as a
+	 * restore does. The caller has checked that the file is on this matter.
+	 *
+	 * @input title, and optionally kind, category, description, note
+	 */
+	struct function createFromStored(
+		required numeric firmId,
+		required struct user,
+		required numeric matterId,
+		required struct input,
+		required numeric storedFileId,
+		required string originalName
+	){
+		variables.walls.requireVisible( arguments.firmId, arguments.user, arguments.matterId );
+
+		var data = cleanDocument( arguments.firmId, arguments.user, arguments.input, true, arguments.matterId );
+		var note = readNote( arguments.input );
+		var file = variables.stored.findInFirm( arguments.firmId, arguments.storedFileId );
+
+		if ( file.isEmpty() || file.scanStatus == "infected" ) {
+			throw( type = "Documents.UnusableFile", message = "That file failed the malware scan and cannot be used." );
+		}
+
+		var made = {};
+
+		transaction {
+			data[ "matterId" ]        = arguments.matterId;
+			data[ "status" ]          = "active";
+			data[ "createdByUserId" ] = val( arguments.user.id );
+			data[ "createdByName" ]   = arguments.user.name;
+
+			made = variables.documents.insert( arguments.firmId, data );
+
+			var version = variables.versions.insert( arguments.firmId, {
+				"documentId"      : made.id,
+				"versionNumber"   : variables.documents.takeNextVersionNumber( arguments.firmId, made.id ),
+				"source"          : "upload",
+				"note"            : note,
+				"sha256"          : file.sha256,
+				"createdByUserId" : val( arguments.user.id ),
+				"createdByName"   : arguments.user.name
+			} );
+
+			variables.files.insert( arguments.firmId, {
+				"documentVersionId" : version.id,
+				"storedFileId"      : file.id,
+				"role"              : "original",
+				"originalName"      : arguments.originalName
+			} );
+			noteOnTimeline( arguments.firmId, arguments.user, arguments.matterId, "Document added: #made.title#" );
+		}
+
+		return get( arguments.firmId, arguments.user, made.id );
+	}
+
 	/** A new version of a document from an upload. @input note? */
 	struct function uploadVersion(
 		required numeric firmId,
@@ -327,7 +384,18 @@ component singleton {
 			return {};
 		}
 
-		var file = variables.stored.findInFirm( arguments.firmId, link.storedFileId );
+		return openStored( arguments.firmId, link.storedFileId, link.originalName );
+	}
+
+	/**
+	 * A stored file ready to send, once the malware scan allows it. The caller
+	 * has already checked that the user may see the record it belongs to.
+	 *
+	 * @return { path, name, mimeType, extension }, or {} when not there
+	 * @throws Documents.UnusableFile when the scan does not allow it
+	 */
+	struct function openStored( required numeric firmId, required numeric storedFileId, required string name ){
+		var file = variables.stored.findInFirm( arguments.firmId, arguments.storedFileId );
 
 		if ( file.isEmpty() ) {
 			return {};
@@ -347,7 +415,7 @@ component singleton {
 			throw( type = "Documents.UnusableFile", message = "That file is missing from storage. Tell your administrator." );
 		}
 
-		return { "path" : path, "name" : link.originalName, "mimeType" : file.mimeType, "extension" : file.extension };
+		return { "path" : path, "name" : arguments.name, "mimeType" : file.mimeType, "extension" : file.extension };
 	}
 
 	/* ========================================================== rescans */
@@ -584,7 +652,7 @@ component singleton {
 			put[ "extension" ]    = extension;
 			put[ "mimeType" ]     = variables.policy.mimeOf( extension );
 			put[ "role" ]         = "original";
-			put[ "originalName" ] = cleanFileName( arguments.upload.clientFile );
+			put[ "originalName" ] = variables.policy.cleanName( arguments.upload.clientFile );
 			put[ "scanStatus" ]   = scan.status;
 			put[ "scanDetail" ]   = scan.detail;
 
@@ -857,15 +925,6 @@ component singleton {
 		}
 
 		return id;
-	}
-
-	/** The uploader's file name, only ever shown: no path, no control characters. */
-	private string function cleanFileName( required string clientFile ){
-		var name = reReplace( getFileFromPath( replace( arguments.clientFile, "\", "/", "all" ) ), "[[:cntrl:]]", "", "all" );
-
-		name = trim( name );
-
-		return len( name ) ? left( name, 255 ) : "document";
 	}
 
 	private function noteOnTimeline( required numeric firmId, required struct user, required numeric matterId, required string summary ){

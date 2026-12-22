@@ -46,6 +46,15 @@ component singleton {
 		return variables.ALLOWED[ lCase( arguments.extension ) ].mime;
 	}
 
+	/** The uploader's file name, only ever shown: no path, no control characters. */
+	string function cleanName( required string clientFile ){
+		var name = reReplace( getFileFromPath( replace( arguments.clientFile, "\", "/", "all" ) ), "[[:cntrl:]]", "", "all" );
+
+		name = trim( name );
+
+		return len( name ) ? left( name, 255 ) : "document";
+	}
+
 	numeric function maxBytes(){
 		return structKeyExists( variables.settings, "maxUploadBytes" ) ? val( variables.settings.maxUploadBytes ) : 26214400;
 	}

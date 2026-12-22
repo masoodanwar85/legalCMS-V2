@@ -23,6 +23,7 @@ import RecordsPanel from '../components/RecordsPanel.vue'
 import MatterTasksPanel from '@/modules/workflow/components/MatterTasksPanel.vue'
 import MatterDeadlinesPanel from '@/modules/calendar/components/MatterDeadlinesPanel.vue'
 import MatterProceedingsPanel from '@/modules/calendar/components/MatterProceedingsPanel.vue'
+import MatterCommunicationsPanel from '@/modules/communications/components/MatterCommunicationsPanel.vue'
 import MatterDocumentsPanel from '@/modules/documents/components/MatterDocumentsPanel.vue'
 import MatterBillingPanel from '@/modules/billing/components/MatterBillingPanel.vue'
 import MatterCostsPanel from '@/modules/billing/components/MatterCostsPanel.vue'
@@ -498,6 +499,12 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
         <EngagementPanel :matter="matter" @changed="reload" />
 
         <InstructionsPanel :matter="matter" @changed="reload" />
+
+        <MatterCommunicationsPanel
+          v-if="auth.can('communications.view')"
+          :matter="matter"
+          @changed="reload"
+        />
 
         <MatterTasksPanel v-if="auth.can('tasks.view')" :matter="matter" @changed="reload" />
 

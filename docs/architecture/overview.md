@@ -80,6 +80,7 @@ navigation through Core's registries, so adding one changes nothing in Core.
 | `matters` | Engagement, matters, parties, closure. Matters, their people, links, setup, timeline and walls built in group 8: see [matters.md](matters.md). Engagement and closure built in group 14: see [engagement-and-closure.md](engagement-and-closure.md) |
 | `workflow` | Workflow templates and versions, workflows on matters, tasks, dependencies, checklists, approval, reminders and escalation. Built in group 9: see [workflow.md](workflow.md) |
 | `documents` | Uploads, versions, private storage, malware scan, approval of an exact version; templates, clauses and generation. Built in group 11: see [documents.md](documents.md) |
+| `communications` | Emails saved from .eml and .msg files, phone calls and file notes of a matter. Plan module B10: see [communications.md](communications.md) |
 | `calendar` | Calendar events, legal deadlines with source, verification and revisions, court proceedings, hearings, orders, filing and service. Built in group 10: see [calendar.md](calendar.md) |
 | `setup` | Jurisdictions, practice areas, matter types, numbering. Built in group 5: see [setup.md](setup.md) |
 | `billing` | Rates, charging rules, estimates, disclosures and costs agreements; time, timers, disbursements, invoices, credit notes and payments. Built in group 12: see [billing.md](billing.md) |

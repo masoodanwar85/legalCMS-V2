@@ -14,10 +14,9 @@
  * Files are downloaded through /api/v1/document-files/:id. A document is
  * never deleted. On a matter behind a wall it answers 404.
  */
-component extends="core.models.api.ApiHandler" {
+component extends="documents.models.UploadApiHandler" {
 
 	property name="documentService" inject="DocumentService@documents";
-	property name="fileStore"       inject="FileStore@documents";
 
 	variables.permissions = {
 		"index"   : "documents.view",
@@ -155,35 +154,6 @@ component extends="core.models.api.ApiHandler" {
 		recordChange( prc, "update", "document", before.id, before, after );
 
 		return respond( event = event, data = after, statusCode = arguments.action == "restore" ? 201 : 200 );
-	}
-
-	/**
-	 * The uploaded `file` part, landed in a staging folder of this request's
-	 * own and renamed `upload`, so neither another upload nor the uploader's
-	 * file name is ever part of what is checked or scanned.
-	 *
-	 * @return { folder, path, clientFile }, or { problem } when there is no usable file
-	 */
-	private struct function stageUpload(){
-		if ( !structKeyExists( form, "file" ) || !isSimpleValue( form.file ) || !len( form.file ) ) {
-			return { "problem" : "Choose a file to upload." };
-		}
-
-		var folder = fileStore.newStagingDirectory();
-
-		try {
-			var landed = fileUpload( folder, "file", "", "makeunique" );
-			var path   = folder & "/upload";
-
-			fileMove( landed.serverDirectory & "/" & landed.serverFile, path );
-
-			return { "folder" : folder, "path" : path, "clientFile" : landed.clientFile };
-		} catch ( any e ) {
-			fileStore.removeStaging( folder );
-			log.warn( "An upload could not be received: #e.message#" );
-
-			return { "problem" : "That file could not be received. Check its type and size, and try again." };
-		}
 	}
 
 	private struct function currentUser( prc ){
