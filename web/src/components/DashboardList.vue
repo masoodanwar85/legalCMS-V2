@@ -42,8 +42,9 @@ li {
 }
 li a {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
   padding: 0.5rem 0;
   color: inherit;
   text-decoration: none;
@@ -51,13 +52,14 @@ li a {
 li a:hover {
   background: var(--p-content-hover-background);
 }
+/* Tags drop below the text when there is no room, so a title is never cut short. */
 .text {
-  flex: 1;
+  flex: 1 1 13rem;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
-.text span {
+.text .hint {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
