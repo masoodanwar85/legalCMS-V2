@@ -360,6 +360,11 @@ const goTo = (id: number) => router.push({ name: 'matter', params: { id } })
           :severity="severityOfStatus[matter.status]"
         />
         <Tag v-if="matter?.restricted" value="Restricted" icon="pi pi-lock" severity="danger" />
+        <Tag
+          v-if="matter?.origin === 'import'"
+          value="Imported, no conflict check recorded here"
+          severity="warn"
+        />
       </div>
       <div v-if="matter" class="hint">
         {{ [matter.areaName, matter.typeName, matter.stageName].filter(Boolean).join(' · ') }}

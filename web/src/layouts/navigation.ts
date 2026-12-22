@@ -139,6 +139,12 @@ export const NAVIGATION: NavEntry[] = [
         permission: 'firm.view',
       },
       { label: 'Staff', icon: 'pi pi-id-card', route: '/admin/staff', permission: 'staff.view' },
+      {
+        label: 'Import data',
+        icon: 'pi pi-upload',
+        route: '/admin/import',
+        permission: 'data.import',
+      },
     ],
   },
   {

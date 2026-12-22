@@ -41,7 +41,8 @@ are built by `ContactService` from the detail row, never sent by a client.
 `previous` name, so a conflict search years later still finds "Jane Smith"
 after she becomes "Jane Citizen".
 
-**A client is never deleted.** There is no DELETE route for clients. A former
+**A client is never deleted.** There is no DELETE route for clients; the
+one exception is undoing an [import](imports.md) nobody has touched since. A former
 client stays with status `former` and a closed date (today, if none is given),
 because a conflict check must still find them. A contact who is or was a
 client cannot be deleted either (409); archive it instead.

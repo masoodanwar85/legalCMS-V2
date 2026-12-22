@@ -20,7 +20,8 @@ and View or Record identity checks. Deleting needs **Delete contacts**.
 
 ## Add a contact
 
-Search first, to avoid a duplicate: duplicates cannot be merged yet.
+Search first, to avoid a duplicate: duplicates cannot be merged yet. To add many at
+once, [import them](importing-your-data.md).
 
 1. Open Clients › Contacts and choose **New contact**.
 2. Choose **Person** or **Organisation**. This cannot be changed later.
