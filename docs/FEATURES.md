@@ -413,7 +413,7 @@ at the end of their table. Database tables are tracked separately in
 | E03.6 | Hand an asset over as it is | ✅ | Pending a lawyer's review: unpaid debts do not block handing an asset over. The form shows what is owed |
 | E03.7 | Sell part of an asset | ⬜ | Record it as two assets |
 | E03.8 | Fill in beneficiaries from the will | ⬜ | |
-| E03.9 | Printed estate account for beneficiaries | ⬜ | |
+| E03.9 | Printed estate account for beneficiaries | ✅ | A PDF for everyone, or one beneficiary's copy that names no other. As it stands today. Not a court form: what it must show by law needs checking by a lawyer |
 | E03.10 | Tax, interest and commission | ⬜ | Needs legal checking |
 
 ## Governance
@@ -485,6 +485,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | Print an estate's account for its beneficiaries, or a copy for one of them. Needs a restart | E03.9 |
 | 22 Dec 2026 | Merge duplicate contacts, with a list of likely ones and a comparison first. Needs `box migrate up` and a restart | A04.8 |
 | 22 Dec 2026 | A screen showing who changed what, with the values before and after, for owners and roles given View the change log. Needs `box migrate up` and a restart | D03.2 |
 | 22 Dec 2026 | Reminders by email and on the dashboard before practising certificates end and when identity checks fall due. Needs `box migrate up` and a restart | A02.5, A04.9, A07.1, F05 |

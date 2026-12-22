@@ -27,8 +27,7 @@ component singleton {
 	property name="emailAddresses"  inject="ContactEmailRepository@clients";
 	property name="postAddresses"   inject="ContactAddressRepository@clients";
 	property name="reader"          inject="ValueReader@clients";
-	property name="offices"         inject="OfficeRepository@core";
-	property name="firms"           inject="FirmService@core";
+	property name="letterhead"      inject="Letterhead@billing";
 	property name="mail"            inject="MailService@core";
 	property name="log"             inject="logbox:logger:{this}";
 
@@ -53,7 +52,7 @@ component singleton {
 
 		requireIssued( invoice );
 
-		var firmName = nameOf( arguments.firmId, variables.settingsService.get( arguments.firmId ) );
+		var firmName = variables.letterhead.of( arguments.firmId ).name;
 		var billed   = billedClient( arguments.firmId, invoice );
 		var found    = billed.isEmpty() ? [] : addressesOf( variables.emailAddresses, arguments.firmId, billed.contactId );
 		var nl       = chr( 10 );
@@ -165,7 +164,7 @@ component singleton {
 				to          = made.sentTo,
 				cc          = made.copiedTo,
 				replyTo     = made.replyTo,
-				fromName    = nameOf( arguments.firmId, variables.settingsService.get( arguments.firmId ) ),
+				fromName    = variables.letterhead.of( arguments.firmId ).name,
 				subject     = made.subject,
 				body        = made.body,
 				attachments = [ { "name" : file.name, "mimeType" : "application/pdf", "bytes" : file.bytes } ]
@@ -210,7 +209,7 @@ component singleton {
 		var html    = variables.page.html(
 			invoice = arguments.invoice,
 			details = details,
-			from    = { "name" : nameOf( arguments.firmId, details ), "lines" : officeLines( arguments.firmId ) },
+			from    = variables.letterhead.of( arguments.firmId ),
 			to      = {
 				"name"  : len( arguments.invoice.billToName ) ? arguments.invoice.billToName : "No client",
 				"lines" : billed.isEmpty() ? [] : postalLines( arguments.firmId, billed.contactId )
@@ -240,10 +239,6 @@ component singleton {
 		}
 
 		return { "email" : variables.emails.shown( arguments.earlier ), "repeated" : true };
-	}
-
-	private string function nameOf( required numeric firmId, required struct details ){
-		return len( arguments.details.legalName ) ? arguments.details.legalName : variables.firms.getFirmById( arguments.firmId ).getName();
 	}
 
 	/** The matter's client the invoice bills, or {} when it bills nobody still on the matter. */
@@ -282,19 +277,6 @@ component singleton {
 		}
 
 		return lines.filter( ( line ) => len( trim( line ) ) );
-	}
-
-	/** The first active office's address, phone and email. */
-	private array function officeLines( required numeric firmId ){
-		for ( var office in variables.offices.listForFirm( arguments.firmId ) ) {
-			if ( office.isActive ) {
-				var lines = [ office.street, joined( [ office.suburb, office.state, office.postcode ] ), office.phone, office.email ];
-
-				return lines.filter( ( line ) => len( trim( line ) ) );
-			}
-		}
-
-		return [];
 	}
 
 	private string function joined( required array parts ){

@@ -1,10 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { ApiError } from '@/api/client'
-import { cashEffect, residueTotal } from '../api'
-import { readLines } from '../estateForms'
+import { ApiError, saveDownload } from '@/api/client'
+import { cashEffect, residueTotal, type Entitlement, type Estate } from '../api'
+import { printForm, readLines } from '../estateForms'
 import { readValues, startValues, type Field, type FormSpec } from '../forms'
 import FormDialog from '../components/FormDialog.vue'
+
+vi.mock('@/api/client', async (original) => ({
+  ...(await original<typeof import('@/api/client')>()),
+  saveDownload: vi.fn(async () => {}),
+}))
 
 const share = (shareNumerator: number | null, shareDenominator: number | null) => ({
   shareNumerator,
@@ -106,5 +111,32 @@ describe('forms', () => {
     await flushPromises()
     expect(wrapper.emitted('done')).toHaveLength(1)
     expect(save.mock.calls[1]?.[1]).toBe(save.mock.calls[0]?.[1])
+  })
+})
+
+describe('printing the account', () => {
+  const person = (id: number, contactId: number | '', beneficiaryName: string) =>
+    ({ id, contactId, beneficiaryName }) as Entitlement
+  const spec = printForm({
+    id: 5,
+    entitlements: [
+      person(1, 7, 'Ann'),
+      person(2, 7, 'Ann'),
+      person(3, '', 'Bob'),
+      person(4, '', 'Bob'),
+    ],
+  } as Estate)
+
+  it('lists a person entitled to several things once, but not two who share a typed name', () => {
+    expect(spec.fields[0]?.choices?.map((c) => c.value)).toEqual(['all', 1, 3, 4])
+  })
+
+  it('asks for everyone’s copy, or one person’s', async () => {
+    await spec.save({ copyFor: 'all' }, '')
+    await spec.save({ copyFor: 3 }, '')
+    expect(vi.mocked(saveDownload).mock.calls).toEqual([
+      ['/estate-account-pdfs/5'],
+      ['/estate-account-pdfs/5?entitlementId=3'],
+    ])
   })
 })

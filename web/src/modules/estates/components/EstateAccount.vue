@@ -11,7 +11,7 @@ import { formatMoney } from '@/modules/billing/api'
 import { isDebit } from '@/modules/trust/api'
 import { JOURNAL_LABELS, cashEffect, type Estate, type Journal } from '../api'
 import type { FormSpec } from '../forms'
-import { moneyForm, reverseForm } from '../estateForms'
+import { moneyForm, printForm, reverseForm } from '../estateForms'
 
 /** The estate's money: where it stands, and every entry. Entries are reversed, never edited. */
 const props = defineProps<{ estate: Estate }>()
@@ -58,18 +58,26 @@ const kindOf = (j: Journal) =>
         </div>
       </dl>
 
-      <div v-if="canManage" class="row">
+      <div class="row">
         <Button
+          v-if="canManage"
           label="Income"
           icon="pi pi-plus"
           text
           @click="emit('form', moneyForm(estate, 'income'))"
         />
         <Button
+          v-if="canManage"
           label="Expense"
           icon="pi pi-plus"
           text
           @click="emit('form', moneyForm(estate, 'expense'))"
+        />
+        <Button
+          label="Print for beneficiaries"
+          icon="pi pi-print"
+          text
+          @click="emit('form', printForm(estate))"
         />
       </div>
 

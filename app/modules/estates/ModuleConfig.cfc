@@ -116,7 +116,8 @@ component {
 				handler       = "EstateJournalsApi",
 				only          = "create",
 				memberActions = "reverse"
-			);
+			)
+			.resource( name = "estate-account-pdfs", module = "estates", handler = "EstateAccountPdfsApi", only = "show" );
 
 		// Staff prepare; approving stays with the owner, who can grant it.
 		wirebox

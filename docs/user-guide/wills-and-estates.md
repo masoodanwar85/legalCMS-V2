@@ -200,6 +200,27 @@ back by debts or the plan, so check first what is still owed.
 > unpaid. Until a lawyer confirms this is right, do not hand over an asset while
 > the estate still owes money unless the lawyer on the matter agrees.
 
+## Print the account for the beneficiaries
+
+1. On the **Estate account** card, choose **Print for beneficiaries**.
+2. Choose **Whose copy**. *Everyone* names each beneficiary and what they were
+   given. One person's copy shows what the others were given as a single total.
+3. Choose **Download**, and **read the PDF before you send it**.
+
+It shows the account as it stands today: money received and paid, what is in
+hand, debts not yet paid, money held back, each asset with its latest value, and
+what the beneficiaries were given. It leaves out entries that were reversed,
+rejected debts, assets that are not part of the estate, and your notes.
+
+- Descriptions print as they were typed. If one names another beneficiary, so
+  will the copy.
+- Someone entitled to two things gets both in one copy only if you picked the
+  same contact for each.
+- The firm's name, ABN and address come from your invoice details and office.
+
+> It is not a court form, and nobody has checked what an account must show by
+> law. The lawyer decides whether it is enough.
+
 ## Close the matter
 
 [Closing a matter](matters.md#close-a-matter) also looks for unsigned wills,
@@ -208,6 +229,6 @@ originals still held and an unfinished estate.
 ## Not available yet
 
 - Filling in beneficiaries from a will.
-- A printed estate account for the beneficiaries.
+- Printing the account as it stood on an earlier day.
 - Court forms, online lodgement, tax, interest and commission.
 - Selling part of an asset. Record it as two assets first.

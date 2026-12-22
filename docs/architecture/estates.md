@@ -120,6 +120,21 @@ the deadline was added by someone with `calendar.manage`.
 - **An asset is sold or collected once, whole.** To sell part, record it as two
   assets.
 
+### The printed account
+
+`EstateAccountPrint` works out what it says, `EstateAccountPage` lays it out
+(sharing `PrintedPage` and `Letterhead` with invoices), and the documents
+module's `PdfWriter` makes the PDF. Nothing is stored.
+
+- **One read of the standing entries gives every total**, so the page always adds
+  up. A reversed entry and its reversal cancel out and are both left out.
+- **As it stands today only.** Debts and their rejection are not dated, so an
+  earlier day could not be shown truthfully.
+- **One beneficiary's copy** gives the others' payments as one total. Their
+  entitlements are joined by contact, never by a typed name: a parent and child
+  may share one.
+- It claims to meet no legal requirement.
+
 ### Closing a matter
 
 Three checks: **Wills** (any unsigned), **Safe custody** (any original still
@@ -143,6 +158,7 @@ unfinished). They give counts, never amounts.
 | `POST /estate-assets/:id/transfer`, `/estate-entitlements/:id/verify` | `estates.approve` |
 | `POST` and `PATCH /estate-distribution-plans`, `POST .../:id/discard` | `estates.manage` |
 | `POST /estate-distribution-plans/:id/approve` | `estates.approve` |
+| `GET /estate-account-pdfs/:id` (`?entitlementId=` for one beneficiary's copy) | `estates.view` |
 | `POST /estate-journals` | `estates.manage` |
 | `POST /estate-journals/:id/reverse` | `estates.approve` |
 
@@ -180,5 +196,4 @@ from the **Wills and estate** card on a matter. The forms are data
 ## Not built yet
 
 - Filling in the beneficiaries from a will.
-- A printed estate account or statement for beneficiaries.
 - Court forms, online lodgement, tax, and calculating interest or commission.

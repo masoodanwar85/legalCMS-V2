@@ -1,4 +1,4 @@
-import { api, apiRequest } from '@/api/client'
+import { api, apiRequest, saveDownload } from '@/api/client'
 import type { Generated, GenerateFormInput } from '@/modules/documents/api'
 import type { PageMeta } from '@/api/types'
 import type { Money } from '@/modules/billing/api'
@@ -391,6 +391,11 @@ export function cashEffect(journal: Pick<Journal, 'kind' | 'amount' | 'reversesI
 export const listEstates = (filters: Filters, page = 1, perPage = 25) =>
   list<EstateSummary>('estates', filters, page, perPage)
 export const getEstate = async (id: number) => (await api.get<Estate>(`/estates/${id}`)).data
+/** The account as a PDF: with a beneficiary, their copy, which names no other. */
+export const downloadAccount = (id: number, entitlementId: number | null) =>
+  saveDownload(
+    `/estate-account-pdfs/${id}${entitlementId ? `?entitlementId=${entitlementId}` : ''}`,
+  )
 
 // ---- changing any of it --------------------------------------------------------------
 
