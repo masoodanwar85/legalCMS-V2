@@ -31,6 +31,10 @@ component {
 
 	function onLoad(){
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "practice_area", "matter_type", "matter_subtype", "number_sequence" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "jurisdictions", module = "setup", handler = "JurisdictionsApi", only = "index" )
 			.resource( name = "practice-areas", module = "setup", handler = "PracticeAreasApi" )

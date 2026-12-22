@@ -15,7 +15,7 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		{ column : "notes",        key : "notes",       type : "string" }
 	];
 
-	/** Whether a matter on a legal hold names them, as a person, a party in court or someone served. */
+	/** Whether a matter on a legal hold names them, as its client, a person, a party in court or someone served. */
 	boolean function isOnHeldMatter( required numeric firmId, required numeric id ){
 		return queryExecute(
 			"SELECT h.id
@@ -23,6 +23,9 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 			  WHERE h.firm_id = :firmId AND h.released_at IS NULL
 			    AND ( EXISTS ( SELECT 1 FROM matter_participants mp
 			                    WHERE mp.matter_id = h.matter_id AND mp.contact_id = :id )
+			       OR EXISTS ( SELECT 1 FROM matter_clients mc
+			                     JOIN clients cl ON cl.id = mc.client_id
+			                    WHERE mc.matter_id = h.matter_id AND cl.contact_id = :id )
 			       OR EXISTS ( SELECT 1 FROM matter_proceedings l
 			                     JOIN proceeding_participants pp ON pp.proceeding_id = l.proceeding_id
 			                    WHERE l.matter_id = h.matter_id AND ( pp.contact_id = :id OR pp.represented_by_id = :id ) )

@@ -101,7 +101,7 @@ component singleton {
 						users[ key ] = recipient( firmId, userId );
 					}
 
-					if ( users[ key ].isEmpty() || !variables.authorization.can( users[ key ].user, source.permission(), firmId ) ) {
+					if ( users[ key ].isEmpty() || !mayReceive( source, users[ key ].user, firmId ) ) {
 						continue;
 					}
 
@@ -132,7 +132,52 @@ component singleton {
 		return sent;
 	}
 
+	/**
+	 * What is due for one person now, from the sources the dashboard lists.
+	 * The same people the emails go to, whether or not they turned those off.
+	 *
+	 * @firm core.models.tenancy.Firm
+	 * @return [ { source, heading, title, when, context, path, overdue } ]
+	 */
+	array function dashboardFor( required any firm, required any user ){
+		var firmId  = arguments.firm.getId();
+		var userId  = arguments.user.getId();
+		var zone    = len( arguments.firm.getTimezone() ) ? arguments.firm.getTimezone() : "UTC";
+		var today   = dateTimeFormat( now(), "yyyy-mm-dd", zone );
+		var sources = variables.registry.getDashboardSources();
+		var found   = [];
+
+		for ( var name in sources ) {
+			var source = sources[ name ];
+
+			if ( !mayReceive( source, arguments.user, firmId ) ) {
+				continue;
+			}
+
+			for ( var item in source.dueFor( firmId, today ) ) {
+				if ( item.userIds.find( userId ) ) {
+					found.append( {
+						"source"  : name,
+						"heading" : source.heading(),
+						"title"   : item.title,
+						"when"    : item.when,
+						"context" : item.context,
+						"path"    : item.path,
+						"overdue" : item.overdue
+					} );
+				}
+			}
+		}
+
+		return found;
+	}
+
 	/* ----------------------------------------------------------- internals */
+
+	private boolean function mayReceive( required any source, required any user, required numeric firmId ){
+		return !len( arguments.source.permission() )
+			|| variables.authorization.can( arguments.user, arguments.source.permission(), arguments.firmId );
+	}
 
 	/**
 	 * Claim this person's unsent reminders and email them together.

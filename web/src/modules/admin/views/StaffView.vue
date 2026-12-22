@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import DataTable, { type DataTablePageEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
 import Button from 'primevue/button'
@@ -34,6 +35,7 @@ import { fieldErrorsOf, isStale, messageOf } from '../errors'
 
 const auth = useAuthStore()
 const toast = useToast()
+const route = useRoute()
 
 const staff = ref<StaffMember[]>([])
 const total = ref(0)
@@ -81,6 +83,9 @@ onMounted(async () => {
   } catch {
     // Without the lists the dialog simply offers nothing to pick.
   }
+  // A link in a certificate reminder opens the person it is about.
+  const wanted = Number(route.query.person)
+  if (wanted > 0 && canUpdate.value) openEdit({ id: wanted })
   if (auth.can('users.view')) {
     try {
       users.value = (await listUsers(1, 100)).items
@@ -152,7 +157,7 @@ function openCreate() {
   dialogOpen.value = true
 }
 
-async function openEdit(row: StaffMember) {
+async function openEdit(row: Pick<StaffMember, 'id'>) {
   formError.value = null
   fieldErrors.value = {}
   try {

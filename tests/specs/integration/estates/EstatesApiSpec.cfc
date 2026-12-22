@@ -639,6 +639,125 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			} );
 
+			describe( "the account for its beneficiaries", function(){
+
+				beforeEach( function(){
+					variables.accountPrint = getInstance( "EstateAccountPrint@estates" );
+					variables.accountPage  = getInstance( "EstateAccountPage@estates" );
+				} );
+
+				it( "adds up to the estate's own account, leaving out what was reversed or is not the estate's", function(){
+					var estate = fundedEstate( "Ada Account", "10000.00" );
+
+					made( "estate-assets", { estateId : estate.id, kind : "bank_account", description : "Joint savings", inEstate : false, ownershipNote : "Held with Ann" } );
+					made( "estate-assets", { estateId : estate.id, kind : "other", description : "Boat <b>" } );
+					posted( estate, { kind : "income", amount : "50.10", journalDate : "2026-02-03", counterpartyName : "Example Bank", description : "Interest" } );
+					posted( estate, { kind : "expense", amount : "0.20", journalDate : "2026-02-02", counterpartyName : "Valuer", description : "Valuation" } );
+
+					var wrong = posted( estate, { kind : "expense", amount : "77.00", journalDate : "2026-02-02", counterpartyName : "Mistake", description : "Wrong estate" } );
+
+					expect( call( "/api/v1/estate-journals/#wrong.id#/reverse", "POST", { reason : "Wrong", reversedOn : "2026-02-04", version : wrong.version }, ownerToken, "#PREFIX#one.test", createUUID() ).status ).toBe( 201 );
+
+					var loan = made( "estate-liabilities", { estateId : estate.id, creditorName : "Lender", description : "Loan", amount : "300.00" } );
+					var claim = made( "estate-liabilities", { estateId : estate.id, creditorName : "Doubtful", description : "Claim", amount : "999.00" } );
+
+					posted( estate, { kind : "liability_payment", liabilityId : loan.id, amount : "100.00", journalDate : "2026-02-05" } );
+					changed( "/api/v1/estate-liabilities/#claim.id#", { status : "rejected", note : "Not owed", version : claim.version } );
+
+					var account = accountPrint.statement( firm.getId(), ownerUser, estate.id, {} );
+					var full    = read( "/api/v1/estates/#estate.id#" ).summary;
+
+					expect( account.totals.moneyIn ).toBe( "10050.10" );
+					expect( account.totals.moneyOut ).toBe( "100.20" );
+					expect( account.totals.inHand ).toBe( full.cash );
+					expect( account.totals.debtsOwed ).toBe( "200.00" );
+					expect( account.totals.left ).toBe( full.available );
+					expect( account.assets.map( ( a ) => a.description ) ).toBe( [ "Savings", "Boat <b>" ] );
+					expect( account.assets.map( ( a ) => a.status ) ).toBe( [ "realised", "held" ] );
+
+					var html = accountPage.html( account, { "name" : "Firm & Co", "abn" : "", "lines" : [] } );
+
+					expect( html ).toInclude( "$9,949.90" );
+					expect( html ).toInclude( "Boat &lt;b&gt;" );
+					expect( html ).notToInclude( "Mistake" );
+					expect( html ).notToInclude( "Doubtful" );
+					expect( html ).notToInclude( "Joint savings" );
+				} );
+
+				it( "names no other beneficiary in one beneficiary's copy, and still adds up", function(){
+					var estate  = fundedEstate( "Bea Beneficiary", "1000.00" );
+					var annId   = queryExecute( "SELECT id FROM contacts WHERE firm_id = :f ORDER BY id LIMIT 1", { f : firm.getId() } ).id;
+					var ring    = made( "estate-assets", { estateId : estate.id, kind : "personal", description : "Ring" } );
+					var ann     = made( "estate-entitlements", { estateId : estate.id, contactId : annId, beneficiaryName : "Ann Able", entitlement : "Half", basis : "will", sourceNote : "Clause 4" } );
+					var annToo  = made( "estate-entitlements", { estateId : estate.id, contactId : annId, beneficiaryName : "Ann Able", entitlement : "The ring", basis : "will", sourceNote : "Clause 5" } );
+					var bob     = made( "estate-entitlements", entitlementFor( estate, "Bob Baker" ) );
+
+					for ( var one in [ ann, annToo, bob ] ) {
+						sent( "/api/v1/estate-entitlements/#one.id#/verify", { version : one.version } );
+					}
+
+					var plan = made( "estate-distribution-plans", {
+						estateId : estate.id, title : "Plan", reserveAmount : "100.00", reserveReason : "Secret reason",
+						lines : [ { entitlementId : ann.id, amount : "400.00" }, { entitlementId : bob.id, amount : "300.00" } ]
+					} );
+
+					plan = sent( "/api/v1/estate-distribution-plans/#plan.id#/approve", { version : plan.version } );
+
+					var lines = read( "/api/v1/estates/#estate.id#" ).plans[ 1 ].lines;
+
+					for ( var line in lines ) {
+						posted( estate, { kind : "distribution", distributionLineId : line.id, amount : line.amount, journalDate : today() } );
+					}
+
+					expect( call( "/api/v1/estate-assets/#ring.id#/transfer", "POST", { entitlementId : annToo.id, amount : "250.00", journalDate : "2026-02-01" }, ownerToken, "#PREFIX#one.test", createUUID() ).status ).toBe( 201 );
+
+					var from    = { "name" : "Firm", "abn" : "", "lines" : [] };
+					var all     = accountPage.html( accountPrint.statement( firm.getId(), ownerUser, estate.id, {} ), from );
+					var account = accountPrint.statement( firm.getId(), ownerUser, estate.id, { entitlementId : ann.id } );
+					var hers    = accountPage.html( account, from );
+
+					expect( all ).toInclude( "Ann Able" );
+					expect( all ).toInclude( "Bob Baker" );
+					expect( all ).notToInclude( "Secret reason" );
+					expect( hers ).toInclude( "Prepared for" );
+					expect( hers ).toInclude( "Ann Able" );
+					expect( hers ).notToInclude( "Bob" );
+					expect( hers ).toInclude( "Other beneficiaries" );
+					expect( account.paid.len() ).toBe( 1 );
+					expect( account.paidOthers ).toBe( "300.00" );
+					// The ring was hers under her other entitlement.
+					expect( account.handedOver.len() ).toBe( 1 );
+					expect( account.handedOverOthers ).toBe( "0.00" );
+					expect( account.totals.paid ).toBe( "700.00" );
+					expect( account.totals.inHand ).toBe( "300.00" );
+					expect( account.totals.left ).toBe( "200.00" );
+
+					// A typed name with no contact is that one entry only.
+					expect( accountPrint.statement( firm.getId(), ownerUser, estate.id, { entitlementId : bob.id } ).paidOthers ).toBe( "400.00" );
+				} );
+
+				it( "is a real PDF, for those who may see the estate, in their own firm", function(){
+					var estate = fundedEstate( "Pat Printed", "500.00" );
+					var second = fundedEstate( "Sam Second", "500.00" );
+					var ann    = made( "estate-entitlements", entitlementFor( second, "Ann" ) );
+					var uri    = "/api/v1/estate-account-pdfs/#estate.id#";
+					var file   = accountPrint.pdf( firm.getId(), ownerUser, estate.id, {} );
+
+					expect( left( charsetEncode( file.bytes, "iso-8859-1" ), 5 ) ).toBe( "%PDF-" );
+					expect( file.name ).toBe( "Estate account - Dora Deceased.pdf" );
+					expect( call( uri, "GET", {}, clerkToken ).status ).toBe( 200 );
+					expect( call( uri, "GET", {}, nobodyToken ).status ).toBe( 403 );
+					expect( call( uri, "GET", {}, otherOwnerToken, THEIRS ).status ).toBe( 404 );
+					expect( call( "/api/v1/estate-account-pdfs/0", "GET", {}, ownerToken ).status ).toBe( 404 );
+					// A beneficiary of another estate.
+					expect( call( uri, "GET", { entitlementId : ann.id }, ownerToken ).status ).toBe( 422 );
+
+					call( "/api/v1/matter-access", "POST", { matterId : estate.matters[ 1 ].id, userId : clerk.getId(), access : "deny" }, ownerToken );
+					expect( call( uri, "GET", {}, clerkToken ).status ).toBe( 404 );
+				} );
+
+			} );
+
 			describe( "closing and keeping out", function(){
 
 				it( "tells the closing checks what is unfinished, without amounts", function(){

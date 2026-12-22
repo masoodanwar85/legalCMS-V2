@@ -106,7 +106,13 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		if ( len( text ) ) {
 			var like = "%" & replace( replace( replace( text, "\", "\\", "all" ), "%", "\%", "all" ), "_", "\_", "all" ) & "%";
 
-			q.whereRaw( "( cl.client_number LIKE ? OR c.display_name LIKE ? )", [ like, like ] );
+			// A number that went when its client was merged still finds them.
+			q.whereRaw(
+				"( cl.client_number LIKE ? OR c.display_name LIKE ?
+				   OR EXISTS ( SELECT 1 FROM contact_merges cm
+				               WHERE cm.kept_contact_id = c.id AND cm.firm_id = c.firm_id AND cm.gone_client_number LIKE ? ) )",
+				[ like, like, like ]
+			);
 		}
 
 		return q;

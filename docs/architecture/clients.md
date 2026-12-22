@@ -19,6 +19,7 @@ the conflict check (B02) will land here next, which is why the module is called
 | `contact_phones` | Mobile, work, home, fax or other |
 | `contact_relationships` | "Contact is *relationship* of related contact": spouse, director, trustee, executor... |
 | `clients` | A contact the firm acts for: client number, status (`active`, `former`), opened and closed dates, notes, version |
+| `contact_merges` | One duplicate folded into a contact: its name, its client number if that went too, who and when |
 
 Migrations: `2026_12_15_130000_create_contacts_and_clients` and
 `2026_12_15_130100_seed_client_permissions`.
@@ -74,6 +75,29 @@ MySQL refuses a CHECK on a column a cascading foreign key uses.
 or (with 4+ digits) a phone number by its digits however it was typed. An
 unknown `kind` or `status` filter returns nothing rather than everything.
 
+**Merging (A04.8).** `ContactMergeService` keeps one contact, moves what points
+at the other and deletes it, in one transaction with its change log entries.
+
+- Core rules live here, but what points at a contact lives in many modules. Each
+  registers its columns with `ContactMergeRegistry` from `onLoad`, saying which
+  are part of a unique key (`onceIn`) and which rows may never change
+  (`fixedWhen`: issued bills, payments, trust ledgers).
+- **A new foreign key to `contacts` or `clients` must be registered.** A spec
+  compares the registry with the database's own keys, and at run time a merge
+  rolls back if anything still points at the record it is about to delete,
+  because a CASCADE or SET NULL would lose it silently.
+- When only the contact going is a client, its client record moves whole, so
+  bills and trust money do not change. When both are, the one going must have no
+  fixed records.
+- Bills, payments and trust ledgers are locked before they are checked, so a draft
+  being issued at that moment cannot slip through.
+- The ids of every row moved go in the change log as `contact_merge`, which
+  anyone walled off from a matter cannot read.
+- `contact_merges` keeps the old name and client number: `GET /clients?q=` finds
+  the kept client by it, and it is never given out again.
+- Refusals never name a matter, because the person merging may be walled off
+  from it.
+
 ## Endpoints
 
 All under `/api/v1`, routed through Core's `ApiRouteRegistry` in the module's
@@ -84,6 +108,7 @@ All under `/api/v1`, routed through Core's `ApiRouteRegistry` in the module's
 | `GET /contacts` (paged; `q`, `kind`, `status`), `GET /contacts/:id` | `contacts.view` |
 | `POST /contacts`, `PATCH /contacts/:id` | `contacts.manage` |
 | `DELETE /contacts/:id` (never a client) | `contacts.delete` |
+| `GET /contact-duplicates`, `GET /contact-merges?keepId=&goneId=` (what it would do), `POST /contact-merges` | `contacts.merge` |
 | `GET /contact-relationships?contactId=`, `GET /:id` | `contacts.view` |
 | `POST /contact-relationships`, `DELETE /:id` | `contacts.manage` |
 | `GET /clients` (paged; `q`, `status`), `GET /clients/:id` | `clients.view` |
@@ -96,6 +121,7 @@ All under `/api/v1`, routed through Core's `ApiRouteRegistry` in the module's
 | `contacts.view` | yes | yes |
 | `contacts.manage` | yes | yes |
 | `contacts.delete` | yes | no |
+| `contacts.merge` | yes | no |
 | `clients.view` | yes | yes |
 | `clients.manage` | yes | yes |
 
@@ -110,6 +136,9 @@ validation of both kinds, ABN/ACN rules, joint clients, relationship rules,
 former names and search, firm isolation, stale edits, staff permissions,
 client numbering, former clients, listing, and firm deletion.
 
+`ContactMergeApiSpec.cfc` (25 specs): what moves, names kept, money and legal
+holds refused, stale edits, firm isolation and likely duplicates.
+
 ## Screens
 
 In `web/src/modules/clients/`:
@@ -119,6 +148,8 @@ In `web/src/modules/clients/`:
   organisation, addresses, emails, phones, aliases, notes and status. A side
   panel shows the client record ("Make client", with an optional number, or
   "Mark former client"), and the relationships, with a search to add one.
+- **Possible duplicates** (`/contacts/duplicates`) and **Merge two contacts**
+  (`/contacts/merge?keep=&gone=`): side by side, with the result.
 - **Clients** (`/clients`): a paged list by name or number. A row opens the
   contact.
 
@@ -126,4 +157,3 @@ In `web/src/modules/clients/`:
 
 - Identity checks, authorities to instruct, intake and the conflict check
   were built in group 7: see [intake.md](intake.md).
-- **Merging duplicate contacts.**

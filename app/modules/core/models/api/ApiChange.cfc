@@ -76,6 +76,11 @@ component accessors="true" {
 		return ( variables.action ?: "" ) != "delete" && len( variables.beforeJson ?: "" ) > 2;
 	}
 
+	/** @side `before` or `after`; an empty struct when there was nothing */
+	struct function snapshot( required string side ){
+		return parsed( arguments.side == "before" ? ( variables.beforeJson ?: "" ) : ( variables.afterJson ?: "" ) );
+	}
+
 	private struct function parsed( required string json ){
 		if ( !len( trim( arguments.json ) ) || !isJSON( arguments.json ) ) {
 			return {};

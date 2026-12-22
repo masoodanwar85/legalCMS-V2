@@ -287,6 +287,35 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		return q.count();
 	}
 
+	/** Active users of the firm who hold a permission through any role. */
+	array function findUserIdsWithPermission( required numeric firmId, required string permissionSlug ){
+		return holders( arguments.firmId )
+			.join( "role_permissions AS rp", "rp.role_id", "ur.role_id" )
+			.join( "permissions AS p", "p.id", "rp.permission_id" )
+			.where( "p.slug", arguments.permissionSlug )
+			.values( "u.id" )
+			.map( ( id ) => javacast( "long", id ) );
+	}
+
+	/** Active users of the firm with this role. */
+	array function findUserIdsWithRole( required numeric firmId, required string roleSlug ){
+		return holders( arguments.firmId )
+			.join( "roles AS r", "r.id", "ur.role_id" )
+			.where( "r.slug", arguments.roleSlug )
+			.values( "u.id" )
+			.map( ( id ) => javacast( "long", id ) );
+	}
+
+	private function holders( required numeric firmId ){
+		return variables.query
+			.from( "user_roles AS ur" )
+			.join( "users AS u", "u.id", "ur.user_id" )
+			.select( [ "u.id" ] )
+			.distinct()
+			.where( "u.firm_id", arguments.firmId )
+			.where( "u.status", "active" );
+	}
+
 	array function findRolesForUser( required numeric userId ){
 		return variables.query
 			.from( "user_roles AS ur" )

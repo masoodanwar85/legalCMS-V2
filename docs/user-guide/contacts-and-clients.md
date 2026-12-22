@@ -8,20 +8,22 @@ Joint clients, such as spouses, are always two separate contacts, linked by a
 relationship.
 
 **Permissions:** View contacts, Manage contacts, View clients, Manage clients,
-and View or Record identity checks. Deleting needs **Delete contacts**.
+and View or Record identity checks. Deleting needs **Delete contacts**,
+and merging needs **Merge duplicate contacts**.
 
 ## Screens
 
 | Screen | What it shows |
 | --- | --- |
 | Clients › Contacts | Everyone, searchable by name, former name, email or phone |
+| Clients › Contacts › Find duplicates | Contacts that may have been recorded twice |
 | Clients › Clients | Only clients, searchable by name or client number |
 | A contact's page | Details, addresses, email and phone, other names, client status, relationships and identity checks |
 
 ## Add a contact
 
-Search first, to avoid a duplicate: duplicates cannot be merged yet. To add many at
-once, [import them](importing-your-data.md).
+Search first, to avoid a duplicate ([merge one](#merge-a-duplicate) if it happens). To
+add many at once, [import them](importing-your-data.md).
 
 1. Open Clients › Contacts and choose **New contact**.
 2. Choose **Person** or **Organisation**. This cannot be changed later.
@@ -72,8 +74,13 @@ Read it as a sentence: "Jane Citizen *is* director *of* Citizen Pty Ltd".
 3. Enter the date, how it was done, the outcome and the **Standard followed**.
 4. If a document was seen, choose its type and enter the issuer, number and
    expiry. **Only the last four characters of the number are kept.**
-5. Set **Review by** if your firm wants to check again later.
+5. Set **Review by** if your firm wants to check again later. Whoever did the
+   check is reminded 30 and 7 days before, and on the day, by
+   [email](getting-started.md#reminder-emails) and on the dashboard.
 6. Choose **Record**.
+
+Recording a newer check of the same contact stops the old one's reminders. If the
+person who did it can no longer sign in, the firm's owners are reminded instead.
 
 A check cannot be edited or deleted. If you made a mistake, record a new one.
 The software records what was done; it does not say whether a check is required
@@ -93,7 +100,46 @@ person's own page shows the same under **May instruct for**.
   Someone named on a matter under a [legal hold](matters.md#place-a-legal-hold)
   cannot be deleted.
 
-## Not available yet
+## Merge a duplicate
 
-- Merging duplicate contacts.
-- Reminders when an identity check is due for review.
+For one person or organisation recorded twice, which often shows up after an
+[import](importing-your-data.md). **A merge cannot be undone.**
+
+1. Open Clients › Contacts and choose **Find duplicates**. It lists contacts with
+   the same name, former name, alias, ABN or ACN.
+2. Choose **Compare** on a pair. To merge two that are not listed, open the one to
+   keep, choose **Merge a duplicate** and search for the other.
+3. Check the **Afterwards** column. Choose **Swap** to keep the other one instead.
+4. Choose **Merge**, then confirm.
+
+What happens:
+
+- The kept contact's own answers win. The other's fill only what was blank.
+- Addresses, emails, phones and notes from both are kept.
+- Every name the other went by becomes an **Also known as** name, so a conflict
+  check still finds it.
+- Matters, enquiries, documents, relationships, identity checks and court
+  proceedings move to the kept contact, and the other is deleted.
+- If both were clients, the kept one's client number stays. Searching Clients
+  for the old number still finds them, and no new client can be given it.
+- The contact's page says what was merged into it, by whom and when. The
+  [change log](firm-staff-and-access.md#see-who-changed-what) has everything both
+  contacts said before.
+
+It is refused, with the reason, when:
+
+- their dates of birth or death, ABNs or ACNs differ, or they are recorded as
+  related to each other. If that is a mistake, correct it first;
+- the one to be deleted has issued bills, payments or trust money under its own
+  client number, because those cannot be changed. Keep that one instead. If both
+  have them, they cannot be merged;
+- both are named on the same matter, engagement or court proceeding. Take one
+  off first;
+- both have the same relationship or authority with the same contact, but with
+  different details. Remove the wrong one first;
+- the one to be deleted is on a matter under a
+  [legal hold](matters.md#place-a-legal-hold).
+
+**Two people can share a name.** Give each their date of birth, or record how they
+are related, and the pair leaves the list. Never merge spouses, or a parent and
+child of the same name.

@@ -73,6 +73,7 @@ component singleton {
 			"reviewOn"   : reader.readDate( reader.valueOf( arguments.input, "reviewOn" ), "reviewOn", error ),
 			"notes"      : reader.readText( reader.valueOf( arguments.input, "notes" ), "notes", 5000, error ),
 			"verifiedBy" : left( reader.valueOf( arguments.user, "name", "" ), 150 ),
+			"recordedBy" : val( reader.valueOf( arguments.user, "id", 0 ) ),
 			"staffId"    : reader.readId( reader.valueOf( arguments.input, "staffId", 0 ), "staffId", error )
 		};
 

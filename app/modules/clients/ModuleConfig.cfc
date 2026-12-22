@@ -29,8 +29,31 @@ component {
 
 	function onLoad(){
 		wirebox
+			.getInstance( "ReminderRegistry@core" )
+			.register( "identity", wirebox.getInstance( "IdentityReminders@clients" ), true );
+
+		// Not enquiries, consultations or conflict checks: those can name a matter.
+		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "contact", "client", "contact_relationship", "contact_authority", "contact_verification" ] );
+
+		wirebox
+			.getInstance( "ContactMergeRegistry@clients" )
+			.pointsAtContact( table = "contact_relationships", column = "contact_id" )
+			.pointsAtContact( table = "contact_relationships", column = "related_contact_id" )
+			.pointsAtContact( table = "contact_authorities", column = "organisation_contact_id" )
+			.pointsAtContact( table = "contact_authorities", column = "person_contact_id" )
+			.pointsAtContact( table = "contact_verifications", column = "contact_id" )
+			.pointsAtContact( table = "contact_merges", column = "kept_contact_id" )
+			.pointsAtContact( table = "conflict_matches", column = "contact_id" )
+			.pointsAtContact( table = "enquiry_parties", column = "contact_id" )
+			.pointsAtClient( table = "enquiry_parties", column = "client_id" );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "contacts", module = "clients", handler = "ContactsApi" )
+			.resource( name = "contact-merges", module = "clients", handler = "ContactMergesApi", only = "index,create" )
+			.resource( name = "contact-duplicates", module = "clients", handler = "ContactDuplicatesApi", singular = true, only = "show" )
 			.resource(
 				name    = "contact-relationships",
 				module  = "clients",

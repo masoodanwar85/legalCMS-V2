@@ -15,6 +15,7 @@ import { listContacts, type ContactSummary } from '../api'
 const auth = useAuthStore()
 const router = useRouter()
 const canCreate = computed(() => auth.can('contacts.manage'))
+const canMerge = computed(() => auth.can('contacts.merge'))
 
 const rows = ref<ContactSummary[]>([])
 const total = ref(0)
@@ -78,12 +79,22 @@ onMounted(load)
   <div class="page">
     <header class="head">
       <h1>Contacts</h1>
-      <Button
-        v-if="canCreate"
-        label="New contact"
-        icon="pi pi-plus"
-        @click="router.push({ name: 'contact-new' })"
-      />
+      <div class="actions">
+        <Button
+          v-if="canMerge"
+          label="Find duplicates"
+          icon="pi pi-clone"
+          severity="secondary"
+          text
+          @click="router.push({ name: 'contact-duplicates' })"
+        />
+        <Button
+          v-if="canCreate"
+          label="New contact"
+          icon="pi pi-plus"
+          @click="router.push({ name: 'contact-new' })"
+        />
+      </div>
     </header>
 
     <form class="filters" @submit.prevent="refilter">

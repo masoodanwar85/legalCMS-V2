@@ -15,6 +15,7 @@ import {
 } from '@/modules/calendar/api'
 import { dueBadge, listTasks } from '@/modules/workflow/api'
 import { formatMoney, invoiceTotals } from '@/modules/billing/api'
+import { listRenewals } from '@/modules/admin/api'
 import { isDebit, sydneyToday, trustTotals } from '@/modules/trust/api'
 
 /**
@@ -34,6 +35,7 @@ const sees = computed(() => ({
   tasks: auth.can('tasks.view'),
   bills: auth.can('billing.view'),
   trust: auth.can('trust.view'),
+  renewals: auth.can('staff.view') || auth.can('identity.view'),
 }))
 const seesNothing = computed(() => !Object.values(sees.value).some(Boolean))
 
@@ -121,6 +123,21 @@ async function myTasks(): Promise<List> {
   }
 }
 
+/** All of them: no other page lists these. */
+async function renewals(): Promise<List> {
+  const items = await listRenewals()
+  return {
+    total: items.length,
+    rows: items.map((r, index) => ({
+      key: index,
+      to: r.path,
+      title: r.title,
+      detail: [r.when, r.context].filter(Boolean).join(' · '),
+      tags: r.overdue ? [{ label: 'Overdue', severity: 'danger' }] : [],
+    })),
+  }
+}
+
 const invoices = (n: number) => `${n} ${n === 1 ? 'invoice' : 'invoices'}`
 </script>
 
@@ -199,6 +216,20 @@ const invoices = (n: number) => `${n} ${n === 1 ? 'invoice' : 'invoices'}`
             Covers matters you are responsible for. Owners also see matters with no responsible
             lawyer.
           </p>
+        </template>
+      </DashboardPanel>
+
+      <DashboardPanel
+        v-if="sees.renewals"
+        title="Renewals and reviews"
+        icon="pi pi-refresh"
+        :load="renewals"
+      >
+        <template #default="{ data }">
+          <DashboardList
+            v-bind="data"
+            empty="No practising certificate or identity check needs your attention."
+          />
         </template>
       </DashboardPanel>
 

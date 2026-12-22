@@ -30,7 +30,7 @@ another firm and deleting a firm takes everything with it. Optional links
 | `conflict_matches` | What the run found, as a snapshot: the party, why it matched, the name matched, a detail line, and the contact's client number and status at the time. |
 | `conflict_decisions` | The lawyer's decision: no conflict, act with consent, or cannot act, with reasons, who and when. Insert-only; the newest counts. |
 | `conflict_consents` | Consents recorded where the decision is "act with consent": who gave it, when, how, a reference. |
-| `contact_verifications` | One identity check of a contact: date, method, the standard followed (free text), outcome, provider, who recorded it, a review date, notes. Insert-only. |
+| `contact_verifications` | One identity check of a contact: date, method, the standard followed (free text), outcome, provider, who recorded it, a review date, notes. Insert-only. `IdentityReminders@clients` reminds whoever did it 30 and 7 days before `review_on` and on the day, unless a newer check exists. |
 | `contact_verification_documents` | Documents seen in a check: type, issuer, **only the last four characters** of the number, expiry. |
 | `contact_authorities` | A person's authority to instruct for an organisation (director, secretary, authorised officer, attorney, trustee, partner, other), with evidence and dates. Unique per firm, organisation, person and type. |
 
@@ -159,5 +159,5 @@ grouping, reason labels, the next step shown on an enquiry, and last-four.
 
 - `intake_answers`: per matter type intake questions.
 - Creating the matter on conversion (the matters group).
-- Reminders for `review_on` and for urgent dates (the workflow group).
+- Reminders for urgent dates.
 - Web intake forms for the public.

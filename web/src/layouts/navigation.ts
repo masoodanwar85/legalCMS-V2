@@ -177,6 +177,12 @@ export const NAVIGATION: NavEntry[] = [
     items: [
       { label: 'Users', icon: 'pi pi-users', route: '/admin/users', permission: 'users.view' },
       { label: 'Roles', icon: 'pi pi-shield', route: '/admin/roles', permission: 'roles.view' },
+      {
+        label: 'Change log',
+        icon: 'pi pi-history',
+        route: '/admin/change-log',
+        permission: 'audit.view',
+      },
     ],
   },
   {

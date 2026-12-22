@@ -51,7 +51,7 @@ at the end of their table. Database tables are tracked separately in
 | [E01 Wills and estate planning](#e01-wills-and-estate-planning) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md) |
 | [E02 Probate](#e02-probate) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md#follow-a-probate-application) |
 | [E03 Estate administration](#e03-estate-administration) | 🟡 | [Wills and estates](user-guide/wills-and-estates.md#record-assets-and-debts) |
-| [D03 Audit](#d03-audit) | 🟡 | |
+| [D03 Audit](#d03-audit) | ✅ | [Firm, staff and access](user-guide/firm-staff-and-access.md#see-who-changed-what) |
 | [F03 Reports](#f03-reports) | 🟡 | [Reports](user-guide/reports.md) |
 | [G01 AI foundation](#g01-ai-foundation) | 🟡 | [AI providers](user-guide/ai-providers.md) |
 | [Everything else in the plan](#modules-not-started) | ⬜ | |
@@ -82,7 +82,7 @@ at the end of their table. Database tables are tracked separately in
 | A02.2 | Staff in several offices and departments | ✅ | |
 | A02.3 | Practising certificates kept as history | ✅ | |
 | A02.4 | Inactive staff keep their past work | ✅ | |
-| A02.5 | Reminders before a certificate expires | ⬜ | Needs A07 |
+| A02.5 | Reminders before a certificate expires | ✅ | 60, 30 and 7 days before, and on the day it has expired, to the holder and to everyone who can update staff |
 | A02.6 | Dated history of office and department moves | ⬜ | |
 
 ### A03 Users and access
@@ -110,8 +110,8 @@ at the end of their table. Database tables are tracked separately in
 | A04.5 | Archive; delete only if never a client | ✅ | Nor while on a matter under a legal hold |
 | A04.6 | Identity checks, keeping only the last four characters | ✅ | |
 | A04.7 | Who may instruct for an organisation | ✅ | |
-| A04.8 | Merge duplicate contacts | ⬜ | |
-| A04.9 | Reminders when an identity check is due for review | ⬜ | Needs A07 |
+| A04.8 | Merge duplicate contacts | ✅ | With a list of likely duplicates. Owners, and roles given Merge duplicate contacts. Cannot be undone. Two client records that both have bills or trust money cannot be merged |
+| A04.9 | Reminders when an identity check is due for review | ✅ | 30 and 7 days before, and on the day, to whoever did the check |
 
 ### A05 Clients
 
@@ -139,7 +139,7 @@ at the end of their table. Database tables are tracked separately in
 
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
-| A07.1 | Task and deadline reminders by email, sent once | ✅ | One email a morning per person, in the firm's time zone. Needs SMTP settings on the server |
+| A07.1 | Reminders by email, sent once: tasks, deadlines, practising certificates, identity checks | ✅ | One email a morning per person, in the firm's time zone. Needs SMTP settings on the server |
 | A07.2 | Turn reminder emails off for yourself | ✅ | On your profile |
 | A07.3 | A failed email is tried again | ✅ | Hourly, up to five tries |
 | A07.4 | Inbox of notifications in the app | ⬜ | Reminders show in Tasks and Deadlines |
@@ -413,7 +413,7 @@ at the end of their table. Database tables are tracked separately in
 | E03.6 | Hand an asset over as it is | ✅ | Pending a lawyer's review: unpaid debts do not block handing an asset over. The form shows what is owed |
 | E03.7 | Sell part of an asset | ⬜ | Record it as two assets |
 | E03.8 | Fill in beneficiaries from the will | ⬜ | |
-| E03.9 | Printed estate account for beneficiaries | ⬜ | |
+| E03.9 | Printed estate account for beneficiaries | ✅ | A PDF for everyone, or one beneficiary's copy that names no other. As it stands today. Not a court form: what it must show by law needs checking by a lawyer |
 | E03.10 | Tax, interest and commission | ⬜ | Needs legal checking |
 
 ## Governance
@@ -423,7 +423,7 @@ at the end of their table. Database tables are tracked separately in
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
 | D03.1 | Every change logged: who, when, before and after | ✅ | |
-| D03.2 | Screen to read the log | ⬜ | |
+| D03.2 | Screen to read the log | ✅ | Access › Change log. Owners, and roles given View the change log. Leaves out what an ethical wall hides |
 | D03.3 | Log entry saved in the same step as a money posting | ✅ | If the entry cannot be saved, nothing is posted. Other changes are still logged just after they are saved |
 
 ## Reports
@@ -485,6 +485,10 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | Print an estate's account for its beneficiaries, or a copy for one of them. Needs a restart | E03.9 |
+| 22 Dec 2026 | Merge duplicate contacts, with a list of likely ones and a comparison first. Needs `box migrate up` and a restart | A04.8 |
+| 22 Dec 2026 | A screen showing who changed what, with the values before and after, for owners and roles given View the change log. Needs `box migrate up` and a restart | D03.2 |
+| 22 Dec 2026 | Reminders by email and on the dashboard before practising certificates end and when identity checks fall due. Needs `box migrate up` and a restart | A02.5, A04.9, A07.1, F05 |
 | 22 Dec 2026 | Reports: unpaid bills by age, time per person and matters by status, each with an Excel file. The first two are for owners and roles given View money reports. Needs `box migrate up` and a restart | F03 |
 | 22 Dec 2026 | Invoices as PDFs, emailed to the client; choose which work goes on a bill; correct or write off time on screen. Needs `box migrate up` | C02.3, C04.5, C04.6 |
 | 22 Dec 2026 | Import a firm's existing contacts, clients and open matters from an Excel template, with preview and undo. Needs `box migrate up` and a server restart (a data source setting changed) | A01.11, B04.1 |

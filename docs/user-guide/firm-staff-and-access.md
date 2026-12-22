@@ -18,6 +18,7 @@ what they can do.
 | Firm › Import data | [Bringing in your existing records](importing-your-data.md) |
 | Access › Users | Everyone who can sign in, with their roles |
 | Access › Roles | Each role, how many permissions it has and how many users hold it |
+| Access › Change log | [Who changed what](#see-who-changed-what), and when |
 
 ## Change the firm's details
 
@@ -57,8 +58,14 @@ Their past work stays under their name.
 3. Enter the jurisdiction, the category as shown on the certificate, the
    number, **Valid from** and **Valid to**, and any conditions. Choose **Save**.
 
-Add a new certificate at each renewal; do not change the old one. The software
-does not remind you when a certificate is about to expire.
+Add a new certificate at each renewal; do not change the old one.
+
+The person, and everyone who can update staff, is reminded 60, 30 and 7 days
+before a certificate ends and again once it has expired, by
+[email](getting-started.md#reminder-emails) and on the dashboard. Reminders stop
+when a later certificate for the same jurisdiction is added, or when the person
+is made inactive. These days are the software's choice: your regulator's renewal
+date may be earlier.
 
 ## Give someone a login
 
@@ -149,6 +156,27 @@ Every firm starts with two roles. **Owner** always has every permission and
 cannot be changed or deleted. **Staff** has the everyday permissions marked
 below. A person with several roles has the permissions of all of them.
 
+## See who changed what
+
+Every change anyone makes, on screen or through an integration, is recorded and
+cannot be edited.
+
+1. Open Access › Change log. The newest change is first.
+2. Narrow it by person, kind of record, what happened, or dates. Dates are in the
+   firm's time zone.
+3. Choose **Details** on a row to see each value before and after, and to open
+   the record.
+
+Only owners can open it, until a role is given *View the change log*. **Think
+before giving that to a role:** the log shows changes to every kind of record,
+bills and trust money included, even ones the role cannot otherwise open.
+
+If an [ethical wall](matters.md) keeps you out of a matter, changes to it are
+left out, along with any change that names it or that might concern it. A note
+at the top says so.
+
+Reading a record is not logged, only changing it.
+
 ## Every permission
 
 "Staff" shows what the starting staff role has.
@@ -169,10 +197,12 @@ below. A person with several roles has the permissions of all of them.
 | | Delete users | Nothing yet: users are deactivated instead | |
 | Roles | View roles | See roles and their permissions | ✓ |
 | | Create roles, Update roles, Delete roles | Manage roles | |
+| Change log | View the change log | See [who changed what](#see-who-changed-what), in every kind of record | |
 | Setup | View setup data | See matter types, stages, fields and numbering | ✓ |
 | | Manage setup data | Change them | |
 | Contacts | View contacts, Manage contacts | See, add and change contacts | ✓ |
 | | Delete contacts | Delete a contact who has never been a client | |
+| | Merge duplicate contacts | Find contacts recorded twice and [merge them](contacts-and-clients.md#merge-a-duplicate) | |
 | Clients | View clients, Manage clients | See clients, make a contact a client, mark one former | ✓ |
 | Intake | View enquiries, Manage enquiries | Take enquiries and run conflict checks | ✓ |
 | | Decide conflict checks | Record the lawyer's decision on a check | |

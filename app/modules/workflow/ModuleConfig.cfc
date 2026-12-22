@@ -33,6 +33,11 @@ component {
 		wirebox.getInstance( "ReminderRegistry@core" ).register( "tasks", wirebox.getInstance( "TaskReminders@workflow" ) );
 
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "workflow_template", "workflow_version", "workflow_stage", "workflow_step", "workflow_dependency" ] )
+			.registerMatterTypes( [ "task" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "workflow-templates", module = "workflow", handler = "WorkflowTemplatesApi" )
 			.resource(

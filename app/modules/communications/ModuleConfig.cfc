@@ -31,6 +31,14 @@ component {
 
 	function onLoad(){
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerMatterTypes( [ "communication" ] );
+
+		wirebox
+			.getInstance( "ContactMergeRegistry@clients" )
+			.pointsAtContact( table = "communication_participants", column = "contact_id" );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "communications",

@@ -195,6 +195,21 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		).n );
 	}
 
+	/** @return `[ { id, words : [ number, title ] } ]` for each matter a wall hides from this viewer */
+	array function listHiddenFrom( required numeric firmId, required numeric viewerId ){
+		var params = wallParams( arguments.viewerId );
+
+		params[ "firmId" ] = { value : arguments.firmId, cfsqltype : "cf_sql_bigint" };
+
+		return queryExecute(
+			"SELECT m.id, m.matter_number, m.title FROM matters m WHERE m.firm_id = :firmId AND NOT ( 1 = 1 " & wallClause() & " )",
+			params,
+			{ returntype : "array" }
+		).map( function( row ){
+			return { "id" : javacast( "long", row.id ), "words" : [ row.matter_number, row.title ] };
+		} );
+	}
+
 	/**
 	 * Of these matter ids, the ones with no wall of any kind. For a count
 	 * shown to everyone on another matter: a walled matter must not be given

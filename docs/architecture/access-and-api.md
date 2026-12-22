@@ -155,7 +155,8 @@ firms with two separate accounts.
 
 - Core sends, and cannot know what a task or deadline is, so modules register
   a source with `ReminderRegistry` from `onLoad` (`TaskReminders@workflow`,
-  `DeadlineReminders@calendar`). A source lists a firm's reminders due on a
+  `DeadlineReminders@calendar`, `CertificateReminders@core`,
+  `IdentityReminders@clients`). A source lists a firm's reminders due on a
   local day, each with a key naming its date and the users it is for, having
   already left out anyone a matter's wall hides it from.
 - `ReminderEmailService.run` is scheduled hourly. Per active firm, from
@@ -166,8 +167,35 @@ firms with two separate accounts.
   row is claimed by a conditional UPDATE to `sending`, so two runs or two
   servers cannot both send it; a failed send is retried up to five times; a
   claim left over an hour (a crash mid-send) can be taken again.
+- A source for something with a lead time works out with `DueStage@core` which
+  step (60, 30, 7 days, overdue) a date has reached. The step is in the key, so
+  each is emailed once, and a run missed for days sends only the latest.
+- Sources registered with `onDashboard` also answer `GET /api/v1/renewals` (any
+  signed-in user, their own only) for the dashboard, whether or not that person
+  gets emails.
 - An opted-out person gets no delivery rows, so turning emails back on sends
   what is due from then, not a backlog.
+
+### Reading the change log (D03.2)
+
+| Endpoint | Permission | Notes |
+| --- | --- | --- |
+| `GET /api/v1/change-log` | `audit.view` | Paged, newest first. `userId`, `resourceType`, `resourceId`, `action`, `from`, `to` (days in the firm's time zone) |
+| `GET /api/v1/change-log/:id` | `audit.view` | One entry with `before` and `after` |
+| `GET /api/v1/change-log-choices` | `audit.view` | People and kinds to filter by, the time zone, and `limited` |
+
+- The log holds copies of records, so it must hide what they would. Someone with
+  no matter hidden from them reads everything. For anyone else,
+  `ChangeLogAccess@core` keeps an entry only if its type is registered as never
+  about a matter (`registerOpen`), or as naming its one matter in every snapshot
+  (`registerMatterTypes`) and neither snapshot names a hidden one, by id, number
+  or title. Anything else is withheld.
+- **A module that logs a new `resource_type` should register it.** Forgetting
+  hides those entries from walled users; it never leaks them.
+- The rule is in the SQL, not applied to a fetched page, so counts and paging
+  give nothing away.
+- `audit.view` shows records the role may not otherwise open. That is what it is
+  for, and why only owners start with it.
 
 ## 4. The API boundary: `ApiHandler`
 

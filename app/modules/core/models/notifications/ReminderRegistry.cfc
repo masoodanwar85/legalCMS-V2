@@ -11,7 +11,8 @@
  *
  *   string function heading()                 e.g. "Tasks", above its items
  *   string function permission()              the permission a person needs to
- *                                             be sent them, e.g. "tasks.view"
+ *                                             be sent them, e.g. "tasks.view";
+ *                                             "" when who it is for is enough
  *   array  function dueFor( firmId, today )   the firm's reminders due on that
  *                                             local day (`yyyy-mm-dd`):
  *       { key      : "task:12:2026-12-21"  unique, and names the date, so a
@@ -22,16 +23,33 @@
  *         title    : "Draft the will"
  *         when     : "Due Wed 23 Dec 2026"
  *         context  : "M-0042 Will for Wren"  or ""
- *         path     : "/tasks/12"           in the web app }
+ *         path     : "/tasks/12"           in the web app
+ *         overdue  : true }                 dashboard sources only
  */
 component singleton {
 
-	variables.sources = [:];
+	variables.sources   = [:];
+	variables.dashboard = {};
 
-	function register( required string name, required any source ){
-		variables.sources[ arguments.name ] = arguments.source;
+	/** @onDashboard List its reminders on the dashboard too: for one with no page of its own. */
+	function register( required string name, required any source, boolean onDashboard = false ){
+		variables.sources[ arguments.name ]   = arguments.source;
+		variables.dashboard[ arguments.name ] = arguments.onDashboard;
 
 		return this;
+	}
+
+	/** Only the sources registered for the dashboard, in order. */
+	struct function getDashboardSources(){
+		var shown = [:];
+
+		for ( var name in variables.sources ) {
+			if ( variables.dashboard[ name ] ) {
+				shown[ name ] = variables.sources[ name ];
+			}
+		}
+
+		return shown;
 	}
 
 	/** In the order registered, so an email's sections keep their order. */

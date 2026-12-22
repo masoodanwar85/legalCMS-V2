@@ -50,8 +50,14 @@ responsible for, you get an email that morning (from 7 am in your firm's time
 zone) listing everything that came due. Each reminder is emailed once. If a
 task gets a new reminder date, or a deadline moves, you are reminded again.
 
+You are also emailed before a
+[practising certificate](firm-staff-and-access.md#record-a-practising-certificate)
+of yours ends, and before an
+[identity check](contacts-and-clients.md#record-an-identity-check) you did is due
+for review.
+
 To stop them, choose your name at the top right and turn off **Email me my
-reminders**. Reminders still show in Tasks and Deadlines. If the card says the
+reminders**. Reminders still show in Tasks and Deadlines and on the dashboard. If the card says the
 server cannot send email, reminders show on screen only until an
 administrator sets that up.
 
@@ -86,6 +92,7 @@ link under a box for the full list.
 | **My hearings, next 4 weeks** | Listed hearings where you are the person appearing | `calendar.view` and `proceedings.view` |
 | **My tasks** | Open tasks assigned to you, by due date | `tasks.view` |
 | **Nobody assigned** | On matters you are the responsible lawyer for (and for an owner, also matters with no responsible lawyer who can sign in): open deadlines with nobody responsible, and hearings in the next 3 months with nobody appearing. Someone marked inactive counts as nobody | `calendar.view`; hearings also need `proceedings.view` |
+| **Renewals and reviews** | Practising certificates about to end or already expired, and identity checks due for review: the ones you are reminded about by email | `staff.view` or `identity.view` |
 | **Unpaid bills** | What clients owe on issued invoices, and how much is past its due date | `billing.view` |
 | **Held in trust** | What the trust ledgers hold, for each account when there are several, and a warning if a ledger is in debit | `trust.view` |
 

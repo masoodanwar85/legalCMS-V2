@@ -75,6 +75,11 @@ component {
 			.registerFiles( "documents", ( firmId ) => documentService.exportableFiles( firmId ) );
 
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerOpen( [ "document_template", "clause" ] )
+			.registerMatterTypes( [ "document", "generation_run" ] );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "documents",

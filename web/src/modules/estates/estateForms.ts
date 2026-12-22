@@ -1,6 +1,7 @@
 import { formatMoney, labelOf } from '@/modules/billing/api'
 import { sydneyToday } from '@/modules/trust/api'
 import {
+  downloadAccount,
   ASSET_KINDS,
   DEBT_STATUSES,
   ENTITLEMENT_BASES,
@@ -507,3 +508,31 @@ export const reverseForm = (journal: Journal): FormSpec => ({
   danger: true,
   save: (input, key) => reverseJournal(journal.id, { ...input, version: journal.version }, key),
 })
+
+/** Whose copy of the account to print. Someone entitled to several things is listed once. */
+export const printForm = (estate: Estate): FormSpec => {
+  const people = estate.entitlements.filter(
+    (e, i, all) => !e.contactId || all.findIndex((o) => o.contactId === e.contactId) === i,
+  )
+  return {
+    title: 'Print for beneficiaries',
+    intro:
+      'A PDF of the account as it stands today. Entries that were reversed are left out. Read it before you send it: it prints the descriptions as they were typed. It is not a court form.',
+    fields: [
+      {
+        name: 'copyFor',
+        label: 'Whose copy',
+        kind: 'choice',
+        choices: [
+          { label: 'Everyone: names each beneficiary', value: 'all' },
+          ...people.map((e) => ({ label: `${e.beneficiaryName} only`, value: e.id })),
+        ],
+        hint: 'One person’s copy shows what the others were given as a single total.',
+      },
+    ],
+    values: { copyFor: 'all' },
+    submitLabel: 'Download',
+    save: (input) =>
+      downloadAccount(estate.id, input.copyFor === 'all' ? null : Number(input.copyFor)),
+  }
+}

@@ -66,6 +66,8 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				// Every spec starts with nothing waiting, so counts are its own.
 				queryExecute( "UPDATE tasks SET remind_on = NULL WHERE firm_id IN ( :a, :b )", { a : firm.getId(), b : other.getId() } );
 				queryExecute( "UPDATE deadlines SET remind_days_before = NULL WHERE firm_id IN ( :a, :b )", { a : firm.getId(), b : other.getId() } );
+				queryExecute( "DELETE FROM practising_certificates WHERE firm_id IN ( :a, :b )", { a : firm.getId(), b : other.getId() } );
+				queryExecute( "DELETE FROM contact_verifications WHERE firm_id IN ( :a, :b )", { a : firm.getId(), b : other.getId() } );
 				queryExecute( "DELETE FROM notification_preferences WHERE firm_id IN ( :a, :b )", { a : firm.getId(), b : other.getId() } );
 				variables.mailMock = createEmptyMock( "core.models.mail.MailService" ).$( "send", "sent" ).$( "isConfigured", true );
 				service.$property( propertyName = "mail", mock = mailMock );
@@ -237,10 +239,165 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				)[ 1 ].n ).toBe( 0 );
 			} );
 
+			describe( "practising certificates", function(){
+
+				it( "reminds the holder and whoever keeps staff records, once at each step, and shows it on their dashboards", function(){
+					newCertificate( lawyerB.id, inDays( 40 ) );
+
+					// The clerk holds it; the owner may change staff records.
+					expect( service.sendForFirm( firm, today ) ).toBe( 2 );
+					expect( mailMock.$callLog().send.map( ( m ) => m.to ).sort( "text" ) ).toBe( [ clerk.getEmail(), owner.getEmail() ] );
+					expect( mailMock.$callLog().send[ 1 ].body ).toInclude( "Bailey Boss: NSW practising certificate" );
+					expect( mailMock.$callLog().send[ 1 ].body ).toInclude( "in 40 days" );
+					expect( mailMock.$callLog().send[ 1 ].body ).toInclude( "/admin/staff?person=#lawyerB.id#" );
+
+					expect( service.sendForFirm( firm, today ) ).toBe( 0 );
+					expect( service.sendForFirm( firm, inDays( 5 ) ) ).toBe( 0 );
+					expect( service.sendForFirm( firm, inDays( 10 ) ) ).toBe( 2 );
+					expect( service.sendForFirm( firm, inDays( 35 ) ) ).toBe( 2 );
+					expect( service.sendForFirm( firm, inDays( 40 ) ) ).toBe( 0 );
+					expect( service.sendForFirm( firm, inDays( 41 ) ) ).toBe( 2 );
+					expect( mailMock.$callLog().send.last().body ).toInclude( "Expired: was valid to" );
+					expect( service.sendForFirm( firm, inDays( 90 ) ) ).toBe( 0 );
+
+					for ( var token in [ ownerToken, clerkToken ] ) {
+						var shown = call( "/api/v1/renewals", "GET", {}, token );
+
+						expect( shown.status ).toBe( 200, serializeJSON( shown.body ) );
+						expect( shown.body.data.len() ).toBe( 1 );
+						expect( shown.body.data[ 1 ].title ).toInclude( "Bailey Boss" );
+						expect( shown.body.data[ 1 ].overdue ).toBeFalse();
+						expect( shown.body.data[ 1 ] ).notToHaveKey( "userIds" );
+					}
+				} );
+
+				it( "does not show one person's certificate to a colleague who does not keep staff records", function(){
+					newCertificate( lawyerA.id, inDays( 5 ) );
+
+					expect( service.sendForFirm( firm, today ) ).toBe( 1 );
+					expect( mailMock.$callLog().send[ 1 ].to ).toBe( owner.getEmail() );
+					expect( call( "/api/v1/renewals", "GET", {}, clerkToken ).body.data ).toBeEmpty();
+				} );
+
+				it( "says nothing too early, once it is renewed, or about someone who has left", function(){
+					newCertificate( lawyerA.id, inDays( 61 ) );
+					expect( service.sendForFirm( firm, today ) ).toBe( 0 );
+
+					newCertificate( lawyerB.id, inDays( 20 ) );
+					newCertificate( lawyerB.id, inDays( 385 ) );
+					expect( service.sendForFirm( firm, today ) ).toBe( 0 );
+
+					// Another state's certificate is not a renewal of this one.
+					newCertificate( lawyerB.id, inDays( 10 ), "VIC" );
+					expect( service.sendForFirm( firm, today ) ).toBe( 2 );
+
+					var leaver = staffRecords.insert( firm.getId(), { firstName : "Lee", lastName : "Leaver", status : "inactive" } );
+
+					newCertificate( leaver.id, inDays( 3 ) );
+					expect( service.sendForFirm( firm, today ) ).toBe( 0 );
+				} );
+
+				it( "never crosses to another firm, and needs a sign-in", function(){
+					newCertificate( lawyerA.id, inDays( 5 ) );
+
+					expect( service.sendForFirm( other, today ) ).toBe( 0 );
+					expect( call( "/api/v1/renewals", "GET", {}, otherOwnerToken, TWO ).body.data ).toBeEmpty();
+					expect( call( "/api/v1/renewals" ).status ).toBe( 401 );
+				} );
+
+			} );
+
+			describe( "identity checks", function(){
+
+				it( "reminds whoever recorded the check, and nobody else", function(){
+					var contact = newContact( "Ivy Identity" );
+
+					newCheck( contact.id, inDays( 20 ), clerkToken );
+
+					expect( service.sendForFirm( firm, today ) ).toBe( 1 );
+					expect( mailMock.$callLog().send[ 1 ].to ).toBe( clerk.getEmail() );
+					expect( mailMock.$callLog().send[ 1 ].body ).toInclude( "Ivy Identity: identity check" );
+					expect( mailMock.$callLog().send[ 1 ].body ).toInclude( "/contacts/#contact.id#" );
+					expect( service.sendForFirm( firm, today ) ).toBe( 0 );
+
+					expect( call( "/api/v1/renewals", "GET", {}, clerkToken ).body.data.len() ).toBe( 1 );
+					expect( call( "/api/v1/renewals", "GET", {}, ownerToken ).body.data ).toBeEmpty();
+				} );
+
+				it( "goes to the staff member named on the check, and to the owners when nobody else can act", function(){
+					newCheck( newContact( "Nora Named" ).id, inDays( 5 ), clerkToken, lawyerA.id );
+					expect( service.sendForFirm( firm, today ) ).toBe( 1 );
+					expect( mailMock.$callLog().send[ 1 ].to ).toBe( owner.getEmail() );
+
+					// As a check recorded before the recorder was kept.
+					queryExecute( "UPDATE contact_verifications SET staff_id = NULL, recorded_by_user_id = NULL, review_on = :d WHERE firm_id = :f", { d : inDays( -1 ), f : firm.getId() } );
+					expect( service.sendForFirm( firm, today ) ).toBe( 1 );
+					expect( mailMock.$callLog().send[ 2 ].to ).toBe( owner.getEmail() );
+					expect( mailMock.$callLog().send[ 2 ].body ).toInclude( "Overdue: review was due" );
+				} );
+
+				it( "stops once the contact is checked again or archived, but not after a failed check", function(){
+					var contact = newContact( "Rae Repeat" );
+
+					newCheck( contact.id, inDays( 5 ), clerkToken );
+					newCheck( contact.id, "", clerkToken, 0, "not_verified" );
+					expect( service.sendForFirm( firm, today ) ).toBe( 1 );
+
+					newCheck( contact.id, "", clerkToken );
+					expect( call( "/api/v1/renewals", "GET", {}, clerkToken ).body.data ).toBeEmpty();
+
+					var gone = newContact( "Archie Archived" );
+
+					newCheck( gone.id, inDays( 5 ), clerkToken );
+					call( "/api/v1/contacts/#gone.id#", "PATCH", { status : "archived" }, ownerToken );
+					expect( service.sendForFirm( firm, today ) ).toBe( 0 );
+				} );
+
+			} );
+
 		} );
 	}
 
 	/* -------------------------------------------------------------- helpers */
+
+	private string function inDays( required numeric days ){
+		return dateFormat( dateAdd( "d", arguments.days, today ), "yyyy-mm-dd" );
+	}
+
+	private function newCertificate( required numeric staffId, required string validTo, string jurisdiction = "NSW" ){
+		var res = call( "/api/v1/practising-certificates", "POST", {
+			staffId      : arguments.staffId,
+			jurisdiction : arguments.jurisdiction,
+			validFrom    : dateFormat( dateAdd( "yyyy", -1, arguments.validTo ), "yyyy-mm-dd" ),
+			validTo      : arguments.validTo
+		}, ownerToken );
+
+		expect( res.status ).toBe( 201, serializeJSON( res.body ) );
+	}
+
+	private struct function newContact( required string name ){
+		var res = call( "/api/v1/contacts", "POST", {
+			kind       : "individual",
+			individual : { givenNames : listFirst( arguments.name, " " ), familyName : listRest( arguments.name, " " ) }
+		}, ownerToken );
+
+		expect( res.status ).toBe( 201, serializeJSON( res.body ) );
+
+		return res.body.data;
+	}
+
+	private function newCheck( required numeric contactId, required string reviewOn, required string token, numeric staffId = 0, string outcome = "verified" ){
+		var res = call( "/api/v1/contact-verifications", "POST", {
+			contactId          : arguments.contactId,
+			verifiedOn         : dateFormat( dateAdd( "d", -2, today ), "yyyy-mm-dd" ),
+			verificationMethod : "in_person",
+			outcome            : arguments.outcome,
+			reviewOn           : arguments.reviewOn,
+			staffId            : arguments.staffId
+		}, arguments.token );
+
+		expect( res.status ).toBe( 201, serializeJSON( res.body ) );
+	}
 
 	/** A task assigned to the staff member, whose reminder date is today unless given. */
 	private struct function newTask( required numeric matterId, required string title, required numeric staffId, string remindOn = "" ){

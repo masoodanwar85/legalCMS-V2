@@ -38,6 +38,19 @@ component {
 		wirebox.getInstance( "MergeFields@documents" ).register( "will", wirebox.getInstance( "WillMergeFields@estates" ).catalogue() );
 
 		wirebox
+			.getInstance( "ChangeLogAccess@core" )
+			.registerMatterTypes( [ "will", "custody_record" ] );
+
+		wirebox
+			.getInstance( "ContactMergeRegistry@clients" )
+			.pointsAtContact( table = "estates", column = "contact_id" )
+			.pointsAtContact( table = "estate_entitlements", column = "contact_id" )
+			.pointsAtContact( table = "will_appointments", column = "contact_id" )
+			.pointsAtContact( table = "will_gifts", column = "contact_id" )
+			.pointsAtContact( table = "will_residue_shares", column = "contact_id" )
+			.pointsAtClient( table = "wills", column = "client_id" );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource(
 				name          = "wills",
@@ -103,7 +116,8 @@ component {
 				handler       = "EstateJournalsApi",
 				only          = "create",
 				memberActions = "reverse"
-			);
+			)
+			.resource( name = "estate-account-pdfs", module = "estates", handler = "EstateAccountPdfsApi", only = "show" );
 
 		// Staff prepare; approving stays with the owner, who can grant it.
 		wirebox
