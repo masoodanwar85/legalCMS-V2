@@ -1,0 +1,60 @@
+Received: from mail.example.test by mx.example.test; Tue, 3 Nov 2026 22:15:31 +0000
+From: =?utf-8?Q?Ren=C3=A9e_O=27Client?= <Renee.Client@example.test>
+To: "Solicitor, Ann" <ann@example.test>, bob@example.test
+Cc: undisclosed-recipients:;
+Subject: =?utf-8?B?TXkgd2lsbCDigJMg?= =?utf-8?Q?changes_to_make?=
+Date: Wed, 4 Nov 2026 09:15:30 +1100 (AEDT)
+Message-ID: <incoming-1@example.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="outer=_1"
+
+This is a multi-part message.
+--outer=_1
+Content-Type: multipart/related; boundary=rel
+
+--rel
+Content-Type: multipart/alternative; boundary="alt"
+
+--alt
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hello Ann,
+
+Please leave the caf=C3=A9 to Zo=C3=AB instead of Mark, and =
+call me.
+
+Ren=C3=A9e
+
+--alt
+Content-Type: text/html; charset=utf-8
+
+<p>Hello Ann,</p><script>alert(1)</script><img src="cid:logo1@example.test">
+
+--alt--
+--rel
+Content-Type: image/png; name="logo.png"
+Content-ID: <logo1@example.test>
+Content-Disposition: inline; filename="logo.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgpsb2dv
+
+--rel--
+--outer=_1
+Content-Type: application/pdf
+Content-Disposition: attachment;
+ filename*0*=UTF-8''Ren%C3%A9e%20list;
+ filename*1*=%20of%20gifts.pdf
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSBnaWZ0cwolJUVPRgo=
+
+--outer=_1
+Content-Type: application/zip; name="photos.zip"
+Content-Disposition: attachment; filename="photos.zip"
+Content-Transfer-Encoding: base64
+
+UEsDBAoAAAAAAA==
+
+--outer=_1--

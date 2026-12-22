@@ -24,6 +24,7 @@ The cards on a matter's page:
 | Details | Title, status, type, stage, group, custom fields | This page |
 | Engagement | What the firm agreed to do, and who accepted it | This page |
 | Client instructions | What the clients told the firm to do | This page |
+| Emails, calls and notes | What was said: emails, phone calls and file notes | [Emails, calls and file notes](communications.md) |
 | Tasks | Workflows and tasks | [Tasks and workflows](tasks-and-workflows.md) |
 | Deadlines | Legal deadlines | [Calendar and deadlines](calendar-and-deadlines.md) |
 | Court proceedings | Court cases | [Court proceedings](court-proceedings.md) |
@@ -146,7 +147,7 @@ expected. It is not the same as the status **On hold**.
 While it lasts, nobody can remove the matter's court orders, obligations,
 filings, service records, parties, calendar events or estate records, release an
 original from safe custody, or take a signed letter off its
-engagement. Everyday work carries on, including changes to draft invoices and to
+engagement, or withdraw an email, call or file note. Everyday work carries on, including changes to draft invoices and to
 the people on the matter.
 
 Someone with the **Release legal holds** permission ends it with **Release**, and
@@ -201,4 +202,3 @@ You cannot deny yourself, and a restricted matter must keep at least one person.
   different existing client as primary.
 - Printing a letter of engagement.
 - Adding your own closing checks, and disposing of old files.
-- File notes and emails. Use timeline notes for now.

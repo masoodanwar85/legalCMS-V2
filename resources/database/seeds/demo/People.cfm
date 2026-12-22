@@ -26,7 +26,7 @@ make( "role.solicitor", "owner", "roles", {
 		"contacts.manage", "clients.manage", "intake.view", "intake.manage", "conflicts.decide", "identity.view", "identity.manage",
 		"matters.manage", "matters.close", "tasks.approve", "calendar.manage", "deadlines.verify", "proceedings.view", "proceedings.manage",
 		"documents.view", "documents.manage", "documents.approve", "templates.manage", "billing.view", "billing.manage", "trust.view",
-		"estates.view", "estates.manage"
+		"estates.view", "estates.manage", "communications.view", "communications.manage"
 	], true )
 } );
 make( "role.paralegal", "owner", "roles", {
@@ -34,7 +34,8 @@ make( "role.paralegal", "owner", "roles", {
 	"description" : "Helps on matters and records time. Cannot approve work or issue a bill.",
 	"permissions" : duplicate( view ).append( [
 		"contacts.manage", "intake.view", "matters.manage", "calendar.manage", "proceedings.view", "proceedings.manage",
-		"documents.view", "documents.manage", "billing.view", "billing.manage", "estates.view", "estates.manage"
+		"documents.view", "documents.manage", "billing.view", "billing.manage", "estates.view", "estates.manage",
+		"communications.view", "communications.manage"
 	], true )
 } );
 make( "role.accounts", "owner", "roles", {

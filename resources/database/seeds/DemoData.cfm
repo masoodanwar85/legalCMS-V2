@@ -28,7 +28,9 @@
  * firm's settings, and a noted record is never made again. A run that stops
  * part way carries on from there. Nothing already in the firm is changed.
  * That includes an owner's choice about reminder emails: an owner who has never
- * chosen is switched off here, but one who switched them on keeps them.
+ * chosen is switched off here, but one who switched them on keeps them. The one
+ * exception: demo roles from before the communication record are given its
+ * permissions, once.
  *
  * shortcut: a server that dies between making a record and noting it leaves one
  * record the next run does not know about, which it then makes twice or is refused.
@@ -240,7 +242,7 @@ numeric function versionOf( required string resource, required numeric id ){
 
 /* ---------- small files ---------- */
 
-/** Upload a small generated file: `name` ends in pdf, docx, csv or txt. */
+/** Upload a small generated file: `name` ends in pdf, docx, csv, txt or eml. */
 numeric function upload( required string key, required string who, required string path, required struct body, required string name, required array lines ){
 	if ( has( arguments.key ) ) {
 		return idOf( arguments.key );
@@ -278,7 +280,7 @@ cflock( name = "legalcms-demo-data", type = "exclusive", timeout = "5" ) {
 		beginFirm( slug );
 		try {
 			if ( slug == "demo" ) {
-				for ( part in [ "People", "Setup", "Contacts", "Matters", "Work", "Court", "Documents", "Billing", "Trust", "Estates", "Closing", "Direct" ] ) {
+				for ( part in [ "People", "Setup", "Contacts", "Matters", "Work", "Court", "Documents", "Communications", "Billing", "Trust", "Estates", "Closing", "Direct" ] ) {
 					include "/resources/database/seeds/demo/#part#.cfm";
 				}
 			} else {

@@ -7,9 +7,9 @@ documents, billing, trust) and are a proposal until each group is specified.
 
 | | Tables |
 | --- | ---: |
-| Built | 122 |
+| Built | 126 |
 | Not planned | 7 |
-| Not scheduled yet (later modules) | 74 |
+| Not scheduled yet (later modules) | 70 |
 | **Total** | **203** |
 
 Built tables the plan does not list: `firm_domains`, `api_tokens`, `api_change_log`,
@@ -103,11 +103,11 @@ tables `modules`, `module_dependencies`, `firm_modules`, `entitlements`,
 | B09 Document Automation | `clauses` | Built |
 | B09 Document Automation | `clause_versions` | Built |
 | B09 Document Automation | `generation_runs` | Built |
-| B10 Communication Management | `communications` | Not scheduled |
-| B10 Communication Management | `communication_participants` | Not scheduled |
-| B10 Communication Management | `communication_threads` | Not scheduled |
-| B10 Communication Management | `communication_documents` | Not scheduled |
-| B10 Communication Management | `file_notes` | Not scheduled |
+| B10 Communication Management | `communications` | Built |
+| B10 Communication Management | `communication_participants` | Built |
+| B10 Communication Management | `communication_threads` | Not scheduled: emails are listed by date, not grouped |
+| B10 Communication Management | `communication_documents` | Built as `communication_files` |
+| B10 Communication Management | `file_notes` | Built: held in `communications` with kind `file_note` |
 | B11 Court Proceedings | `proceedings` | Built |
 | B11 Court Proceedings | `matter_proceedings` | Built |
 | B11 Court Proceedings | `proceeding_participants` | Built |

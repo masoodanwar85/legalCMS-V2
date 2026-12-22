@@ -26,6 +26,7 @@ Looking for what is built and what is still to come? See the
 | [Calendar and deadlines](calendar-and-deadlines.md) | Appointments, and legal deadlines with a second person's check |
 | [Court proceedings](court-proceedings.md) | Parties, listings, adjournments, orders, filing and service |
 | [Documents and templates](documents-and-templates.md) | Uploading, versions, approval, and generating documents |
+| [Emails, calls and file notes](communications.md) | Saving emails with their attachments, recording calls and meetings, correcting and withdrawing |
 | [Billing](billing.md) | Rates, costs agreements, time, disbursements, invoices and payments |
 | [Trust money](trust.md) | Trust accounts, ledgers, receipts, payments and reconciliation |
 | [AI providers](ai-providers.md) | Adding the firm's AI services and their keys, testing them, and choosing which are used |
@@ -71,6 +72,8 @@ reached from the matter's page.
 | Record an adjournment | [Adjourn a listing](court-proceedings.md#adjourn-a-listing) |
 | Upload a document | [Upload a document](documents-and-templates.md#upload-a-document) |
 | Produce a document from a template | [Generate a document](documents-and-templates.md#generate-a-document-from-a-template) |
+| Save an email on a matter | [Save an email](communications.md#save-an-email) |
+| Record a phone call or a meeting | [Record a phone call](communications.md#record-a-phone-call) |
 | Record my time | [Record time](billing.md#record-time) |
 | Send a bill | [Prepare and issue an invoice](billing.md#prepare-and-issue-an-invoice) |
 | Record a payment from a client | [Record a payment](billing.md#record-a-payment) |
@@ -92,6 +95,7 @@ reached from the matter's page.
 | **Matter** | One piece of work for one or more clients. Has a matter number |
 | **Engagement** | What the firm agreed to do on a matter, and who accepted it |
 | **Legal hold** | A block on removing a matter's records. Not the same as the status On hold |
+| **Withdraw** | To take an entry off the record without deleting it. It stays listed, with who did it and why |
 | **User** | Someone who can sign in |
 | **Staff member** | Someone work is recorded against. May or may not be a user |
 | **Role** | A named set of permissions, given to users |

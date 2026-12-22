@@ -17,7 +17,7 @@
  * inline can run script in some readers, and the API's origin must never
  * render a file.
  */
-component extends="core.models.api.ApiHandler" {
+component extends="documents.models.UploadApiHandler" {
 
 	property name="documentService" inject="DocumentService@documents";
 
@@ -69,18 +69,7 @@ component extends="core.models.api.ApiHandler" {
 			return fail( event, 404, "not_found", "No such file." );
 		}
 
-		// A plain-ASCII name for old clients, and the real one (RFC 6266/5987).
-		var plain = reReplace( file.name, "[^A-Za-z0-9 ._()-]", "_", "all" );
-
-		event.setHTTPHeader(
-			name  = "Content-Disposition",
-			value = "attachment; filename=""#plain#""; filename*=UTF-8''#urlEncodedFormat( file.name )#"
-		);
-		event.noLayout().noRender();
-
-		// `cfcontent(...)`, not the tag-in-script form: `content file=...`
-		// parses as a reference to a variable called `content`.
-		cfcontent( file = file.path, type = file.mimeType );
+		return sendAttachment( event, file );
 	}
 
 }

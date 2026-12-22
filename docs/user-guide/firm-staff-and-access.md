@@ -187,6 +187,8 @@ below. A person with several roles has the permissions of all of them.
 | Documents | View documents, Manage documents | See, upload and generate documents | ✓ |
 | | Approve documents | Approve a version someone else made | |
 | | Manage templates and clauses | Write and approve templates | |
+| Communications | View communications, Record communications | Read, save and record a matter's emails, calls and file notes; withdraw their own | ✓ |
+| | Withdraw communications | Withdraw anyone's entry, and read withdrawn ones | |
 | Billing | View billing, Manage billing | Record time and disbursements, costs records, draft invoices | ✓ |
 | | Issue invoices | Issue an invoice and credit it | |
 | | Record payments | Record, allocate and reverse payments | |
