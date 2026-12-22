@@ -27,8 +27,9 @@ component {
 	function configure(){
 	}
 
-	// No permissions of its own: a report needs the permission its records
-	// need, so it cannot become a way round a role.
+	// `reports.money` opens the two reports about money. Owners hold it; staff
+	// are deliberately not given it, so there is no `extendDefaultRole` here.
+	// Matters by status needs only `matters.view`.
 	function onLoad(){
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )

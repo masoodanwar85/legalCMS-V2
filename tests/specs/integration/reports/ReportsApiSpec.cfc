@@ -246,19 +246,26 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 			describe( "who may see them", function(){
 
-				it( "needs the permission the records need", function(){
+				it( "keeps the reports about money from staff until a role allows them", function(){
 					for ( var name in [ "unpaid-bills-report", "time-report", "matters-report" ] ) {
 						expect( call( "/api/v1/#name#", "GET", {}, "" ).status ).toBe( 401 );
 						expect( call( "/api/v1/#name#", "GET", {}, here.nobody.token ).status ).toBe( 403 );
 						expect( call( "/api/v1/#name#", "GET", { file : "xlsx" }, here.nobody.token ).status ).toBe( 403 );
+						// Staff, given the money reports by a second role.
 						expect( call( "/api/v1/#name#", "GET", {}, here.clerk.token ).status ).toBe( 200 );
 						expect( call( "/api/v1/#name#", "GET", {}, here.owner.token, OTHER ).status ).toBe( 403 );
 					}
 
-					// Matters alone does not open the reports about money.
-					expect( call( "/api/v1/matters-report", "GET", {}, here.mattersOnly.token ).status ).toBe( 200 );
-					expect( call( "/api/v1/unpaid-bills-report", "GET", {}, here.mattersOnly.token ).status ).toBe( 403 );
-					expect( call( "/api/v1/time-report", "GET", {}, here.mattersOnly.token ).status ).toBe( 403 );
+					// The staff role can see bills and time, but not these.
+					for ( var person in [ "staff", "mattersOnly" ] ) {
+						for ( var file in [ {}, { file : "xlsx" } ] ) {
+							expect( call( "/api/v1/unpaid-bills-report", "GET", file, here[ person ].token ).status ).toBe( 403 );
+							expect( call( "/api/v1/time-report", "GET", file, here[ person ].token ).status ).toBe( 403 );
+						}
+						expect( call( "/api/v1/matters-report", "GET", {}, here[ person ].token ).status ).toBe( 200 );
+					}
+
+					expect( call( "/api/v1/invoices", "GET", {}, here.staff.token ).status ).toBe( 200 );
 				} );
 
 				it( "leaves out a matter behind a wall, from the totals and from the files", function(){
@@ -370,10 +377,10 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 		var set = { "id" : id, "host" : arguments.host };
 
-		for ( var person in [ "owner", "clerk", "nobody", "mattersOnly" ] ) {
+		for ( var person in [ "owner", "clerk", "staff", "nobody", "mattersOnly" ] ) {
 			var user = users.createUser( id, person, "#person#@#arguments.host#", "demo-password-123" );
 
-			if ( person == "owner" || person == "clerk" ) {
+			if ( listFind( "owner,clerk,staff", person ) ) {
 				users.assignRole( user.getId(), roles.getRoleBySlugForFirm( person == "owner" ? "owner" : "staff", id ).getId() );
 			}
 
@@ -383,6 +390,10 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 		var narrow = roles.createRole( firmId = id, name = "Matters only", slug = "matters-only" );
 		roles.grantPermissions( narrow.getId(), [ "matters.view" ] );
 		users.assignRole( set.mattersOnly.id, narrow.getId() );
+
+		var accounts = roles.createRole( firmId = id, name = "Accounts", slug = "accounts" );
+		roles.grantPermissions( accounts.getId(), [ "reports.money" ] );
+		users.assignRole( set.clerk.id, accounts.getId() );
 
 		set[ "ownerStaff" ] = staffRecords.insert( id, { firstName : arguments.name == "one" ? "Olivia" : "Tess", lastName : "Owner", status : "active", isFeeEarner : true, userId : set.owner.id } );
 		set[ "clerkStaff" ] = staffRecords.insert( id, { firstName : "Casey", lastName : "Clerk", status : "active", isFeeEarner : true, userId : set.clerk.id } );

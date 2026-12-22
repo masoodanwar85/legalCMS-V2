@@ -5,13 +5,13 @@ const routes: RouteRecordRaw[] = [
     path: '/reports/unpaid-bills',
     name: 'report-unpaid-bills',
     component: () => import('./views/UnpaidBillsView.vue'),
-    meta: { permission: 'billing.view' },
+    meta: { permission: 'reports.money' },
   },
   {
     path: '/reports/time',
     name: 'report-time',
     component: () => import('./views/TimeReportView.vue'),
-    meta: { permission: 'billing.view' },
+    meta: { permission: 'reports.money' },
   },
   {
     path: '/reports/matters',

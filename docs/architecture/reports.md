@@ -4,7 +4,7 @@ The `reports` module: read-only reports across billing and matters, on screen
 and as Excel files. Plan module F03, first part. How to use it:
 [user guide](../user-guide/reports.md).
 
-## No tables, no queries, no permissions of its own
+## No tables and no queries
 
 `ReportService` adds up what the owning modules' services return for the user
 asking. So a report agrees with the list it is a report of, and the walls rule
@@ -17,16 +17,22 @@ add up in MySQL live with the tables they read:
 | Time per person | `TimeService.totalsByPersonAndMatter`, with the filters of `list` |
 | Matters by status | `MatterService.countByStatus`, and `list` for the file |
 
-A report needs the permission its records need. One of its own would be a second
-way to grant the same data. The plan's `report_definitions` and `report_runs`
+The two reports about money need `reports.money`. Only the owner role gets it: the
+firm chose to keep everyone's time and every client's debt, side by side, to
+owners and whoever they allow. There is no built-in accounts role, so an owner
+grants it to one of their own. It does not narrow `billing.view`, which still
+opens the invoices and time entries themselves. Matters by status needs only
+`matters.view`.
+
+The plan's `report_definitions` and `report_runs`
 tables are not built: there are no saved or scheduled reports to put in them.
 
 ## Endpoints
 
 | Endpoint | Permission | Input |
 | --- | --- | --- |
-| `GET /api/v1/unpaid-bills-report` | `billing.view` | |
-| `GET /api/v1/time-report` | `billing.view` | `from`, `to`; this month up to today without them |
+| `GET /api/v1/unpaid-bills-report` | `reports.money` | |
+| `GET /api/v1/time-report` | `reports.money` | `from`, `to`; this month up to today without them |
 | `GET /api/v1/matters-report` | `matters.view` | `by`: `lawyer` (default), `type`, `area`, `stage` |
 
 Each answers with an .xlsx when sent `file=xlsx`. It is the same action, so the

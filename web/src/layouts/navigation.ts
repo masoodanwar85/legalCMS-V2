@@ -130,13 +130,13 @@ export const NAVIGATION: NavEntry[] = [
         label: 'Unpaid bills',
         icon: 'pi pi-hourglass',
         route: '/reports/unpaid-bills',
-        permission: 'billing.view',
+        permission: 'reports.money',
       },
       {
         label: 'Time per person',
         icon: 'pi pi-stopwatch',
         route: '/reports/time',
-        permission: 'billing.view',
+        permission: 'reports.money',
       },
       {
         label: 'Matters by status',

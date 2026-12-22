@@ -485,7 +485,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
-| 22 Dec 2026 | Reports: unpaid bills by age, time per person and matters by status, each with an Excel file. No migration, but restart the server | F03 |
+| 22 Dec 2026 | Reports: unpaid bills by age, time per person and matters by status, each with an Excel file. The first two are for owners and roles given View money reports. Needs `box migrate up` and a restart | F03 |
 | 22 Dec 2026 | Invoices as PDFs, emailed to the client; choose which work goes on a bill; correct or write off time on screen. Needs `box migrate up` | C02.3, C04.5, C04.6 |
 | 22 Dec 2026 | Import a firm's existing contacts, clients and open matters from an Excel template, with preview and undo. Needs `box migrate up` and a server restart (a data source setting changed) | A01.11, B04.1 |
 | 22 Dec 2026 | Emails, phone calls and file notes on a matter, in one list. Needs `box migrate up` | B10 |

@@ -1,7 +1,7 @@
 /**
  * What clients owe, by how long it is overdue.
  *
- *     GET /api/v1/unpaid-bills-report[?file=xlsx]   billing.view
+ *     GET /api/v1/unpaid-bills-report[?file=xlsx]   reports.money
  *         { today, invoiceCount, totals, clients: [ { clientId, clientName, totals, invoices } ] }
  *         totals: { notDue, days1to30, days31to60, days61to90, over90, total }
  *
@@ -9,7 +9,7 @@
  */
 component extends="reports.models.ReportHandler" {
 
-	variables.permissions = { "show" : "billing.view" };
+	variables.permissions = { "show" : "reports.money" };
 
 	function show( event, rc, prc ){
 		var firmId = prc.currentFirm.getId();

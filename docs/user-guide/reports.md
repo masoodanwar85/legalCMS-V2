@@ -7,9 +7,16 @@ files. They only read what is already recorded; nothing can be changed from them
 open and no others. If an ethical wall keeps you out of a matter, its bills and
 time are left out of your totals, so two people can see different totals.
 
-**Permissions:** Unpaid bills and Time per person need View billing. Matters by
-status needs View matters. The starting staff role has both, so staff can see
-everyone's time and all unpaid bills, as they already can on the Billing pages.
+**Permissions:** Unpaid bills and Time per person need **View money reports**.
+Only owners have it to start with. Matters by status needs View matters, which
+the starting staff role has.
+
+To let someone else, such as your accounts person, open the money reports, an
+owner can [add a role](firm-staff-and-access.md#create-or-change-a-role) with View money reports and give
+it to them. They also need View billing to open a bill from the report.
+
+This limits the reports only. Staff with View billing can still see individual
+bills and time entries on the Billing pages, for matters they can open.
 
 ## Screens
 
