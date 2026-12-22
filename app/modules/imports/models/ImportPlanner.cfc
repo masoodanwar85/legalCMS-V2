@@ -785,6 +785,8 @@ component singleton {
 		for ( var entry in arguments.fromService ) {
 			if ( entry.field == "kind" ) {
 				messages.append( "Type: use Person or Organisation." );
+			} else if ( entry.field == "addresses" && find( "line1 is required", entry.message ) ) {
+				messages.append( "Address: add the street or PO box, or empty the other address columns." );
 			} else if ( !structKeyExists( fields, entry.field ) ) {
 				messages.append( structKeyExists( variables.FIELD_LABELS, entry.field ) ? "#variables.FIELD_LABELS[ entry.field ]#: #entry.message#" : entry.message );
 			}

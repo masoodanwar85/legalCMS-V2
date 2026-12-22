@@ -130,7 +130,9 @@ component singleton {
 			var column = arguments.columns[ n ];
 
 			heads.append( { text : column.label, style : "heading" } );
-			shape.append( { width : column.width, style : column.type == "date" ? "date" : "text" } );
+			// Dates too: in a cell with a date format, Excel set to US dates turns a
+			// typed 01/02/2020 into 2 January. As text it stays as typed.
+			shape.append( { width : column.width, style : "text" } );
 
 			if ( structKeyExists( column, "from" ) && arguments.lists[ column.from ].len() ) {
 				var letters = variables.writer.columnLetters( arguments.listOrder.find( column.from ) );

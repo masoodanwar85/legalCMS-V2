@@ -59,6 +59,8 @@ and `documents` (its upload rules). Web: `web/src/modules/imports`.
 - **Restricted matters** let in the importer and the responsible lawyer. Someone
   kept out of one cannot undo the import that made it.
 - **Dates are never guessed.** Day first, four-digit year, or a real Excel date.
+  The template's date cells are text on purpose: given a date format, Excel on a
+  computer set to US dates turns a typed 01/02/2020 into 2 January.
   A client with no "Client since" is recorded from today, and a former one from the
   day they stopped.
 - **Closed matters are refused**, and so are open matters for a former client.
@@ -78,8 +80,8 @@ zeros Excel drops from phone numbers, ABNs, ACNs and postcodes.
 ColdFusion returns only the first 64,000 characters of a long column and says
 nothing.
 
-Checked with files written by openpyxl and by the app, and the template opened in
-LibreOffice. **It has not been opened in a real Excel.** On a development machine
+Checked with files written by openpyxl and by the app, and with the template
+filled in and saved by Excel for Mac and by LibreOffice. On a development machine
 the largest file (5,000 people, 2,500 matters) previews in about 7 seconds;
 importing takes about 30 ms a record.
 

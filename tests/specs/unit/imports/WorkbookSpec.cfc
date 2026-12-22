@@ -54,6 +54,20 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( read.people[ 1 ].row ).toBe( 2 );
 			} );
 
+			it( "keeps a typed date as typed: Excel set to US dates would swap the day and month", function(){
+				var path = work & createUUID() & ".xlsx";
+
+				fileWrite( path, template.blank( [ "Probate" ], [ "Olivia Owner" ] ) );
+
+				var zip    = createObject( "java", "java.util.zip.ZipFile" ).init( path );
+				var people = charsetEncode( zip.getInputStream( zip.getEntry( "xl/worksheets/sheet2.xml" ) ).readAllBytes(), "utf-8" );
+
+				zip.close();
+
+				// Style 2 is text (numFmtId 49), the seventh column the date of birth.
+				expect( reFind( '<col min="7" max="7" width="14" style="2"', people ) ).toBeGT( 0 );
+			} );
+
 			it( "refuses to guess at a date", function(){
 				for ( var bad in [ text( "31/02/2020" ), text( "1/2/20" ), text( "Feb 2020" ), number( "12" ), text( "2020-13-01" ) ] ) {
 					var row = people( [ "Type", "Date of birth" ], [ text( "Person" ), bad ] ).people[ 1 ];
