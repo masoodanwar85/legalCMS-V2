@@ -15,9 +15,9 @@ import { messageOf } from '@/modules/admin/errors'
 const props = defineProps<{
   title: string
   icon: string
-  /** The full list this box is a summary of. */
-  to: RouteLocationRaw
-  linkLabel: string
+  /** The full list this box is a summary of. None: the box is the whole list. */
+  to?: RouteLocationRaw
+  linkLabel?: string
   load: () => Promise<T>
 }>()
 
@@ -49,7 +49,7 @@ onMounted(refresh)
       <slot v-else-if="data !== null" :data="data" />
       <Skeleton v-else height="4rem" />
     </template>
-    <template #footer>
+    <template v-if="to" #footer>
       <RouterLink :to="to">{{ linkLabel }}</RouterLink>
     </template>
   </Card>

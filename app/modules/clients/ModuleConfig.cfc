@@ -29,6 +29,10 @@ component {
 
 	function onLoad(){
 		wirebox
+			.getInstance( "ReminderRegistry@core" )
+			.register( "identity", wirebox.getInstance( "IdentityReminders@clients" ), true );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "contacts", module = "clients", handler = "ContactsApi" )
 			.resource(

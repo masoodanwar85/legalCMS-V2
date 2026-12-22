@@ -21,6 +21,11 @@ component singleton extends="core.models.persistence.BaseRepository" {
 				"outcome"          : arguments.data.outcome,
 				"provider"         : nullable( arguments.data.provider ),
 				"verified_by_name" : arguments.data.verifiedBy,
+				"recorded_by_user_id" : {
+					value     : arguments.data.recordedBy,
+					cfsqltype : "cf_sql_bigint",
+					null      : arguments.data.recordedBy <= 0
+				},
 				"staff_id"         : {
 					value     : arguments.data.staffId,
 					cfsqltype : "cf_sql_bigint",
@@ -66,6 +71,48 @@ component singleton extends="core.models.persistence.BaseRepository" {
 	/** A contact's verifications, newest first. */
 	array function listForContact( required numeric firmId, required numeric contactId ){
 		return load( arguments.firmId, "contact_id", arguments.contactId );
+	}
+
+	/**
+	 * Checks whose review date is on or before a day and that still matter: no
+	 * later successful check of the same contact, who is not archived or a
+	 * former client.
+	 *
+	 * @throughDay yyyy-mm-dd
+	 * @return [ { id, contactId, contactName, verifiedOn, reviewOn, checkedByUserId, recordedByUserId } ], soonest first.
+	 *         A user id is 0 when there is none, or that staff member is inactive.
+	 */
+	array function reviewsDueBy( required numeric firmId, required string throughDay ){
+		return queryExecute(
+			"SELECT v.id, v.contact_id, v.verified_on, v.review_on, v.recorded_by_user_id,
+			        c.display_name, s.user_id AS checked_by_user_id
+			   FROM contact_verifications v
+			   JOIN contacts c ON c.id = v.contact_id AND c.firm_id = v.firm_id
+			   LEFT JOIN clients cl ON cl.contact_id = c.id AND cl.firm_id = c.firm_id
+			   LEFT JOIN staff s ON s.id = v.staff_id AND s.firm_id = v.firm_id AND s.status = 'active'
+			  WHERE v.firm_id = :firmId AND v.review_on <= :throughDay
+			    AND c.status = 'active' AND ( cl.id IS NULL OR cl.status = 'active' )
+			    AND NOT EXISTS ( SELECT 1 FROM contact_verifications later
+			                      WHERE later.firm_id = v.firm_id AND later.contact_id = v.contact_id
+			                        AND later.outcome = 'verified'
+			                        AND ( later.verified_on > v.verified_on OR ( later.verified_on = v.verified_on AND later.id > v.id ) ) )
+			  ORDER BY v.review_on, v.id",
+			{
+				firmId     : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
+				throughDay : { value : arguments.throughDay, cfsqltype : "cf_sql_date" }
+			},
+			{ returntype : "array" }
+		).map( ( row ) => {
+			return {
+				"id"               : javacast( "long", row.id ),
+				"contactId"        : javacast( "long", row.contact_id ),
+				"contactName"      : row.display_name,
+				"verifiedOn"       : dateFormat( row.verified_on, "yyyy-mm-dd" ),
+				"reviewOn"         : dateFormat( row.review_on, "yyyy-mm-dd" ),
+				"checkedByUserId"  : javacast( "long", val( row.checked_by_user_id ?: 0 ) ),
+				"recordedByUserId" : javacast( "long", val( row.recorded_by_user_id ?: 0 ) )
+			};
+		} );
 	}
 
 	/* ----------------------------------------------------------- internals */

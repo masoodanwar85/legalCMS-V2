@@ -240,3 +240,17 @@ export const createCertificate = async (input: CertificateInput) =>
   (await api.post<PractisingCertificate>('/practising-certificates', input)).data
 export const updateCertificate = async (id: number, input: CertificateInput) =>
   (await api.patch<PractisingCertificate>(`/practising-certificates/${id}`, input)).data
+
+/** A practising certificate or identity check this person should renew or have renewed. */
+export interface Renewal {
+  source: string
+  heading: string
+  title: string
+  when: string
+  context: string
+  /** Where to deal with it, in this app. */
+  path: string
+  overdue: boolean
+}
+
+export const listRenewals = async () => (await api.get<Renewal[]>('/renewals')).data

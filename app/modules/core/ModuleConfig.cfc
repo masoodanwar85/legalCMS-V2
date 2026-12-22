@@ -103,6 +103,10 @@ component {
 	 */
 	function onLoad(){
 		wirebox
+			.getInstance( "ReminderRegistry@core" )
+			.register( "certificates", wirebox.getInstance( "CertificateReminders@core" ), true );
+
+		wirebox
 			.getInstance( "ApiRouteRegistry@core" )
 			.resource( name = "users", module = "core", handler = "UsersApi", only = "index,show,create,update", memberActions = "reset-two-step:resetTwoStep" )
 			.resource( name = "roles", module = "core", handler = "RolesApi" )
@@ -115,7 +119,8 @@ component {
 			.resource( name = "departments", module = "core", handler = "DepartmentsApi" )
 			.resource( name = "job-titles", module = "core", handler = "JobTitlesApi" )
 			.resource( name = "staff", module = "core", handler = "StaffApi", only = "index,show,create,update" )
-			.resource( name = "practising-certificates", module = "core", handler = "PractisingCertificatesApi", only = "index,show,create,update" );
+			.resource( name = "practising-certificates", module = "core", handler = "PractisingCertificatesApi", only = "index,show,create,update" )
+			.resource( name = "renewals", module = "core", handler = "RenewalsApi", only = "index" );
 	}
 
 }

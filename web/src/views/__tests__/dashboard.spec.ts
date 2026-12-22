@@ -45,6 +45,20 @@ function answers(path: string): { data: unknown; meta?: unknown } {
     return {
       data: { count: 3, outstanding: '1234.50', overdueCount: 1, overdue: '330.00', today: '' },
     }
+  if (path === '/renewals')
+    return {
+      data: [
+        {
+          source: 'certificates',
+          heading: 'Practising certificates',
+          title: 'Avery Assigned: NSW practising certificate',
+          when: 'Expired: was valid to Wed 30 Jun 2027',
+          context: 'Unrestricted',
+          path: '/admin/staff?person=4',
+          overdue: true,
+        },
+      ],
+    }
   if (path === '/trust-totals') return { data: { held: '500.00', inDebit: 1, accounts: [] } }
   throw new Error(`Unexpected request: ${path}`)
 }
@@ -100,6 +114,18 @@ describe('the dashboard', () => {
     const none = (await open(ALL)).text()
     expect(none).toContain('Nothing is waiting for you to assign someone.')
     expect(none).not.toContain('Orphan')
+  })
+
+  it('lists the renewals this person is reminded about, each linked to where it is done', async () => {
+    const view = await open(['staff.view'])
+
+    expect(asked()).toEqual(['/renewals'])
+    expect(view.text()).toContain('Avery Assigned: NSW practising certificate')
+    expect(view.text()).toContain('Expired: was valid to Wed 30 Jun 2027 · Unrestricted')
+    expect(view.text()).toContain('Overdue')
+    expect(view.findAllComponents(RouterLinkStub).map((l) => l.props('to'))).toContain(
+      '/admin/staff?person=4',
+    )
   })
 
   it('leaves out hearings that were adjourned', async () => {
