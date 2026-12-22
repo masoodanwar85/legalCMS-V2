@@ -88,6 +88,8 @@ If a proceeding has several matters, a hold on any of them is enough.
 
 ## Not available yet
 
+- Choosing who from the firm appears at a listing. The dashboard's **My hearings**
+  and **Nobody assigned** boxes depend on it, so add a task for that person instead.
 - Linking a second matter to a proceeding. The page mentions doing it from the
   other matter, but that button is not built.
 - Correcting an order, obligation or service record. Remove it and add it

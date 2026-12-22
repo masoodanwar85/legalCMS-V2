@@ -12,10 +12,16 @@ Looking for what is built and what is still to come? See the
 [feature checklist](../FEATURES.md). Developers: see
 [docs/architecture/](../architecture/README.md).
 
+**New here? Read [Legal work, step by step](legal-work-step-by-step.md) first.** It
+follows a piece of work from the first phone call to the closed file, and shows
+where each part of the software comes in.
+
 ## Pages
 
 | Page | What it covers |
 | --- | --- |
+| [Legal work, step by step](legal-work-step-by-step.md) | The whole journey: enquiry, conflict check, matter, documents, deadlines, court, billing, trust, closing. Plus what to do each day, week and month |
+| [Each kind of legal work](legal-work-by-type.md) | What is different about a dispute, a will, probate and an estate, property, family, commercial and employment work |
 | [Getting started](getting-started.md) | Signing in, the menu, how every screen behaves, setting up a new firm |
 | [Firm, staff and access](firm-staff-and-access.md) | Firm details, offices, staff, users, roles and every permission |
 | [Importing your data](importing-your-data.md) | Bringing in the contacts, clients and open matters you already have |
@@ -54,6 +60,9 @@ reached from the matter's page.
 
 | I want to… | Go to |
 | --- | --- |
+| Understand how a whole piece of legal work is done | [Legal work, step by step](legal-work-step-by-step.md) |
+| Know what to do each day, week and month | [Regular jobs](legal-work-step-by-step.md#what-to-do-every-day-week-and-month) |
+| Take on new work for a client we already have | [Someone comes back](legal-work-step-by-step.md#someone-comes-back) |
 | Set up a new firm from scratch | [Getting started](getting-started.md#set-up-a-new-firm) |
 | Bring in our existing clients and matters | [Import your data](importing-your-data.md) |
 | Give someone a login | [Add a user](firm-staff-and-access.md#give-someone-a-login) |

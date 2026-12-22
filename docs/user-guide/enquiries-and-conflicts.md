@@ -94,6 +94,10 @@ conflict checks.
 Each prospective client becomes a client once only, however many times this is
 done. Other parties do not become clients.
 
+**Already a client?** The enquiry cannot be linked to them yet, so this makes a
+second record. [Merge the two](legal-work-step-by-step.md#someone-comes-back) before
+you bill.
+
 ## Record a consultation
 
 On the enquiry, under **Consultations**, set the date and time, the minutes and
