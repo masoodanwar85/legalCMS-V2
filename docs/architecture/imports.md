@@ -69,7 +69,7 @@ and `documents` (its upload rules). Web: `web/src/modules/imports`.
 
 ## Reading and writing Excel
 
-`XlsxReader` and `XlsxWriter` handle .xlsx themselves: a ZIP of XML, read as a
+`XlsxReader` and Core's `XlsxWriter` handle .xlsx themselves: a ZIP of XML, read as a
 stream with DTDs switched off, and limits on parts and unpacked size, because
 the file comes from outside. No library was added, and ColdFusion's own
 spreadsheet package is optional on a server. `ImportTemplate` holds the one list

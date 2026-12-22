@@ -58,6 +58,15 @@ component singleton {
 	}
 
 	/**
+	 * How many matters are open, on hold and closed, of those `list` shows this user.
+	 *
+	 * @by lawyer, type, area or stage
+	 */
+	array function countByStatus( required numeric firmId, required struct user, required string by ){
+		return variables.matters.countByStatus( arguments.firmId, val( arguments.user.id ), arguments.by );
+	}
+
+	/**
 	 * The whole matter, as this user may see it: clients, participants,
 	 * team, parent and children, related matters, custom fields and the
 	 * latest timeline entries. Linked matters behind a wall are left out.

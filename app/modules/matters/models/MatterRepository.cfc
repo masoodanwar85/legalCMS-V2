@@ -45,8 +45,8 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 	){
 		var built = searchSql( arguments.firmId, arguments.viewerId, arguments.filters );
 		var sql   = "
-			SELECT m.id, m.matter_number, m.title, m.status, m.opened_on, m.restricted,
-			       s.name AS stage_name, t.name AS type_name,
+			SELECT m.id, m.matter_number, m.title, m.status, m.opened_on, m.closed_on, m.restricted,
+			       s.name AS stage_name, t.name AS type_name, pa.name AS area_name,
 			       CONCAT_WS( ' ', rs.first_name, rs.last_name ) AS responsible_name,
 			       ( SELECT GROUP_CONCAT( c.display_name ORDER BY mc.is_primary DESC, c.sort_name SEPARATOR ', ' )
 			         FROM matter_clients mc
@@ -56,6 +56,7 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 			FROM matters m
 			LEFT JOIN matter_stages s ON s.id = m.stage_id
 			LEFT JOIN matter_types t ON t.id = m.matter_type_id
+			LEFT JOIN practice_areas pa ON pa.id = m.practice_area_id
 			LEFT JOIN staff rs ON rs.id = m.responsible_staff_id
 			" & built.where & "
 			ORDER BY m.opened_on DESC, m.id DESC
@@ -74,9 +75,11 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 				"title"           : row.title,
 				"status"          : row.status,
 				"openedOn"        : dateFormat( row.opened_on, "yyyy-mm-dd" ),
+				"closedOn"        : len( textOf( row, "closed_on" ) ) ? dateFormat( row.closed_on, "yyyy-mm-dd" ) : "",
 				"restricted"      : isBoolean( row.restricted ) && row.restricted,
 				"stageName"       : textOf( row, "stage_name" ),
 				"typeName"        : textOf( row, "type_name" ),
+				"areaName"        : textOf( row, "area_name" ),
 				"responsibleName" : textOf( row, "responsible_name" ),
 				"clientNames"     : textOf( row, "client_names" )
 			} );
@@ -94,6 +97,66 @@ component singleton extends="core.models.persistence.FirmRecordRepository" {
 		);
 
 		return val( rows[ 1 ].n );
+	}
+
+	// What `countByStatus` can group by. These are SQL, so never taken from input. A type's name is
+	// unique only within its practice area, and a stage's not at all, so each says what it belongs to.
+	variables.GROUPINGS = {
+		"lawyer" : { column : "responsible_staff_id", table : "staff", label : "CONCAT_WS( ' ', g.first_name, g.last_name )", within : "" },
+		"type"   : {
+			column : "matter_type_id",
+			table  : "matter_types",
+			label  : "CONCAT( g.name, COALESCE( CONCAT( ' (', w.name, ')' ), '' ) )",
+			within : "LEFT JOIN practice_areas w ON w.id = g.practice_area_id AND w.firm_id = g.firm_id"
+		},
+		"area"   : { column : "practice_area_id", table : "practice_areas", label : "g.name", within : "" },
+		"stage"  : {
+			column : "stage_id",
+			table  : "matter_stages",
+			label  : "CONCAT( g.name, COALESCE( CONCAT( ' (', w.name, ')' ), '' ) )",
+			within : "LEFT JOIN matter_types w ON w.id = g.matter_type_id AND w.firm_id = g.firm_id"
+		}
+	};
+
+	/**
+	 * How many matters this viewer may see at each status, by lawyer, type,
+	 * area or stage. Matters with none come last, with id 0 and no name.
+	 *
+	 * @groupBy A key of GROUPINGS
+	 */
+	array function countByStatus( required numeric firmId, required numeric viewerId, required string groupBy ){
+		var by     = variables.GROUPINGS[ arguments.groupBy ];
+		var params = wallParams( arguments.viewerId );
+		var found  = [];
+
+		params[ "firmId" ] = { value : arguments.firmId, cfsqltype : "cf_sql_bigint" };
+
+		for ( var row in queryExecute(
+			"SELECT c.group_id, c.group_name, COUNT(*) AS n,
+			        SUM( CASE WHEN c.status = 'open' THEN 1 ELSE 0 END ) AS open_n,
+			        SUM( CASE WHEN c.status = 'on_hold' THEN 1 ELSE 0 END ) AS on_hold_n,
+			        SUM( CASE WHEN c.status = 'closed' THEN 1 ELSE 0 END ) AS closed_n
+			 FROM ( SELECT COALESCE( g.id, 0 ) AS group_id, COALESCE( #by.label#, '' ) AS group_name, m.status
+			        FROM matters m
+			        LEFT JOIN #by.table# g ON g.id = m.#by.column# AND g.firm_id = m.firm_id
+			        #by.within#
+			        WHERE m.firm_id = :firmId #wallClause()# ) c
+			 GROUP BY c.group_id, c.group_name
+			 ORDER BY c.group_id = 0, c.group_name, c.group_id",
+			params,
+			{ returntype : "array" }
+		) ) {
+			found.append( {
+				"id"     : javacast( "long", row.group_id ),
+				"name"   : row.group_name,
+				"open"   : javacast( "int", row.open_n ),
+				"onHold" : javacast( "int", row.on_hold_n ),
+				"closed" : javacast( "int", row.closed_n ),
+				"total"  : javacast( "int", row.n )
+			} );
+		}
+
+		return found;
 	}
 
 	/** Of these matter ids, the ones in this firm that the viewer may see. */

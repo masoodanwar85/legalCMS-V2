@@ -123,6 +123,30 @@ export const NAVIGATION: NavEntry[] = [
     ],
   },
   {
+    label: 'Reports',
+    icon: 'pi pi-chart-bar',
+    items: [
+      {
+        label: 'Unpaid bills',
+        icon: 'pi pi-hourglass',
+        route: '/reports/unpaid-bills',
+        permission: 'reports.money',
+      },
+      {
+        label: 'Time per person',
+        icon: 'pi pi-stopwatch',
+        route: '/reports/time',
+        permission: 'reports.money',
+      },
+      {
+        label: 'Matters by status',
+        icon: 'pi pi-chart-pie',
+        route: '/reports/matters',
+        permission: 'matters.view',
+      },
+    ],
+  },
+  {
     label: 'Firm',
     icon: 'pi pi-building',
     items: [

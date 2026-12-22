@@ -47,6 +47,15 @@ component singleton {
 		);
 	}
 
+	/** The entries `list` gives for the same input, added up for each person on each matter. */
+	array function totalsByPersonAndMatter( required numeric firmId, required struct user, required struct input ){
+		return variables.entries.totalsByPersonAndMatter(
+			arguments.firmId,
+			val( arguments.user.id ),
+			cleanFilters( arguments.firmId, arguments.user, arguments.input )
+		);
+	}
+
 	/** The entry with its adjustments, or {} when it is not there or not visible. */
 	struct function get( required numeric firmId, required struct user, required numeric id ){
 		var found = arguments.id > 0 ? variables.entries.findDetailed( arguments.firmId, arguments.id ) : {};

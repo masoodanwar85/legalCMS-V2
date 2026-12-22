@@ -195,6 +195,7 @@ below. A person with several roles has the permissions of all of them.
 | | Issue invoices | Issue an invoice and credit it | |
 | | Record payments | Record, allocate and reverse payments | |
 | | Set billing rates | Set hourly rates | |
+| Reports | View money reports | Open [Unpaid bills and Time per person](reports.md) and download them | |
 | Trust | View trust ledgers | See ledgers, the cash book and reconciliations | ✓ |
 | | Receipt trust money | Open ledgers and record receipts | |
 | | Withdraw trust money | Authorities, payments, transfers and reversals | |
