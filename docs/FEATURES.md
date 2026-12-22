@@ -71,6 +71,7 @@ at the end of their table. Database tables are tracked separately in
 | A01.8 | Delete a firm | ⬜ | Needs each module to remove its own records first |
 | A01.9 | Use the firm's own time zone for "today" | ⬜ | "Today" is Sydney's; escalation uses the server's |
 | A01.10 | Export all of a firm's data | ✅ | A ZIP of every record as JSON and every stored file, without sign-in secrets. Owners only by default; kept 24 hours |
+| A01.11 | Import existing contacts, clients and open matters | ✅ | From an Excel template, with a preview, duplicates to decide, and undo until a record is used. Not closed matters, documents, deadlines, tasks, unpaid invoices or trust balances. [Guide](user-guide/importing-your-data.md) |
 
 ### A02 Staff management
 
@@ -183,7 +184,7 @@ at the end of their table. Database tables are tracked separately in
 
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
-| B04.1 | Open only from a cleared enquiry | ✅ | |
+| B04.1 | Open only from a cleared enquiry | ✅ | Except matters brought in by an import (A01.11), which say so |
 | B04.2 | Several clients, a team and other people | ✅ | |
 | B04.3 | Status kept separate from stage | ✅ | |
 | B04.4 | Parent, sub-matter and related matters | ✅ | |
@@ -472,6 +473,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 22 Dec 2026 | Import a firm's existing contacts, clients and open matters from an Excel template, with preview and undo. Needs `box migrate up` and a server restart (a data source setting changed) | A01.11, B04.1 |
 | 22 Dec 2026 | Emails, phone calls and file notes on a matter, in one list. Needs `box migrate up` | B10 |
 | 22 Dec 2026 | Unassigned deadlines and hearings on a matter with no responsible lawyer are shown to the firm's owners | F05, B07 |
 | 22 Dec 2026 | Dashboard and Deadlines: deadlines and hearings with nobody on them are shown to the matter's responsible lawyer | F05, B07 |

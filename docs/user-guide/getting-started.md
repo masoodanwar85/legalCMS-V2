@@ -107,7 +107,7 @@ the bank balance. Use Trust › Reconciliations to check the bank.
 | **Calendar** | Calendar, Deadlines |
 | **Billing** | My time, Invoices, Payments |
 | **Trust** | Ledgers, Cash book, Reconciliations |
-| **Firm** | Firm details, Offices & teams, Staff |
+| **Firm** | Firm details, Offices & teams, Staff, Import data |
 | **Access** | Users, Roles |
 | **Setup** | Matter types, Stages & fields, Numbering, Document templates, Billing rates, Trust accounts, Workflows |
 
@@ -168,9 +168,11 @@ part.
 6. **[Matter types](setup.md#add-practice-areas-and-matter-types)**, then
    **[stages and custom fields](setup.md#add-stages)**.
 7. **[Numbering](setup.md#change-how-numbers-look)**: set the next matter and
-   client number if you are moving from another system.
-8. **[Billing rates](billing.md#set-an-hourly-rate)** for each fee earner.
-9. **[Document templates](documents-and-templates.md#write-a-template)** and
+   client number if you are moving from another system and not importing.
+8. **[Import your data](importing-your-data.md)**: your existing contacts,
+   clients and open matters, from an Excel file.
+9. **[Billing rates](billing.md#set-an-hourly-rate)** for each fee earner.
+10. **[Document templates](documents-and-templates.md#write-a-template)** and
    **[workflows](tasks-and-workflows.md#build-a-workflow)**.
-10. **[Trust accounts and public holidays](trust.md#set-up-a-trust-account).**
+11. **[Trust accounts and public holidays](trust.md#set-up-a-trust-account).**
     Read the [warning about real trust money](trust.md) first.

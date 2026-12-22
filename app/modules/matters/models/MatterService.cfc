@@ -8,7 +8,8 @@
  * **A matter is opened only from an enquiry the firm has accepted**, which
  * needs a lawyer's conflict decision (IntakeService). An accepted enquiry is
  * converted first, so its prospective clients become clients, and those are
- * the matter's clients.
+ * the matter's clients. The one exception is `bringOver`: a matter the firm
+ * was already acting on before it used LegalCMS, which is marked as such.
  *
  * Every change is written to the matter's timeline.
  */
@@ -242,6 +243,100 @@ component singleton {
 		}
 
 		return get( arguments.firmId, arguments.user, newId );
+	}
+
+	/**
+	 * Record a matter the firm was already acting on before it used LegalCMS.
+	 *
+	 * There is no enquiry and so no conflict check here. The matter says so for
+	 * good (`origin` is `import`, and the first line of its timeline). For an
+	 * import only: no endpoint reaches this but the import's own, which needs
+	 * its own permission and the person's word that the firm already acts.
+	 *
+	 * Custom fields the firm requires are left empty, for staff to fill in.
+	 *
+	 * @input matterNumber ("" for the next one), title, description,
+	 *        matterTypeId, responsibleStaffId, openedOn, status ("open" or
+	 *        "on_hold"), restricted, clientIds (the first is primary),
+	 *        otherSideIds (contacts)
+	 * @user  `{ id, name }`
+	 * @return the matter's own row
+	 */
+	struct function bringOver( required numeric firmId, required struct user, required struct input ){
+		var data = cleanFields(
+			arguments.firmId,
+			arguments.user,
+			{
+				"title"              : arguments.input.title,
+				"description"        : arguments.input.description,
+				"matterTypeId"       : arguments.input.matterTypeId,
+				"responsibleStaffId" : arguments.input.responsibleStaffId,
+				"openedOn"           : arguments.input.openedOn
+			},
+			true,
+			{}
+		);
+
+		if ( !len( data.openedOn ) ) {
+			throw( type = variables.ERROR, message = "This field is required.", extendedInfo = "openedOn" );
+		}
+
+		if ( arguments.input.clientIds.isEmpty() ) {
+			throw( type = variables.ERROR, message = "A matter must have at least one client.", extendedInfo = "clientId" );
+		}
+
+		if ( data.matterTypeId > 0 ) {
+			data[ "practiceAreaId" ] = val( variables.matterTypes.findInFirm( arguments.firmId, data.matterTypeId ).practiceAreaId );
+		}
+
+		data[ "status" ]     = reader.readChoice( arguments.input.status, [ "open", "on_hold" ], "status", variables.ERROR );
+		data[ "restricted" ] = arguments.input.restricted;
+		data[ "origin" ]     = "import";
+
+		var record = {};
+
+		transaction {
+			data[ "matterNumber" ] = len( arguments.input.matterNumber )
+				? arguments.input.matterNumber
+				: variables.setupService.nextNumber( arguments.firmId, "matter" );
+
+			record = variables.matters.insert( arguments.firmId, data );
+
+			for ( var n = 1; n <= arguments.input.clientIds.len(); n++ ) {
+				variables.parts.addClient( arguments.firmId, record.id, arguments.input.clientIds[ n ], n == 1 );
+			}
+
+			for ( var contactId in arguments.input.otherSideIds ) {
+				variables.parts.addParticipant( arguments.firmId, record.id, { "contactId" : contactId, "role" : "other_party", "description" : "", "reference" : "" } );
+			}
+
+			if ( data.responsibleStaffId > 0 ) {
+				variables.parts.addTeamMember( arguments.firmId, record.id, data.responsibleStaffId, "responsible" );
+			}
+
+			if ( data.restricted ) {
+				variables.access.put( arguments.firmId, record.id, val( arguments.user.id ), "allow", "Imported the matter", arguments.user.name );
+
+				// Or the lawyer running it would be shut out of their own matter.
+				var lawyer = data.responsibleStaffId > 0 ? variables.staffRecords.findInFirm( arguments.firmId, data.responsibleStaffId ) : {};
+
+				if ( !lawyer.isEmpty() && val( lawyer.userId ) > 0 && lawyer.userId != arguments.user.id ) {
+					variables.access.put( arguments.firmId, record.id, val( lawyer.userId ), "allow", "Responsible for the matter when it was imported", arguments.user.name );
+				}
+			}
+
+			variables.timeline.add(
+				arguments.firmId,
+				record.id,
+				"opened",
+				"Matter #record.matterNumber# imported from the firm's earlier records. No conflict check is recorded here.",
+				"",
+				val( arguments.user.id ),
+				arguments.user.name
+			);
+		}
+
+		return record;
 	}
 
 	/**

@@ -18,6 +18,7 @@ Looking for what is built and what is still to come? See the
 | --- | --- |
 | [Getting started](getting-started.md) | Signing in, the menu, how every screen behaves, setting up a new firm |
 | [Firm, staff and access](firm-staff-and-access.md) | Firm details, offices, staff, users, roles and every permission |
+| [Importing your data](importing-your-data.md) | Bringing in the contacts, clients and open matters you already have |
 | [Setup](setup.md) | Matter types, stages, groups, custom fields and numbering |
 | [Enquiries and conflict checks](enquiries-and-conflicts.md) | Taking an enquiry, checking for conflicts, accepting and converting it |
 | [Contacts and clients](contacts-and-clients.md) | People and organisations, clients, relationships, identity checks |
@@ -53,6 +54,7 @@ reached from the matter's page.
 | I want to… | Go to |
 | --- | --- |
 | Set up a new firm from scratch | [Getting started](getting-started.md#set-up-a-new-firm) |
+| Bring in our existing clients and matters | [Import your data](importing-your-data.md) |
 | Give someone a login | [Add a user](firm-staff-and-access.md#give-someone-a-login) |
 | Change what someone may do | [Change a role](firm-staff-and-access.md#create-or-change-a-role) |
 | Record a new enquiry | [Take an enquiry](enquiries-and-conflicts.md#take-an-enquiry) |

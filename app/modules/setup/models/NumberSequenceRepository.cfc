@@ -114,6 +114,25 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		};
 	}
 
+	/** Move the counter forward to this value; never back. */
+	function moveTo( required numeric firmId, required string sequenceKey, required numeric nextValue ){
+		queryExecute(
+			"
+			UPDATE `number_sequences`
+			SET `next_value` = :nextValue, `version` = `version` + 1, `updated_at` = :updatedAt
+			WHERE `firm_id` = :firmId AND `sequence_key` = :sequenceKey AND `next_value` < :nextValue
+			",
+			{
+				nextValue   : { value : arguments.nextValue, cfsqltype : "cf_sql_bigint" },
+				updatedAt   : { value : now(), cfsqltype : "cf_sql_timestamp" },
+				firmId      : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
+				sequenceKey : { value : arguments.sequenceKey, cfsqltype : "cf_sql_varchar" }
+			}
+		);
+
+		return this;
+	}
+
 	/**
 	 * @data any of prefix, padding, nextValue
 	 * @throws Persistence.Stale

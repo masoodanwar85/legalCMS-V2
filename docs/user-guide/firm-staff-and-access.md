@@ -15,6 +15,7 @@ what they can do.
 | Firm › Firm details | The firm's name, time zone and language setting, the web addresses it is reached on, the sign-in rules, data exports and whether the virus scanner is working |
 | Firm › Offices & teams | Lists of offices, departments and job titles |
 | Firm › Staff | Everyone who works at the firm, with their offices and practising certificates |
+| Firm › Import data | [Bringing in your existing records](importing-your-data.md) |
 | Access › Users | Everyone who can sign in, with their roles |
 | Access › Roles | Each role, how many permissions it has and how many users hold it |
 
@@ -159,6 +160,7 @@ below. A person with several roles has the permissions of all of them.
 | | Manage firm structure | Change offices, departments and job titles | |
 | | Manage firm settings | Change the sign-in rules | |
 | | Export firm data | Download a copy of everything the firm holds | |
+| | Import data | [Bring in](importing-your-data.md) existing contacts, clients and open matters, and undo that | |
 | | Manage domains | Nothing yet: there is no screen for this | |
 | Staff | View staff | See staff and their certificates | ✓ |
 | | Create staff, Update staff | Add and change staff and certificates | |
