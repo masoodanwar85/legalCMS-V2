@@ -135,6 +135,8 @@ It is refused, with the reason, when:
   have them, they cannot be merged;
 - both are named on the same matter, engagement or court proceeding. Take one
   off first;
+- both have the same relationship or authority with the same contact, but with
+  different details. Remove the wrong one first;
 - the one to be deleted is on a matter under a
   [legal hold](matters.md#place-a-legal-hold).
 

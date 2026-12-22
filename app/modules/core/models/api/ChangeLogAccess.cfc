@@ -9,7 +9,9 @@
  *
  *     registerMatterTypes( [ "task", "invoice" ] )
  *         Types whose every snapshot names the one matter it belongs to, as
- *         `matterId`. "matter" itself is named by its own id.
+ *         `matterId`. "matter" itself is named by its own id. Not a type whose
+ *         own screen hides part of the record by who is looking (a deadline's
+ *         proceeding, a closure's counts): the copy here hides nothing.
  *
  *     registerHidden( ( firmId, userId ) => [ { id, words : [ "MAT-000012" ] } ] )
  *         The matters this person may not see, and text that would give one

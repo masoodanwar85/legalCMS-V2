@@ -44,15 +44,22 @@ component {
 		wirebox
 			.getInstance( "ChangeLogAccess@core" )
 			.registerOpen( [ "matter_stage", "matter_group", "matter_custom_field", "retention_rule" ] )
-			.registerMatterTypes( [ "matter_client", "matter_participant", "matter_team_member", "matter_note", "matter_closure", "legal_hold", "instruction" ] )
+			.registerMatterTypes( [ "matter_client", "matter_participant", "matter_team_member", "matter_note", "legal_hold", "instruction" ] )
 			.registerHidden( ( firmId, userId ) => walls.listHiddenFrom( firmId, userId ) );
 
 		wirebox
 			.getInstance( "ContactMergeRegistry@clients" )
-			.pointsAtContact( table = "matter_participants", column = "contact_id", onceIn = [ "matter_id", "role" ] )
+			.pointsAtContact( table = "matter_participants", column = "contact_id", onceIn = [ "matter_id" ] )
 			.pointsAtClient( table = "matter_clients", column = "client_id", onceIn = [ "matter_id" ] )
 			.pointsAtClient( table = "engagement_acceptances", column = "client_id", onceIn = [ "engagement_id" ] )
-			.pointsAtClient( table = "instructions", column = "client_id" );
+			.pointsAtClient( table = "instructions", column = "client_id" )
+			// Our client and, say, the other party on one matter are two people.
+			.neverBoth(
+				"SELECT 1 FROM matter_clients mc
+				 JOIN clients c ON c.id = mc.client_id AND c.firm_id = mc.firm_id
+				 JOIN matter_participants mp ON mp.matter_id = mc.matter_id AND mp.firm_id = mc.firm_id
+				 WHERE mc.firm_id = :firmId AND c.contact_id = :oneId AND mp.contact_id = :otherId"
+			);
 
 		wirebox
 			.getInstance( "ApiRouteRegistry@core" )

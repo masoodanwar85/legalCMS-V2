@@ -15,13 +15,17 @@
  *   fixedWhen  SQL for rows that may never be changed, like an issued bill.
  *              They stop a merge that would have to move them
  *
+ * `neverBoth( sql )` adds a rule across tables: a query that finds a row when
+ * the contacts :oneId and :otherId, in the firm :firmId, cannot be one.
+ *
  * Forgetting to register is caught: a merge refuses to delete a contact that
  * anything still points at (ContactMergeRepository.stillPointingAt), and
  * ContactMergeApiSpec compares this list with the database's foreign keys.
  */
 component singleton {
 
-	variables.links = { "contact" : [], "client" : [] };
+	variables.links   = { "contact" : [], "client" : [] };
+	variables.clashes = [];
 
 	function pointsAtContact( required string table, required string column, array onceIn = [], string apart = "" ){
 		return add( "contact", { "table" : arguments.table, "column" : arguments.column, "onceIn" : arguments.onceIn, "apart" : arguments.apart, "fixedWhen" : "" } );
@@ -29,6 +33,18 @@ component singleton {
 
 	function pointsAtClient( required string table, required string column, array onceIn = [], string fixedWhen = "" ){
 		return add( "client", { "table" : arguments.table, "column" : arguments.column, "onceIn" : arguments.onceIn, "apart" : "", "fixedWhen" : arguments.fixedWhen } );
+	}
+
+	function neverBoth( required string sql ){
+		if ( !variables.clashes.find( arguments.sql ) ) {
+			variables.clashes.append( arguments.sql );
+		}
+
+		return this;
+	}
+
+	array function clashQueries(){
+		return variables.clashes;
 	}
 
 	/** @type "contact" or "client" */

@@ -109,10 +109,13 @@ component singleton {
 				throw( type = variables.ERROR, message = planned.refusals.toList( " " ) );
 			}
 
-			var retiredNumber = mergeClients( arguments.firmId, planned.keep, planned.gone, arguments.audit );
+			var clientsMerged = mergeClients( arguments.firmId, planned.keep, planned.gone, arguments.audit );
 
 			variables.merges.dropRepeats( arguments.firmId, goneId, keepId );
-			variables.merges.move( arguments.firmId, "contact", goneId, keepId );
+
+			var moved = variables.merges.move( arguments.firmId, "contact", goneId, keepId );
+
+			structAppend( moved, clientsMerged.moved );
 			variables.contactService.update( arguments.firmId, keepId, planned.keep.version, planned.result );
 
 			for ( var formerName in planned.gone.previousNames ) {
@@ -120,11 +123,14 @@ component singleton {
 			}
 
 			remove( arguments.firmId, "contact", variables.contacts, goneId );
-			variables.merges.record( arguments.firmId, keepId, planned.gone, retiredNumber, arguments.user );
+			variables.merges.record( arguments.firmId, keepId, planned.gone, clientsMerged.retiredNumber, arguments.user );
 
 			after = variables.contactService.get( arguments.firmId, keepId );
 			arguments.audit( "merge", "contact", keepId, planned.keep, after );
 			arguments.audit( "delete", "contact", goneId, planned.gone, {} );
+			// Which records now name the kept contact. A type of its own, not
+			// registered with ChangeLogAccess: the ids can be of hidden matters.
+			arguments.audit( "merge", "contact_merge", keepId, {}, { "name" : after.displayName, "mergedContactId" : goneId, "moved" : moved } );
 		}
 
 		return after;
@@ -150,9 +156,9 @@ component singleton {
 			"kind"      : kind,
 			"status"    : arguments.keep.status == "active" || arguments.gone.status == "active" ? "active" : "archived",
 			"notes"     : joinedNotes( arguments.keep.notes, arguments.gone.notes, arguments.gone.displayName ),
-			"addresses" : joinedList( arguments.keep.addresses, arguments.gone.addresses, [ "line1", "line2", "suburb", "state", "postcode" ] ),
+			"addresses" : joinedList( arguments.keep.addresses, arguments.gone.addresses, [ "kind", "line1", "line2", "suburb", "state", "postcode", "country" ] ),
 			"emails"    : joinedList( arguments.keep.emails, arguments.gone.emails, [ "email" ] ),
-			"phones"    : joinedList( arguments.keep.phones, arguments.gone.phones, [ "number" ] ),
+			"phones"    : joinedList( arguments.keep.phones, arguments.gone.phones, [ "number" ], "[^a-z0-9+]" ),
 			"aliases"   : joinedAliases( arguments.keep, arguments.gone, detail )
 		};
 
@@ -185,13 +191,19 @@ component singleton {
 		return aliases;
 	}
 
-	/** Both lists, the kept contact's first, without the entries that say the same thing. */
-	private array function joinedList( required array mine, required array theirs, required array fields ){
+	/**
+	 * Both lists, the kept contact's first, without the entries that say the same thing.
+	 *
+	 * @ignoring A pattern for what makes no difference. Spaces and capitals only
+	 *           by default: "1/23" is not "123", and "j.smith@" is not "jsmith@".
+	 */
+	private array function joinedList( required array mine, required array theirs, required array fields, string ignoring = "\s+" ){
 		var joined = [];
 		var seen   = [];
+		var noise  = arguments.ignoring;
 
 		for ( var entry in duplicate( arguments.mine ).append( duplicate( arguments.theirs ), true ) ) {
-			var same = arguments.fields.map( ( field ) => reReplaceNoCase( entry[ field ], "[^a-z0-9@+]", "", "all" ) ).toList( "|" );
+			var same = arguments.fields.map( ( field ) => reReplaceNoCase( trim( entry[ field ] ), noise, noise == "\s+" ? " " : "", "all" ) ).toList( "|" );
 
 			if ( seen.findNoCase( same ) ) {
 				continue;
@@ -245,8 +257,13 @@ component singleton {
 
 		if ( variables.merges.wouldCollide( arguments.firmId, "contact", goneId, arguments.keep.id )
 			|| ( bothClients && variables.merges.wouldCollide( arguments.firmId, "client", arguments.gone.client.id, arguments.keep.client.id ) )
+			|| variables.merges.areOpposed( arguments.firmId, goneId, arguments.keep.id )
 		) {
 			found.append( "Both are named on the same matter, engagement or court proceeding. Take one of them off it first." );
+		}
+
+		if ( variables.merges.repeatsDiffer( arguments.firmId, goneId, arguments.keep.id ) ) {
+			found.append( "Both have the same relationship or authority with the same contact, but with different details. Remove the one that is wrong first." );
 		}
 
 		if ( bothClients && variables.merges.hasFixedRecords( arguments.firmId, arguments.gone.client.id ) ) {
@@ -267,11 +284,12 @@ component singleton {
 	/**
 	 * Leave the kept contact with one client record: its own, or the other's.
 	 *
-	 * @return the client number that went, or ""
+	 * @return `{ retiredNumber, moved }`: the client number that went, or "", and
+	 *         the records moved, as `ContactMergeRepository.move()` gives them
 	 */
-	private string function mergeClients( required numeric firmId, required struct keep, required struct gone, required any audit ){
+	private struct function mergeClients( required numeric firmId, required struct keep, required struct gone, required any audit ){
 		if ( arguments.gone.client.isEmpty() ) {
-			return "";
+			return { "retiredNumber" : "", "moved" : {} };
 		}
 
 		var theirs = variables.clientRecords.findInFirm( arguments.firmId, arguments.gone.client.id );
@@ -279,18 +297,18 @@ component singleton {
 		// Its bills and trust money name the client, not the contact, so the
 		// client record moves whole and none of them change.
 		if ( arguments.keep.client.isEmpty() ) {
-			var moved = variables.clientRecords.updateInFirm( arguments.firmId, theirs.id, theirs.version, { "contactId" : arguments.keep.id } );
+			var changed = variables.clientRecords.updateInFirm( arguments.firmId, theirs.id, theirs.version, { "contactId" : arguments.keep.id } );
 
-			arguments.audit( "update", "client", theirs.id, theirs, moved );
+			arguments.audit( "update", "client", theirs.id, theirs, changed );
 
-			return "";
+			return { "retiredNumber" : "", "moved" : {} };
 		}
 
 		var mine   = variables.clientRecords.findInFirm( arguments.firmId, arguments.keep.client.id );
 		var active = mine.status == "active" || theirs.status == "active";
 		var notes  = joinedNotes( mine.notes, theirs.notes, "client number " & theirs.clientNumber );
 
-		variables.merges.move( arguments.firmId, "client", theirs.id, mine.id );
+		var moved  = variables.merges.move( arguments.firmId, "client", theirs.id, mine.id );
 
 		var after = variables.clientRecords.updateInFirm(
 			arguments.firmId,
@@ -308,7 +326,7 @@ component singleton {
 		arguments.audit( "merge", "client", mine.id, mine, after );
 		arguments.audit( "delete", "client", theirs.id, theirs, {} );
 
-		return theirs.clientNumber;
+		return { "retiredNumber" : theirs.clientNumber, "moved" : moved };
 	}
 
 	/** Delete a record nothing points at any more. A cascade would take what still does with it. */

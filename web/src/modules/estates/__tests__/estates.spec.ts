@@ -8,7 +8,7 @@ import FormDialog from '../components/FormDialog.vue'
 
 vi.mock('@/api/client', async (original) => ({
   ...(await original<typeof import('@/api/client')>()),
-  saveDownload: vi.fn(async () => {}),
+  saveDownload: vi.fn<() => Promise<void>>(async () => {}),
 }))
 
 const share = (shareNumerator: number | null, shareDenominator: number | null) => ({

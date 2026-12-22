@@ -33,7 +33,7 @@ component {
 
 		wirebox
 			.getInstance( "ChangeLogAccess@core" )
-			.registerMatterTypes( [ "deadline", "calendar_event" ] );
+			.registerMatterTypes( [ "calendar_event" ] );
 
 		wirebox
 			.getInstance( "ContactMergeRegistry@clients" )

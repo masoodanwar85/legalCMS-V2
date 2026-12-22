@@ -80,21 +80,21 @@ component singleton extends="core.models.persistence.BaseRepository" {
 	/* ---------------------------------------------------------------- moving */
 
 	/**
-	 * Lock both contacts and their client records until the transaction ends.
-	 * While they are locked nothing new can be attached to either.
+	 * Lock both contacts, their client records, and what those clients may have
+	 * that can become unchangeable (a draft bill being issued right now), until
+	 * the transaction ends. Nothing new can be attached to either meanwhile.
 	 */
 	function lock( required numeric firmId, required array contactIds ){
-		for ( var sql in [
-			"SELECT id FROM contacts WHERE firm_id = :firmId AND id IN ( :ids ) ORDER BY id FOR UPDATE",
-			"SELECT id FROM clients WHERE firm_id = :firmId AND contact_id IN ( :ids ) ORDER BY id FOR UPDATE"
-		] ) {
-			queryExecute(
-				sql,
-				{
-					firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
-					ids    : { value : arguments.contactIds.toList(), cfsqltype : "cf_sql_bigint", list : true }
+		lockRows( "contacts", "id", arguments.firmId, arguments.contactIds );
+
+		var clientIds = lockRows( "clients", "contact_id", arguments.firmId, arguments.contactIds );
+
+		if ( clientIds.len() ) {
+			for ( var link in registry.linksTo( "client" ) ) {
+				if ( len( link.fixedWhen ) ) {
+					lockRows( link.table, link.column, arguments.firmId, clientIds );
 				}
-			);
+			}
 		}
 
 		return this;
@@ -135,9 +135,43 @@ component singleton extends="core.models.persistence.BaseRepository" {
 		return false;
 	}
 
-	/** Point everything registered at `intoId` instead of `fromId`. */
-	function move( required numeric firmId, required string type, required numeric fromId, required numeric intoId ){
+	/** Whether they are on opposite sides of something, by the rules other modules registered. */
+	boolean function areOpposed( required numeric firmId, required numeric contactId, required numeric otherId ){
+		for ( var sql in registry.clashQueries() ) {
+			for ( var pair in [ [ arguments.contactId, arguments.otherId ], [ arguments.otherId, arguments.contactId ] ] ) {
+				var found = queryExecute(
+					sql & " LIMIT 1",
+					{
+						firmId  : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
+						oneId   : { value : pair[ 1 ], cfsqltype : "cf_sql_bigint" },
+						otherId : { value : pair[ 2 ], cfsqltype : "cf_sql_bigint" }
+					}
+				);
+
+				if ( found.recordCount ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Point everything registered at `intoId` instead of `fromId`.
+	 *
+	 * @return the ids of the rows changed: `{ "table.column" : [ ids ] }`
+	 */
+	struct function move( required numeric firmId, required string type, required numeric fromId, required numeric intoId ){
+		var moved = {};
+
 		for ( var link in registry.linksTo( arguments.type ) ) {
+			var ids = lockRows( link.table, link.column, arguments.firmId, [ arguments.fromId ] );
+
+			if ( ids.isEmpty() ) {
+				continue;
+			}
+
 			queryExecute(
 				"UPDATE `#link.table#` SET `#link.column#` = :intoId WHERE firm_id = :firmId AND `#link.column#` = :fromId",
 				{
@@ -146,36 +180,36 @@ component singleton extends="core.models.persistence.BaseRepository" {
 					fromId : { value : arguments.fromId, cfsqltype : "cf_sql_bigint" }
 				}
 			);
+			moved[ link.table & "." & link.column ] = ids;
 		}
 
-		return this;
+		return moved;
 	}
 
 	/**
 	 * Drop the relationships and authorities of the contact going that the
 	 * one staying already has, word for word: the pair may only be recorded once.
+	 * Call only when `repeatsDiffer` is false.
 	 */
 	function dropRepeats( required numeric firmId, required numeric fromId, required numeric intoId ){
-		for ( var repeat in [
-			{ table : "contact_relationships", mine : "contact_id", other : "related_contact_id", kind : "relationship" },
-			{ table : "contact_relationships", mine : "related_contact_id", other : "contact_id", kind : "relationship" },
-			{ table : "contact_authorities", mine : "organisation_contact_id", other : "person_contact_id", kind : "authority_type" },
-			{ table : "contact_authorities", mine : "person_contact_id", other : "organisation_contact_id", kind : "authority_type" }
-		] ) {
-			queryExecute(
-				"DELETE x FROM `#repeat.table#` x
-				 JOIN `#repeat.table#` y ON y.firm_id = x.firm_id AND y.`#repeat.mine#` = :intoId
-				      AND y.`#repeat.other#` = x.`#repeat.other#` AND y.`#repeat.kind#` = x.`#repeat.kind#`
-				 WHERE x.firm_id = :firmId AND x.`#repeat.mine#` = :fromId",
-				{
-					intoId : { value : arguments.intoId, cfsqltype : "cf_sql_bigint" },
-					firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
-					fromId : { value : arguments.fromId, cfsqltype : "cf_sql_bigint" }
-				}
-			);
+		for ( var repeat in repeatable() ) {
+			queryExecute( "DELETE x " & repeatSql( repeat ), repeatParams( arguments.firmId, arguments.fromId, arguments.intoId ) );
 		}
 
 		return this;
+	}
+
+	/** Whether both have the same relationship or authority with different details, of which only one could be kept. */
+	boolean function repeatsDiffer( required numeric firmId, required numeric fromId, required numeric intoId ){
+		for ( var repeat in repeatable() ) {
+			var same = repeat.details.map( ( column ) => "x.`#column#` <=> y.`#column#`" ).toList( " AND " );
+
+			if ( queryExecute( "SELECT 1 #repeatSql( repeat )# AND NOT ( #same# ) LIMIT 1", repeatParams( arguments.firmId, arguments.fromId, arguments.intoId ) ).recordCount ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -264,6 +298,48 @@ component singleton extends="core.models.persistence.BaseRepository" {
 	}
 
 	/* ------------------------------------------------------------- internals */
+
+	/** What the database allows once per pair of contacts and kind, and the details a repeat may differ in. */
+	private array function repeatable(){
+		var relationship = [ "description" ];
+		var authority    = [ "evidence", "valid_from", "valid_to" ];
+
+		return [
+			{ table : "contact_relationships", mine : "contact_id", other : "related_contact_id", kind : "relationship", details : relationship },
+			{ table : "contact_relationships", mine : "related_contact_id", other : "contact_id", kind : "relationship", details : relationship },
+			{ table : "contact_authorities", mine : "organisation_contact_id", other : "person_contact_id", kind : "authority_type", details : authority },
+			{ table : "contact_authorities", mine : "person_contact_id", other : "organisation_contact_id", kind : "authority_type", details : authority }
+		];
+	}
+
+	private string function repeatSql( required struct repeat ){
+		var its = arguments.repeat;
+
+		return "FROM `#its.table#` x
+			JOIN `#its.table#` y ON y.firm_id = x.firm_id AND y.`#its.mine#` = :intoId
+			     AND y.`#its.other#` = x.`#its.other#` AND y.`#its.kind#` = x.`#its.kind#`
+			WHERE x.firm_id = :firmId AND x.`#its.mine#` = :fromId";
+	}
+
+	private struct function repeatParams( required numeric firmId, required numeric fromId, required numeric intoId ){
+		return {
+			intoId : { value : arguments.intoId, cfsqltype : "cf_sql_bigint" },
+			firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
+			fromId : { value : arguments.fromId, cfsqltype : "cf_sql_bigint" }
+		};
+	}
+
+	/** Lock the firm's rows whose column holds one of these ids. @return their own ids */
+	private array function lockRows( required string table, required string column, required numeric firmId, required array ids ){
+		return queryExecute(
+			"SELECT id FROM `#arguments.table#` WHERE firm_id = :firmId AND `#arguments.column#` IN ( :ids ) ORDER BY id FOR UPDATE",
+			{
+				firmId : { value : arguments.firmId, cfsqltype : "cf_sql_bigint" },
+				ids    : { value : arguments.ids.toList(), cfsqltype : "cf_sql_bigint", list : true }
+			},
+			{ returntype : "array" }
+		).map( ( row ) => javacast( "long", row.id ) );
+	}
 
 	private numeric function countWhere( required struct link, required string where, required numeric firmId, required numeric fromId, numeric intoId = 0 ){
 		if ( !reFind( "^[a-z0-9_]+$", arguments.link.table ) || !reFind( "^[a-z0-9_]+$", arguments.link.column ) ) {

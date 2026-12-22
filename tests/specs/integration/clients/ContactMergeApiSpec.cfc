@@ -118,6 +118,46 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( countRows( "contact_verifications", "contact_id", keep.id ) ).toBe( 1 );
 			} );
 
+			it( "keeps addresses and emails that only look alike, and drops a phone typed another way", function(){
+				var keep = person( "Al", "Alike", {}, {
+					addresses : [ { kind : "residential", line1 : "1/23 Example St", suburb : "Sampletown", state : "NSW", postcode : "2000" } ],
+					emails    : [ { kind : "work", email : "j.alike@example.test" } ],
+					phones    : [ { kind : "mobile", number : "0400 000 002" } ]
+				} );
+				var gone = person( "Al", "Allike", {}, {
+					addresses : [
+						{ kind : "residential", line1 : "123 Example St", suburb : "Sampletown", state : "NSW", postcode : "2000" },
+						{ kind : "residential", line1 : "1/23  EXAMPLE St", suburb : "Sampletown", state : "NSW", postcode : "2000" }
+					],
+					emails    : [ { kind : "work", email : "jalike@example.test" } ],
+					phones    : [ { kind : "mobile", number : "(0400) 000-002" } ]
+				} );
+				var kept = expectOk( merge( keep, gone ) );
+
+				expect( kept.addresses.map( ( a ) => a.line1 ) ).toBe( [ "1/23 Example St", "123 Example St" ] );
+				expect( kept.emails.len() ).toBe( 2 );
+				expect( kept.phones.len() ).toBe( 1 );
+			} );
+
+			it( "refuses when the same authority is recorded with different details, rather than lose one", function(){
+				var keep  = person( "Di", "Rector" );
+				var gone  = person( "Di", "Rektor" );
+				var firmA = organisation( "Rector Pty Ltd" );
+
+				for ( var one in [ [ keep, "2024-01-01" ], [ gone, "2030-01-01" ] ] ) {
+					queryExecute(
+						"INSERT INTO contact_authorities ( firm_id, organisation_contact_id, person_contact_id, authority_type, valid_to, created_at ) VALUES ( :f, :o, :p, 'director', :until, now() )",
+						{ f : here.id, o : firmA.id, p : one[ 1 ].id, until : one[ 2 ] }
+					);
+				}
+
+				var refused = merge( keep, gone );
+
+				expect( refused.status ).toBe( 422 );
+				expect( refused.body.error.message ).toInclude( "different details" );
+				expect( countRows( "contact_authorities", "organisation_contact_id", firmA.id ) ).toBe( 2 );
+			} );
+
 			it( "records both sides in the change log", function(){
 				var keep = person( "Log", "One" );
 				var gone = person( "Log", "Two" );
@@ -177,6 +217,14 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 					expect( kept.client.clientNumber ).toBe( "D-1" );
 					expect( kept.mergedFrom[ 1 ].clientNumber ).toBe( "D-2" );
+
+					var moved = deserializeJSON( queryExecute(
+						"SELECT after_json FROM api_change_log WHERE firm_id = :f AND resource_type = 'contact_merge' AND resource_id = :id",
+						{ f : here.id, id : keep.id }
+					).after_json ).moved;
+
+					expect( moved[ "invoices.bill_to_client_id" ] ).toBe( [ draft ] );
+					expect( moved[ "matter_clients.client_id" ].len() ).toBe( 2 );
 					// The matter, and the one its draft bill is on.
 					expect( countRows( "matter_clients", "client_id", mine.id ) ).toBe( 2 );
 					expect( valueIn( "invoices", "bill_to_client_id", draft ) ).toBe( mine.id );
@@ -217,6 +265,20 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 
 					expect( refused.status ).toBe( 422 );
 					expect( refused.body.error.message ).toInclude( "Both have bills" );
+				} );
+
+				it( "refuses when one is the client and the other is another party on one matter", function(){
+					var ours     = person( "Pia", "Side" );
+					var opponent = person( "Pia", "Syde" );
+					var matter   = newMatter( "ZZT-SIDES-1", makeClient( ours, "P-1" ).id );
+
+					queryExecute(
+						"INSERT INTO matter_participants ( firm_id, matter_id, contact_id, role, created_at ) VALUES ( :f, :m, :c, 'other_party', now() )",
+						{ f : here.id, m : matter, c : opponent.id }
+					);
+
+					expect( merge( ours, opponent ).status ).toBe( 422 );
+					expect( merge( opponent, ours ).body.error.message ).toInclude( "Take one of them off it first" );
 				} );
 
 				it( "refuses when both are clients on one matter, without naming it", function(){

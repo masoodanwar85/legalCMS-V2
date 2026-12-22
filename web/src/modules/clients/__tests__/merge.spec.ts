@@ -6,8 +6,8 @@ import ConfirmationService from 'primevue/confirmationservice'
 import DuplicatesView from '../views/DuplicatesView.vue'
 import MergeView from '../views/MergeView.vue'
 
-const push = vi.fn()
-const replace = vi.fn()
+const push = vi.fn<(to: unknown) => void>()
+const replace = vi.fn<(to: unknown) => void>()
 vi.mock('vue-router', () => ({ useRouter: () => ({ push, replace }) }))
 
 const contact = (id: number, more: object = {}) => ({

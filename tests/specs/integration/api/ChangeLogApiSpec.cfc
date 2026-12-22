@@ -162,6 +162,9 @@ component extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				it( "leaves out a kind of record nobody has said is safe, and one with no matter", function(){
 					entry( "zzt_new_kind", 1, { "title" : "Unknown kind", "matterId" : plain } );
 					entry( "task", 9, { "title" : "No matter" } );
+					// Their own screens hide a walled proceeding's title and another matter's counts.
+					entry( "deadline", 1, { "title" : "A deadline", "matterId" : plain, "proceedingTitle" : "Smith v Jones" } );
+					entry( "matter_closure", 1, { "title" : "A closure", "matterId" : plain } );
 
 					expect( titles( {}, here.second.token ) ).toBe( [ "Plain task", "Ordinary sale", "Open: an office" ] );
 				} );

@@ -89,6 +89,10 @@ at the other and deletes it, in one transaction with its change log entries.
 - When only the contact going is a client, its client record moves whole, so
   bills and trust money do not change. When both are, the one going must have no
   fixed records.
+- Bills, payments and trust ledgers are locked before they are checked, so a draft
+  being issued at that moment cannot slip through.
+- The ids of every row moved go in the change log as `contact_merge`, which
+  anyone walled off from a matter cannot read.
 - `contact_merges` keeps the old name and client number: `GET /clients?q=` finds
   the kept client by it, and it is never given out again.
 - Refusals never name a matter, because the person merging may be walled off
@@ -132,7 +136,7 @@ validation of both kinds, ABN/ACN rules, joint clients, relationship rules,
 former names and search, firm isolation, stale edits, staff permissions,
 client numbering, former clients, listing, and firm deletion.
 
-`ContactMergeApiSpec.cfc` (22 specs): what moves, names kept, money and legal
+`ContactMergeApiSpec.cfc` (25 specs): what moves, names kept, money and legal
 holds refused, stale edits, firm isolation and likely duplicates.
 
 ## Screens
