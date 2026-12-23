@@ -1,6 +1,22 @@
 <cfscript>
 // Rates, costs, time, disbursements, invoices and payments. Included by DemoData.cfm.
 
+// What the firm prints on its invoices. Left alone if somebody has already saved their own.
+// No ABN: a made-up one that passes the check could belong to a real business.
+if ( !has( "invoicesettings" ) ) {
+	settings = api( "owner", "GET", "invoice-settings" );
+	if ( settings.version == 0 ) {
+		api( "owner", "PATCH", "invoice-settings", {
+			"version"        : 0,
+			"legalName"      : "Demo Law Firm (sample)",
+			"heading"        : "Sample invoice",
+			"paymentDetails" : "SAMPLE ONLY. DO NOT PAY." & chr( 10 ) & "Account name: Demo Law Firm Sample Account" & chr( 10 ) & "BSB: 000-000" & chr( 10 ) & "Account number: 000000000" & chr( 10 ) & "Quote your invoice number.",
+			"closingText"    : "Sample text. Replace this with your own closing wording, checked by a lawyer."
+		}, "invoicesettings" );
+	}
+	note( "invoicesettings", 0 );
+}
+
 // matter, basis, rate or fee
 for ( row in [ [ "rossi", "hourly", "" ], [ "chandra", "fixed_fee", "1850.00" ], [ "nguyen", "fixed_fee", "2400.00" ], [ "debt", "hourly", "395.00" ] ] ) {
 	body = { "matterId" : idOf( "matter." & row[ 1 ] ), "effectiveFrom" : d( -200 ), "basis" : row[ 2 ], "billingUnitMinutes" : 6, "note" : "Sample rule" };
