@@ -62,8 +62,9 @@ component {
 		return out.toList( "<br/>" );
 	}
 
+	/** The body has no margin: PdfWriter sets the page's, and a second one can push out an empty last page. */
 	private string function css(){
-		return "body{font-family:Helvetica,Arial,sans-serif;font-size:10pt;line-height:1.35;color:##111}"
+		return "body{margin:0;padding:0;font-family:Helvetica,Arial,sans-serif;font-size:10pt;line-height:1.35;color:##111}"
 			& "table{width:100%;border-collapse:collapse;table-layout:fixed}"
 			& ".gap{margin-top:18pt}"
 			& ".firm{font-size:14pt;font-weight:bold}"
