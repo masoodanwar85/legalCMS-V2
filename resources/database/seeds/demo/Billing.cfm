@@ -11,7 +11,7 @@ if ( !has( "invoicesettings" ) ) {
 			"legalName"      : "Demo Law Firm (sample)",
 			"heading"        : "Sample invoice",
 			"paymentDetails" : "SAMPLE ONLY. DO NOT PAY." & chr( 10 ) & "Account name: Demo Law Firm Sample Account" & chr( 10 ) & "BSB: 000-000" & chr( 10 ) & "Account number: 000000000" & chr( 10 ) & "Quote your invoice number.",
-			"closingText"    : "Sample text. Replace this with your own closing wording, checked by a lawyer."
+			"closingText"    : "Sample closing text."
 		}, "invoicesettings" );
 	}
 	note( "invoicesettings", 0 );

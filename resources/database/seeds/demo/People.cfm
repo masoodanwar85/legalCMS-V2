@@ -3,6 +3,18 @@
 
 make( "office.sydney", "owner", "offices", { "name" : "Sydney" } );
 make( "office.parra", "owner", "offices", { "name" : "Parramatta" } );
+
+// The first office's address prints on invoices. An address somebody has already entered is left alone.
+for ( row in [ [ "sydney", "Level 2, 100 Example Street", "Sydney", "2000" ], [ "parra", "Suite 5, 20 Sample Street", "Parramatta", "2150" ] ] ) {
+	key = "office." & row[ 1 ];
+	if ( !has( key & ".address" ) ) {
+		if ( len( trim( api( "owner", "GET", "offices/#idOf( key )#" ).street ) ) ) {
+			note( key & ".address", idOf( key ) );
+		} else {
+			act( key & ".address", "owner", "offices", idOf( key ), "", { "street" : row[ 2 ], "suburb" : row[ 3 ], "state" : "NSW", "postcode" : row[ 4 ] } );
+		}
+	}
+}
 for ( row in [ [ "lit", "Litigation" ], [ "prop", "Property and Commercial" ], [ "priv", "Family, Wills and Estates" ], [ "admin", "Administration" ] ] ) {
 	make( "dept." & row[ 1 ], "owner", "departments", { "name" : row[ 2 ] } );
 }

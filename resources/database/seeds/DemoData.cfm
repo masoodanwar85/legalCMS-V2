@@ -54,7 +54,7 @@ TODAY    = REAL_DAY; // beginFirm() puts this back to the day the firm's first r
 SAMPLE   = "Sample only, not legal advice.";
 
 // Resources whose table is not simply their name with underscores.
-TABLES = { "trust-payments" : "trust_payment_requests", "timers" : "timer_sessions", "matter-closures" : "closure_requests" };
+TABLES = { "offices" : "firm_offices", "trust-payments" : "trust_payment_requests", "timers" : "timer_sessions", "matter-closures" : "closure_requests" };
 
 function say( required string line ){
 	writeOutput( arguments.line & chr( 10 ) );
