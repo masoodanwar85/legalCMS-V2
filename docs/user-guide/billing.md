@@ -18,29 +18,29 @@ billing rates** are separate, and the starting staff role does not have them.
 
 | Screen | What it shows |
 | --- | --- |
-| Matter page › Billing card | What is unbilled, billed and owing, and the matter's time, disbursements and invoices |
-| Matter page › Costs card | How the matter is charged, estimates, disclosures and agreements |
+| Matter page › Money › Billing card | What is unbilled, billed and owing, and the matter's time, disbursements and invoices |
+| Matter page › Money › Costs card | How the matter is charged, estimates, disclosures and agreements |
 | Billing › My time | Your timer and the time you recorded |
 | Billing › Invoices | All invoices: owing, issued, drafts or all |
 | An invoice's page | Its lines, totals, credits, payments and the emails that carried it |
 | Billing › Payments | Money received, and what is not yet put against an invoice |
-| Setup › Billing rates | Each person's hourly rate |
-| Setup › Invoice details | What is printed on every invoice: the firm's name, ABN, how to pay |
+| Settings › Billing rates | Each person's hourly rate |
+| Settings › Invoice details | What is printed on every invoice: the firm's name, ABN, how to pay |
 
 ## Set what your invoices say
 
-1. Open Setup › Invoice details.
+1. Open Settings › Invoice details.
 2. Enter the **Firm name on invoices**, **ABN**, **Heading** (it says "Invoice"
    unless you change it), **How to pay** and any **Text at the end**, such as a
    notice your bills must carry. Choose **Save**.
 
-The address, phone and email come from your first active office, on Firm ›
+The address, phone and email come from your first active office, on Settings ›
 Offices & teams. The software supplies no legal wording: have a lawyer check
 yours.
 
 ## Set an hourly rate
 
-1. Open Setup › Billing rates and choose **New rate**.
+1. Open Settings › Billing rates and choose **New rate**.
 2. Choose the **Fee earner**, the date it applies **From**, and the **Hourly
    rate before GST**. Choose **Save**.
 

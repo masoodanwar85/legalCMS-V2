@@ -23,7 +23,7 @@ Where there are no special screens, your own
 [custom fields](setup.md#add-custom-fields), [stages](setup.md#add-stages),
 [workflow](tasks-and-workflows.md#build-a-workflow) and
 [templates](documents-and-templates.md#write-a-template) do the job. The stage names
-below are suggestions: the owner adds them in Setup.
+below are suggestions: the owner adds them in Settings.
 
 ---
 

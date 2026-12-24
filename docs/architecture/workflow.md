@@ -150,7 +150,7 @@ The owner can grant `tasks.approve` and `workflow.manage` to other roles.
 - **Matter workspace → Tasks card**: the matter's workflows with progress,
   starting one of the published templates that fit the matter, cancelling
   one, the matter's tasks, and adding a task.
-- **Workflows** (menu: Setup): templates; one template's details, its
+- **Workflows** (menu: Settings): templates; one template's details, its
   versions, and the step editor (stages, steps with timing, role, approval,
   condition, checklist and "after these steps"), publish, discard draft and
   "Change steps".

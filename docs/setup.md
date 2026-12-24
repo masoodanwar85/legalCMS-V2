@@ -185,7 +185,7 @@ printf 'X5O!P%%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' 
 
 The first prints `/tmp/clean.txt: OK`, the second `/tmp/eicar.txt:
 Eicar-Signature FOUND` (the name varies by version). Finally
-`GET /api/v1/health` should show `"malwareScanner":"ok"`, and Firm › Firm
+`GET /api/v1/health` should show `"malwareScanner":"ok"`, and Settings › Firm
 details shows **Malware scanner: Answering**. `not_configured` means
 `DOCUMENTS_SCAN_COMMAND` is empty; `not_answering` means the command ran but
 did not pass a clean file, which is usually `clamd` not running or its socket
@@ -195,7 +195,7 @@ not readable.
 
 Files stored meanwhile are `not_scanned` or `failed` and cannot be
 downloaded. Once the health check says `ok`, someone with the
-`firm.settings.manage` permission (an owner) opens Firm › Firm details and
+`firm.settings.manage` permission (an owner) opens Settings › Firm details and
 chooses **Scan waiting files** under **Malware scanner**, once for each firm.
 It scans in batches of 25 and is refused while the scanner is not answering.
 One file can also be scanned again from its document with **Scan again**. An

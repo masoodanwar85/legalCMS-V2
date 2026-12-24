@@ -642,6 +642,10 @@ export function displayValue(field: Pick<CustomFieldValue, 'fieldType' | 'value'
   return field.value
 }
 
+/** By date, with those that have none last. Dates are `yyyy-mm-dd`, perhaps with a time. */
+export const soonestFirst = <T extends { due: string }>(rows: T[]): T[] =>
+  [...rows].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'))
+
 /** Stages that may be chosen for a matter of this type, in order. */
 export function stagesFor(stages: Stage[], matterTypeId: number | ''): Stage[] {
   return stages

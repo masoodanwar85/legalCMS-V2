@@ -197,6 +197,7 @@ at the end of their table. Database tables are tracked separately in
 | B04.10 | Choose a different primary client | ⬜ | |
 | B04.11 | Require a new type's custom fields when the type changes | ⬜ | Asked for at the next save |
 | B04.12 | Anti-money-laundering step when opening | ⏸ | Needs legal checking. See D01 |
+| B04.13 | Overview and tabs on the matter page | ✅ | [What each tab holds](user-guide/matters.md#screens) |
 
 ### B05 Workflows
 
@@ -424,7 +425,7 @@ at the end of their table. Database tables are tracked separately in
 | No. | Feature | | Note |
 | --- | --- | :---: | --- |
 | D03.1 | Every change logged: who, when, before and after | ✅ | |
-| D03.2 | Screen to read the log | ✅ | Access › Change log. Owners, and roles given View the change log. Leaves out what an ethical wall hides |
+| D03.2 | Screen to read the log | ✅ | Settings › Change log. Owners, and roles given View the change log. Leaves out what an ethical wall hides |
 | D03.3 | Log entry saved in the same step as a money posting | ✅ | If the entry cannot be saved, nothing is posted. Other changes are still logged just after they are saved |
 
 ## Reports
@@ -486,6 +487,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 24 Dec 2026 | Simpler screens: the menu is down the left with set-up pages under Settings, and a matter's page opens on an overview with tabs. Forms open only when asked for | B04.13 |
 | 22 Dec 2026 | Choose who from the firm is going to a hearing | B11.8 |
 | 22 Dec 2026 | A returning client keeps their existing record: choose the match on the enquiry's conflict check. Needs a restart | B01.7 |
 | 22 Dec 2026 | User guide: [legal work, step by step](user-guide/legal-work-step-by-step.md), from enquiry to closed file, and [what differs for each kind of work](user-guide/legal-work-by-type.md) | |

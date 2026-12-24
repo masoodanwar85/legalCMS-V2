@@ -17,8 +17,8 @@ building workflows needs **Manage workflow templates**.
 | --- | --- |
 | Matters › Tasks | Your tasks or everyone's, filtered by due date and status |
 | A task's page | Details, checklist, actions, people, and what it waits for |
-| Matter page › Tasks card | The matter's workflows with their progress, and its tasks |
-| Setup › Workflows | The firm's standard workflows |
+| Matter page › Tasks & dates › Tasks card | The matter's workflows with their progress, and its tasks |
+| Settings › Workflows | The firm's standard workflows |
 
 ## Find your tasks
 
@@ -37,7 +37,8 @@ gets it instead. Escalation is shown on the task and the matter, not emailed.
 
 ## Add a task
 
-1. On the matter, under **Tasks**, type in **Add a task**.
+1. On the matter, under **Tasks & dates**, choose **Add task** and type what needs
+   doing.
 2. Set the due date and who to assign it to, and choose **Add**.
 3. Open the task to add a description, priority, reminder date or checklist.
 
@@ -79,7 +80,8 @@ once a day, early in the morning.
 
 ## Start a workflow on a matter
 
-1. On the matter, under **Tasks**, choose one under **Start a workflow**.
+1. On the matter, under **Tasks & dates**, choose **Start a workflow** and pick
+   one.
 2. Set the start date, or leave it blank for today, and choose **Start**.
 
 Only published workflows that fit the matter's type are offered. Steps meant for
@@ -92,7 +94,7 @@ cancelled too and cannot be reopened.
 
 ## Build a workflow
 
-1. Open Setup › Workflows. Enter a **Name**, choose a matter type or **Any
+1. Open Settings › Workflows. Enter a **Name**, choose a matter type or **Any
    matter type**, and choose **Create**.
 2. Add stages with **Add stage** to group the steps. This is optional.
 3. Choose **Add step** and fill in:

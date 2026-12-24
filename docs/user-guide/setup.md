@@ -10,14 +10,14 @@ setup data**.
 
 | Screen | What it is for |
 | --- | --- |
-| Setup › Matter types | Practice areas, the matter types in each, and optional subtypes |
-| Setup › Stages & fields | Stages a matter moves through, reporting groups, how long files are kept, and custom fields |
-| Setup › Numbering | How matter, client and billing numbers look, and the next one |
-| Setup › Document templates | See [Documents and templates](documents-and-templates.md#write-a-template) |
-| Setup › Billing rates | See [Billing](billing.md#set-an-hourly-rate) |
-| Setup › Invoice details | See [Billing](billing.md#set-what-your-invoices-say) |
-| Setup › Trust accounts | See [Trust money](trust.md#set-up-a-trust-account) |
-| Setup › Workflows | See [Tasks and workflows](tasks-and-workflows.md#build-a-workflow) |
+| Settings › Matter types | Practice areas, the matter types in each, and optional subtypes |
+| Settings › Stages & fields | Stages a matter moves through, reporting groups, how long files are kept, and custom fields |
+| Settings › Numbering | How matter, client and billing numbers look, and the next one |
+| Settings › Document templates | See [Documents and templates](documents-and-templates.md#write-a-template) |
+| Settings › Billing rates | See [Billing](billing.md#set-an-hourly-rate) |
+| Settings › Invoice details | See [Billing](billing.md#set-what-your-invoices-say) |
+| Settings › Trust accounts | See [Trust money](trust.md#set-up-a-trust-account) |
+| Settings › Workflows | See [Tasks and workflows](tasks-and-workflows.md#build-a-workflow) |
 
 ## Add practice areas and matter types
 
@@ -25,7 +25,7 @@ A **practice area** is a broad field, such as Wills and Estates. A **matter
 type** is a service within it, such as Probate application. A **subtype** is an
 optional finer split. A new firm starts with none.
 
-1. Open Setup › Matter types.
+1. Open Settings › Matter types.
 2. Choose **New practice area**, enter a **Name**, and choose **Create**.
 3. Choose the new row. Its matter types appear in the next list.
 4. Choose **New matter type** and create one.
@@ -41,7 +41,7 @@ deleted.
 A stage says where a matter is up to, such as "Documents drafted". It is
 separate from the matter's status (open, on hold, closed).
 
-1. Open Setup › Stages & fields.
+1. Open Settings › Stages & fields.
 2. Under **Stages**, type the name, choose **All matters** or one matter type,
    and set a number for its place in the order.
 3. Choose **Add stage**.
@@ -59,7 +59,7 @@ choose the group on each matter's page.
 > Check what the law and your insurer require first. The software suggests
 > nothing.
 
-1. Open Setup › Stages & fields and find **Keeping closed files**.
+1. Open Settings › Stages & fields and find **Keeping closed files**.
 2. Choose **Every other matter**, or one matter type that needs its own period.
 3. Type the number of years after closing, or tick **Permanently**.
 4. Type where the period comes from, and choose **Add period**.
@@ -85,7 +85,7 @@ fields can also [decide whether a workflow step is included](tasks-and-workflows
 
 ## Change how numbers look
 
-1. Open Setup › Numbering and edit a row, such as matters.
+1. Open Settings › Numbering and edit a row, such as matters.
 2. Change the **Prefix**, the number of **Digits** or the **Next value**. The
    next number is previewed as you type.
 3. Choose **Save**.

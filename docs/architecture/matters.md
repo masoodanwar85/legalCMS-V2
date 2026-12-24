@@ -129,11 +129,13 @@ The link endpoints answer a POST with the matter's list as it now stands.
 - **Open matter**: from an accepted or converted enquiry ("Open matter" on the
   enquiry page). Title, description, matter type, responsible person, opened
   date, restricted (with `matters.walls`) and custom fields.
-- **Matter workspace**: details, status, stage, group and custom fields; the
-  timeline with notes; clients, team (role changed in place), other people,
-  linked matters (parent, sub-matters, related); and the ethical wall panel
-  for `matters.walls`.
-- **Stages and fields** (menu: Setup): stages, groups and custom fields.
+- **Matter workspace**: a header and tabs, kept in the address as `?tab=`. What
+  each tab holds, and who sees it, is `web/src/modules/matters/tabs.ts`; a new
+  module's card goes on one of them. The Overview only reads. A tab's cards load
+  on the first visit and then stay, so a half-written form survives a change of
+  tab. A card shows its form only when asked, and exposes `start` for the header's
+  **Add** menu to open it.
+- **Stages and fields** (menu: Settings): stages, groups and custom fields.
 
 Pick lists come from other modules' endpoints and only appear when the user
 has that module's view permission.

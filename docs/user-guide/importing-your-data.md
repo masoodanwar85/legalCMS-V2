@@ -18,7 +18,7 @@ The template then lists both for you to pick from.
 
 ## Fill in the template
 
-1. Open Firm › Import data and choose **Download the template**.
+1. Open Settings › Import data and choose **Download the template**.
 2. On the sheet **People and organisations**, add one row for each person or
    organisation. Couples are two rows. Under **Client?** put Yes, Former, or
    nothing for someone who was never a client.

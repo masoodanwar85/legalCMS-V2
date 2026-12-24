@@ -37,6 +37,7 @@ const working = ref(false)
 const pick = ref<number | ''>('')
 const access = ref<Access>('deny')
 const reason = ref('')
+const adding = ref(false)
 
 const userOptions = computed(() =>
   users.value
@@ -83,6 +84,7 @@ const add = () =>
     })
     pick.value = ''
     reason.value = ''
+    adding.value = false
   })
 
 const remove = (id: number) => run(() => removeAccess(id))
@@ -131,7 +133,14 @@ onMounted(load)
         <li v-if="!entries.length" class="hint">Nobody listed.</li>
       </ul>
 
-      <form v-if="userOptions.length" class="stack" @submit.prevent="add">
+      <Button
+        v-if="userOptions.length && !adding"
+        label="Keep out or let in a person"
+        text
+        size="small"
+        @click="adding = true"
+      />
+      <form v-if="adding" class="stack" @submit.prevent="add">
         <Select
           v-model="pick"
           :options="userOptions"
@@ -152,13 +161,16 @@ onMounted(load)
           aria-label="Access"
         />
         <InputText v-model="reason" placeholder="Reason" aria-label="Reason" />
-        <Button
-          type="submit"
-          label="Set access"
-          size="small"
-          :disabled="!pick"
-          :loading="working"
-        />
+        <div class="row">
+          <Button
+            type="submit"
+            label="Set access"
+            size="small"
+            :disabled="!pick"
+            :loading="working"
+          />
+          <Button label="Cancel" size="small" text severity="secondary" @click="adding = false" />
+        </div>
       </form>
       <Message v-if="failure" severity="error">{{ failure }}</Message>
     </template>
@@ -186,6 +198,10 @@ onMounted(load)
 .stack {
   display: flex;
   flex-direction: column;
+  gap: 0.5rem;
+}
+.row {
+  display: flex;
   gap: 0.5rem;
 }
 </style>

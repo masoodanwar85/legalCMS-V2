@@ -164,7 +164,45 @@ const agreementSeverity = (status: string) =>
 
 <template>
   <Card>
-    <template #title>Costs</template>
+    <template #title>
+      <div class="card-head">
+        <span>Costs</span>
+        <div v-if="canManage && mode === 'none'" class="actions">
+          <Button
+            label="Charging rule"
+            size="small"
+            severity="secondary"
+            outlined
+            icon="pi pi-plus"
+            @click="start('rule')"
+          />
+          <Button
+            label="Estimate"
+            size="small"
+            severity="secondary"
+            outlined
+            icon="pi pi-plus"
+            @click="start('estimate')"
+          />
+          <Button
+            label="Disclosure"
+            size="small"
+            severity="secondary"
+            outlined
+            icon="pi pi-plus"
+            @click="start('disclosure')"
+          />
+          <Button
+            label="Agreement"
+            size="small"
+            severity="secondary"
+            outlined
+            icon="pi pi-plus"
+            @click="start('agreement')"
+          />
+        </div>
+      </div>
+    </template>
     <template #content>
       <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
 
@@ -220,19 +258,6 @@ const agreementSeverity = (status: string) =>
         </li>
         <li v-if="!agreements.length" class="hint">None.</li>
       </ul>
-
-      <div v-if="canManage && mode === 'none'" class="row">
-        <Button label="Charging rule" icon="pi pi-plus" text size="small" @click="start('rule')" />
-        <Button label="Estimate" icon="pi pi-plus" text size="small" @click="start('estimate')" />
-        <Button
-          label="Disclosure"
-          icon="pi pi-plus"
-          text
-          size="small"
-          @click="start('disclosure')"
-        />
-        <Button label="Agreement" icon="pi pi-plus" text size="small" @click="start('agreement')" />
-      </div>
 
       <form v-if="mode === 'rule'" class="grid" @submit.prevent="saveRule">
         <label>

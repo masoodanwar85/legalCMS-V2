@@ -13,7 +13,7 @@ documents**; writing templates needs **Manage templates and clauses**.
 | --- | --- |
 | Matter page › Documents card | The matter's documents, with the latest and approved versions |
 | A document's page | Every version, its files, who made it, and approval |
-| Setup › Document templates | The firm's templates and clauses |
+| Settings › Document templates | The firm's templates and clauses |
 | A template's page | Its text, the fields it can use, and its versions |
 
 There is no list of all documents, and no search inside them. Go through the
@@ -30,7 +30,7 @@ macros and zip files are refused. Save an old file as .docx first.
 
 Files are checked for viruses if the administrator has set up a scanner. If a
 file will not download, it has not passed that check. An administrator can see
-whether the scanner is working under **Malware scanner** on Firm › Firm
+whether the scanner is working under **Malware scanner** on Settings › Firm
 details.
 
 A file stored while the scanner was not set up or not answering shows **Not
@@ -39,7 +39,7 @@ again** beside the file (you need to be able to manage documents). If it
 passes, it can be downloaded. A file that **failed the malware scan** is
 never scanned again.
 
-An administrator can scan every waiting file at once: on Firm › Firm details,
+An administrator can scan every waiting file at once: on Settings › Firm details,
 under **Malware scanner**, choose **Scan waiting files**. The card shows how
 many files are waiting, and the result says how many passed, how many were
 infected and how many still could not be scanned.
@@ -84,7 +84,7 @@ used the first time, even if the template has changed since.
 
 ## Write a template
 
-1. Open Setup › Document templates and choose **New template**.
+1. Open Settings › Document templates and choose **New template**.
 2. Enter the **Name** and the **Text**, and choose **Create**.
 3. On the template's page, edit the text and choose **Save draft**.
 4. Choose **Approve draft**. It can now be used.

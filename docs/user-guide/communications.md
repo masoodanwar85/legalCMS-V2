@@ -11,7 +11,7 @@ else's entry off the record needs **Withdraw communications**.
 
 | Screen | What it shows |
 | --- | --- |
-| Matter page › Emails, calls and notes card | Every entry, newest first. Choose one to read it in full |
+| Matter page › Emails & notes › Emails, calls and notes card | Every entry, newest first. Choose one to read it in full |
 
 Times are in the firm's own time zone.
 

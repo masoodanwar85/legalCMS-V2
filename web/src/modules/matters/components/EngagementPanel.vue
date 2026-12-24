@@ -208,7 +208,20 @@ const saveFinish = () =>
 
 <template>
   <Card>
-    <template #title>Engagement</template>
+    <template #title>
+      <div class="card-head">
+        <span>Engagement</span>
+        <div v-if="canManage && mode === 'none' && matter.status !== 'closed'" class="actions">
+          <Button
+            label="New engagement"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="write(null)"
+          />
+        </div>
+      </div>
+    </template>
     <template #content>
       <p v-if="noneAccepted" class="hint">No accepted engagement recorded for this matter.</p>
 
@@ -281,15 +294,6 @@ const saveFinish = () =>
       </ul>
 
       <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
-
-      <Button
-        v-if="canManage && mode === 'none' && matter.status !== 'closed'"
-        label="New engagement"
-        icon="pi pi-plus"
-        text
-        size="small"
-        @click="write(null)"
-      />
 
       <form v-if="mode === 'write'" class="grid" @submit.prevent="save">
         <label class="wide">

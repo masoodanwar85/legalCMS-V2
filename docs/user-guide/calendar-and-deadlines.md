@@ -22,7 +22,7 @@ not have.
 | Calendar › Calendar | A day-by-day list for a week, four weeks or three months |
 | Calendar › Deadlines | Every deadline, filtered by date, status, mine, [unassigned](getting-started.md#the-dashboard), or not yet verified |
 | A deadline's page | The date, its source, who verified it, and every date it has had |
-| Matter page › Deadlines card | That matter's deadlines |
+| Matter page › Tasks & dates › Deadlines card | That matter's deadlines |
 
 ## Use the calendar
 

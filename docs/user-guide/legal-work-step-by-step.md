@@ -212,7 +212,10 @@ This is the moment several things happen by themselves:
   you open the matter: see [Someone comes back](#someone-comes-back).
 - The **Timeline** starts, with a line saying which enquiry it came from.
 
-![The top of a matter's page](images/matter-page.png)
+![A matter's page, open on its overview](images/matter-page.png)
+
+The page opens on an overview. Everything else is under the tabs: the steps below
+name the tab, then the card on it.
 
 There is no "New matter" button anywhere else. That way no matter can begin
 without a conflict check. The one exception is matters
@@ -259,8 +262,9 @@ down.
 
 ### Step 8: Record what you were engaged to do
 
-1. On the **Engagement** card, choose **New engagement**. Write what the firm will
-   do and, just as important, what is **not** included. Choose **Save draft**.
+1. Under **People & details**, on the **Engagement** card, choose **New
+   engagement**. Write what the firm will do and, just as important, what is
+   **not** included. Choose **Save draft**.
 2. Prepare the letter itself under [Documents](#step-12-prepare-documents) and send
    it from your own email.
 3. When the client agrees, choose **Record acceptance**, then **Attach signed
@@ -273,12 +277,13 @@ If you act for two clients, each must accept. If the work grows later, choose
 > its first hearing." Not included: any appeal.
 
 When the client tells you what they want done, now or at any later point, record
-it under **Client instructions**. Instructions are not edited: a change of mind is
-a new entry that replaces the old one, and both stay.
+it under **Emails & notes**, on the **Client instructions** card. Instructions
+are not edited: a change of mind is a new entry that replaces the old one, and
+both stay.
 
 ### Step 9: Set the costs
 
-On the **Costs** card:
+Under **Money**, on the **Costs** card:
 
 | Choose | To record |
 | --- | --- |
@@ -300,12 +305,12 @@ Is the client paying money up front to be held for them? See
 
 A workflow is your firm's own standard list of steps for this kind of matter.
 
-1. On the **Tasks** card, choose one under **Start a workflow**, and choose
-   **Start**.
+1. Under **Tasks & dates**, on the **Tasks** card, choose **Start a workflow**.
+   Pick one and choose **Start**.
 2. All its tasks appear at once with dates and people.
 3. Look for tasks with **no name beside them**. Nobody on the team has that role,
    so open each one and assign someone.
-4. Use **Add a task** for anything extra.
+4. Use **Add task** for anything extra.
 
 > **Example.** The workflow makes "Collect the documents" for Sofia, the
 > paralegal, and "Write a chronology" for a lawyer. Daniel is *Responsible*, not
@@ -315,7 +320,8 @@ Each person now sees their own tasks on their dashboard and under Matters ›
 Tasks. No workflow for this kind of work? Add tasks by hand, or
 [build one](tasks-and-workflows.md#build-a-workflow) so next time is quicker.
 
-As the work moves on, change the **Stage** on the **Details** card. It is how
+As the work moves on, change the **Stage**: under **People & details**, choose
+**Edit** on the **Details** card. It is how
 others see at a glance where the matter is up to, and
 [Matters by status](reports.md#count-matters-by-status) counts by it.
 
@@ -327,7 +333,7 @@ These go on side by side for the life of the matter.
 
 ### Step 11: Keep a record of what is said
 
-Use the **Emails, calls and notes** card.
+Under **Emails & notes**, use the **Emails, calls and notes** card.
 
 | What happened | Choose |
 | --- | --- |
@@ -353,7 +359,7 @@ Three cards look alike. Use the right one:
 
 ### Step 12: Prepare documents
 
-Use the **Documents** card. A document goes through these stages:
+Use the **Documents** tab. A document goes through these stages:
 
 ```
 Generate or upload ─> Version 1 ─> edit in Word ─> Upload new version ─> Approve ─> Send
@@ -381,7 +387,7 @@ A **deadline** is a legal date: a time limit, a court date for filing, a date in
 contract. A **task date** is only your firm's own plan. Never keep a legal date
 only as a task.
 
-1. On the **Deadlines** card, choose **Add deadline**.
+1. Under **Tasks & dates**, on the **Deadlines** card, choose **Add deadline**.
 2. Enter what is due, the kind, and the date **exactly as the source states it**.
 3. Give the source and a reference that someone else can look up.
 4. Choose who is **Responsible**, and **Add deadline**. It shows **Not verified**.
@@ -404,7 +410,7 @@ the date moves, choose **Change date**. It must then be verified again.
 Only if the work goes to a court or tribunal. If not, skip to
 [step 15](#step-15-record-time-and-costs).
 
-1. On the **Court proceedings** card, choose **Add proceeding**. Enter the title,
+1. Under **Court**, choose **Add proceeding**. Enter the title,
    court and file number. The case now has its own page.
 2. Add the **Parties**, ticking **Our client**.
 3. Under **Filed documents**, record what was lodged. Under **Service**, record
@@ -445,7 +451,7 @@ Record time on the day you do the work.
 
 - **As you work:** Billing › My time, choose the matter, then **Start**, and **Stop
   and record** at the end.
-- **Afterwards:** on the matter's **Billing** card, choose **Record time**.
+- **Afterwards:** at the top of the matter's page, choose **Record time**.
 - **Money the firm paid out**, such as a filing fee: choose **Add disbursement**.
 
 Time is rounded up to the billing unit and charged at your rate for that day. You
@@ -457,8 +463,8 @@ can only record your own.
 
 ### Step 16: Send the invoice
 
-1. On the **Billing** card, choose **Draft invoice**. Untick anything that should
-   wait, and choose **Draft invoice** again.
+1. Under **Money**, on the **Billing** card, choose **Draft invoice**. Untick
+   anything that should wait, and choose **Draft invoice** again.
 2. Check the lines. For a **fixed fee**, use **Add a line**: it is not added for
    you. **Download PDF** shows how it will look.
 3. Someone with the *Issue invoices* permission chooses **Issue**, then **Issue
@@ -498,8 +504,8 @@ record it under Billing › Payments.
 
 **Money comes in**
 
-1. On the **Trust money** card, choose **Open a trust ledger** and say who the
-   money is held for.
+1. Under **Money**, on the **Trust money** card, choose **Open a trust ledger**
+   and say who the money is held for.
 2. On the ledger, choose **Receipt**.
 
 **Money goes out.** Every payment needs a written authority and two people:
@@ -533,7 +539,7 @@ reason, but they then stay on the closed matter as unfinished.
 5. Give back original documents, and record that with **Release** if they were in
    safe custody.
 
-Then, on the **Closing** card:
+Then, under **People & details**, on the **Closing** card:
 
 6. Choose **Start closing**, type how the matter ended, and choose **Run the
    checks**.

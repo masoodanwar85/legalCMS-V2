@@ -71,12 +71,15 @@ have Vitest specs beside them.
 
 ## 6. Menu and form width
 
-The main menu is grouped into categories, each with a submenu: Clients
-(enquiries, contacts, clients), Firm (firm details, offices and teams,
-staff), Access (users, roles) and Setup (matter types, numbering). The
-Dashboard stays on its own. The menu lives in `web/src/layouts/navigation.ts`;
+The menu is down the left (`web/src/layouts/SideMenu.vue`), grouped into
+categories that open one at a time; below 960px it opens from a button. Pages
+for setting the firm up (Firm, Access and Setup) are not in it: they are
+`SETTINGS`, listed on the Settings page. The Dashboard stays on its own. Both
+lists live in `web/src/layouts/navigation.ts`;
 a page the user has no permission for is left out, and so is a category left
-empty. A new module adds its pages there.
+empty. A new module adds its pages there. A page reached from another module's
+page (`/proceedings/1` from a matter) is listed in that entry's `also`, so the
+menu shows where the user is.
 
 Forms opened in a dialog use the `form-dialog` class (in
 `web/src/assets/main.css`), which makes them as wide as the list pages: the
