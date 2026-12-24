@@ -129,7 +129,8 @@ The link endpoints answer a POST with the matter's list as it now stands.
 - **Open matter**: from an accepted or converted enquiry ("Open matter" on the
   enquiry page). Title, description, matter type, responsible person, opened
   date, restricted (with `matters.walls`) and custom fields.
-- **Matter workspace**: a header and tabs, kept in the address as `?tab=`. What
+- **Matter workspace**: a header and tabs, kept in the address as `?tab=`
+  (`web/src/layouts/usePageTabs.ts`). What
   each tab holds, and who sees it, is `web/src/modules/matters/tabs.ts`; a new
   module's card goes on one of them. The Overview only reads. A tab's cards load
   on the first visit and then stay, so a half-written form survives a change of

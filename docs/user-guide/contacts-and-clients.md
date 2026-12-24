@@ -18,7 +18,7 @@ and merging needs **Merge duplicate contacts**.
 | Clients › Contacts | Everyone, searchable by name, former name, email or phone |
 | Clients › Contacts › Find duplicates | Contacts that may have been recorded twice |
 | Clients › Clients | Only clients, searchable by name or client number |
-| A contact's page | Details, addresses, email and phone, other names, client status, relationships and identity checks |
+| A contact's page | Details, addresses, email and phone, other names, client status, relationships and identity checks, as plain text. **Edit** opens the form |
 
 ## Add a contact
 
@@ -36,7 +36,7 @@ add many at once, [import them](importing-your-data.md).
 
 ## Change a contact's name
 
-Edit the name and choose **Save**. The old name is kept and shown as "Formerly",
+Open the contact and choose **Edit**. Change the name and choose **Save**. The old name is kept and shown as "Formerly",
 and searches and conflict checks still find it.
 
 ## Make a contact a client
@@ -45,9 +45,9 @@ People who come through an [enquiry](enquiries-and-conflicts.md) become clients
 automatically, after the conflict check. To do it by hand:
 
 1. Open the contact.
-2. Under **Client**, leave the client number blank to use the next one, or type
-   your own.
-3. Choose **Make client**.
+2. On the **Client** card, choose **Make client**.
+3. Leave the client number blank to use the next one, or type your own, and choose
+   **Make client** again.
 
 > Doing this by hand skips the conflict check. A matter can still only be
 > opened from a cleared enquiry.
@@ -61,9 +61,9 @@ conflict check still finds them. Choose **Act for them again** to undo it.
 
 ## Record a relationship
 
-1. On the contact, under **Relationships**, choose what this contact is, such
-   as Director or Spouse.
-2. Search for the other contact and choose **Add relationship**.
+1. On the contact, choose **Add relationship**, then what this contact is, such as
+   Director or Spouse.
+2. Search for the other contact and choose **Add**.
 
 Read it as a sentence: "Jane Citizen *is* director *of* Citizen Pty Ltd".
 
@@ -88,13 +88,13 @@ or is enough.
 
 ## Record who may instruct for an organisation
 
-On the organisation, under **Who may instruct**, find the person, choose their
+On the organisation, beside **Who may instruct**, choose **Add**. Find the person, choose their
 authority (such as Director), note the evidence, and choose **Add**. The
 person's own page shows the same under **May instruct for**.
 
 ## Archive or delete a contact
 
-- **Archive:** set **Status** to archived and choose **Save**. The contact drops
+- **Archive:** choose **Edit**, set **Status** to archived and choose **Save**. The contact drops
   out of the normal list but stays on file.
 - **Delete:** only for a contact who has never been a client. Choose **Delete**.
   Someone named on a matter under a [legal hold](matters.md#place-a-legal-hold)

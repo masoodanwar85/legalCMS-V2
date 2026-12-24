@@ -1,0 +1,72 @@
+/* Shared by the cards of a court proceeding's page. */
+.hint {
+  color: var(--p-text-muted-color);
+}
+.small {
+  font-size: 0.875rem;
+  margin: 0;
+}
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.5rem 0;
+}
+.list li + li {
+  border-top: 1px solid var(--p-content-border-color);
+}
+.list li.past {
+  opacity: 0.75;
+}
+.grow {
+  flex: 1 1 14rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.link {
+  cursor: pointer;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+form.grid {
+  margin-bottom: 1rem;
+}
+.grid label,
+.stack label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.grid label.check,
+.stack label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.error {
+  color: var(--p-red-500);
+}

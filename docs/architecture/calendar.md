@@ -215,10 +215,12 @@ solicitors), so that a second qualified person checks each date.
   actions open to the user (verify, change date with a reason, mark met,
   vacate or reopen with a reason), the details form, and the history of the
   date.
-- **Proceeding**: details, matters, parties (with a contact search),
-  listings with heard, adjourn and vacate and where each was adjourned from
-  and to, orders with their obligations (verify, make deadline), filed
-  documents with their status, service, and deadlines.
+- **Proceeding**: four tabs (`?tab=`, see `web/src/layouts/usePageTabs.ts`).
+  Listings with heard, adjourn and vacate and where each was adjourned from and
+  to, and deadlines; orders with their obligations (verify, make deadline); filed
+  documents with their status, and service; parties (with a contact search),
+  matters and details. Each card is a component that makes its own changes through
+  `useChanges.ts`, then has the page read the proceeding again.
 - **Matter workspace → Deadlines card and Court proceedings card**: the
   matter's deadlines with an "Add deadline" form that asks for the source,
   and its proceedings with their next listing and an "Add proceeding" form.

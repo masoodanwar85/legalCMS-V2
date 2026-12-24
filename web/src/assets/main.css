@@ -43,3 +43,87 @@ body {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/*
+ * A page about one record (a matter, a court case, a contact): its name with
+ * what can be done there, then its cards, under tabs when there are many.
+ */
+.record-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.record-page a {
+  color: var(--p-primary-color);
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.page-head .names {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.page-head .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.page-head .back:hover {
+  color: var(--p-primary-color);
+}
+.page-head .title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0.25rem 0;
+}
+.page-head h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.page-head .hint {
+  color: var(--p-text-muted-color);
+}
+.page-head .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.card-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .card-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.record-page .p-tab {
+  font-family: inherit;
+}
+/* The tabs sit on the page itself; the cards under them carry the white. */
+.record-page .p-tablist,
+.record-page .p-tablist-content,
+.record-page .p-tablist-tab-list,
+.record-page .p-tabpanels {
+  background: transparent;
+}
+.record-page .p-tabpanels {
+  padding: 1rem 0 0;
+}
