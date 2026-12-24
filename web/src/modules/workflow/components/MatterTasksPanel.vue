@@ -47,6 +47,8 @@ const templates = ref<WorkflowTemplate[]>([])
 const showDone = ref(false)
 const failure = ref<string | null>(null)
 const busy = ref(false)
+/** The form that is open. */
+const mode = ref<'none' | 'task' | 'workflow'>('none')
 
 // Only active, published workflows for this matter's type (or for any type).
 const startable = computed(() =>
@@ -80,6 +82,10 @@ async function load() {
 }
 
 watch(() => props.matter.id, load, { immediate: true })
+watch(
+  () => props.matter.id,
+  () => (mode.value = 'none'),
+)
 watch(showDone, load)
 
 async function run(work: () => Promise<unknown>) {
@@ -96,14 +102,14 @@ async function run(work: () => Promise<unknown>) {
   }
 }
 
-const start = reactive({ templateId: null as number | null, startOn: '' })
+const startForm = reactive({ templateId: null as number | null, startOn: '' })
 
 const startOne = () =>
   run(async () => {
-    if (!start.templateId) return
-    await startWorkflow(props.matter.id, start.templateId, start.startOn)
-    start.templateId = null
-    start.startOn = ''
+    if (!startForm.templateId) return
+    await startWorkflow(props.matter.id, startForm.templateId, startForm.startOn)
+    Object.assign(startForm, { templateId: null, startOn: '' })
+    mode.value = 'none'
   })
 
 function cancelOne(instance: WorkflowInstance) {
@@ -129,16 +135,81 @@ const addTask = () =>
       ...(task.assigneeStaffId ? { assigneeStaffId: task.assigneeStaffId } : {}),
     })
     Object.assign(task, { title: '', dueOn: '', assigneeStaffId: null })
+    mode.value = 'none'
   })
 
 const open = (found: Task) => router.push({ name: 'task', params: { id: found.id } })
+
+defineExpose({ start: (what: 'task' | 'workflow') => (mode.value = what) })
 </script>
 
 <template>
   <Card>
-    <template #title>Tasks</template>
+    <template #title>
+      <div class="card-head">
+        <span>Tasks</span>
+        <div v-if="canManage && !isClosed && mode === 'none'" class="actions">
+          <Button
+            v-if="startable.length"
+            label="Start a workflow"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="mode = 'workflow'"
+          />
+          <Button label="Add task" size="small" @click="mode = 'task'" />
+        </div>
+      </div>
+    </template>
     <template #content>
       <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
+
+      <form v-if="mode === 'workflow'" class="row" @submit.prevent="startOne">
+        <Select
+          v-model="startForm.templateId"
+          :options="startable"
+          option-label="label"
+          option-value="value"
+          placeholder="Choose a workflow"
+          aria-label="Workflow"
+        />
+        <InputText
+          v-model="startForm.startOn"
+          type="date"
+          aria-label="Start on (today if blank)"
+          title="Start on (today if blank)"
+        />
+        <Button
+          type="submit"
+          label="Start"
+          size="small"
+          :loading="busy"
+          :disabled="!startForm.templateId"
+        />
+        <Button label="Cancel" size="small" text severity="secondary" @click="mode = 'none'" />
+      </form>
+      <form v-if="mode === 'task'" class="row" @submit.prevent="addTask">
+        <InputText v-model="task.title" placeholder="What needs doing" aria-label="Task" />
+        <InputText v-model="task.dueOn" type="date" aria-label="Due" title="Due" />
+        <Select
+          v-if="teamOptions.length"
+          v-model="task.assigneeStaffId"
+          :options="teamOptions"
+          option-label="label"
+          option-value="value"
+          placeholder="Assign to"
+          show-clear
+          aria-label="Assign to"
+        />
+        <Button
+          type="submit"
+          label="Add"
+          size="small"
+          :loading="busy"
+          :disabled="!task.title.trim()"
+        />
+        <Button label="Cancel" size="small" text severity="secondary" @click="mode = 'none'" />
+      </form>
 
       <ul v-if="instances.length" class="list">
         <li v-for="i in instances" :key="i.id">
@@ -167,34 +238,6 @@ const open = (found: Task) => router.push({ name: 'task', params: { id: found.id
           />
         </li>
       </ul>
-
-      <form
-        v-if="canManage && !isClosed && startable.length"
-        class="row"
-        @submit.prevent="startOne"
-      >
-        <Select
-          v-model="start.templateId"
-          :options="startable"
-          option-label="label"
-          option-value="value"
-          placeholder="Start a workflow"
-          aria-label="Workflow"
-        />
-        <InputText
-          v-model="start.startOn"
-          type="date"
-          aria-label="Start on (today if blank)"
-          title="Start on (today if blank)"
-        />
-        <Button
-          type="submit"
-          label="Start"
-          size="small"
-          :loading="busy"
-          :disabled="!start.templateId"
-        />
-      </form>
 
       <ul class="list tasks">
         <li v-for="t in tasks" :key="t.id" class="task" @click="open(t)">
@@ -229,28 +272,6 @@ const open = (found: Task) => router.push({ name: 'task', params: { id: found.id
         size="small"
         @click="showDone = !showDone"
       />
-
-      <form v-if="canManage && !isClosed" class="row" @submit.prevent="addTask">
-        <InputText v-model="task.title" placeholder="Add a task" aria-label="Task" />
-        <InputText v-model="task.dueOn" type="date" aria-label="Due" title="Due" />
-        <Select
-          v-if="teamOptions.length"
-          v-model="task.assigneeStaffId"
-          :options="teamOptions"
-          option-label="label"
-          option-value="value"
-          placeholder="Assign to"
-          show-clear
-          aria-label="Assign to"
-        />
-        <Button
-          type="submit"
-          label="Add"
-          size="small"
-          severity="secondary"
-          :disabled="!task.title.trim()"
-        />
-      </form>
     </template>
   </Card>
 </template>

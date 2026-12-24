@@ -56,6 +56,9 @@ const failure = ref<string | null>(null)
 const busy = ref(false)
 const mode = ref<'none' | 'time' | 'disbursement'>('none')
 const errors = ref<Record<string, string>>({})
+/** Time entries shown before the rest are asked for. */
+const FEW = 5
+const allTime = ref(false)
 
 async function load() {
   failure.value = null
@@ -152,11 +155,35 @@ const choosing = ref(false)
 const changing = ref<number | null>(null)
 
 const openInvoice = (id: number) => router.push({ name: 'invoice', params: { id } })
+
+defineExpose({ start: (what: 'time' | 'disbursement') => (mode.value = what) })
 </script>
 
 <template>
   <Card>
-    <template #title>Billing</template>
+    <template #title>
+      <div class="card-head">
+        <span>Billing</span>
+        <div v-if="canManage && mode === 'none'" class="actions">
+          <Button
+            label="Add disbursement"
+            size="small"
+            severity="secondary"
+            outlined
+            :disabled="closed"
+            @click="mode = 'disbursement'"
+          />
+          <Button
+            label="Draft invoice"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="choosing = true"
+          />
+          <Button label="Record time" size="small" :disabled="closed" @click="mode = 'time'" />
+        </div>
+      </div>
+    </template>
     <template #content>
       <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
 
@@ -184,32 +211,6 @@ const openInvoice = (id: number) => router.push({ name: 'invoice', params: { id 
           </strong>
           <Tag v-if="summary.overEstimate" value="Over estimate" severity="danger" />
         </div>
-      </div>
-
-      <div v-if="canManage && mode === 'none'" class="row">
-        <Button
-          label="Record time"
-          icon="pi pi-clock"
-          text
-          size="small"
-          :disabled="closed"
-          @click="mode = 'time'"
-        />
-        <Button
-          label="Add disbursement"
-          icon="pi pi-receipt"
-          text
-          size="small"
-          :disabled="closed"
-          @click="mode = 'disbursement'"
-        />
-        <Button
-          label="Draft invoice"
-          icon="pi pi-file"
-          text
-          size="small"
-          @click="choosing = true"
-        />
       </div>
 
       <form v-if="mode === 'time'" class="grid" @submit.prevent="saveTime">
@@ -294,7 +295,7 @@ const openInvoice = (id: number) => router.push({ name: 'invoice', params: { id 
       </form>
 
       <h4>Time</h4>
-      <DataTable :value="time" data-key="id" size="small">
+      <DataTable :value="allTime ? time : time.slice(0, FEW)" data-key="id" size="small">
         <template #empty>No time recorded.</template>
         <Column field="workDate" header="Date" />
         <Column field="staffName" header="By" />
@@ -329,6 +330,14 @@ const openInvoice = (id: number) => router.push({ name: 'invoice', params: { id 
           </template>
         </Column>
       </DataTable>
+
+      <Button
+        v-if="time.length > FEW"
+        :label="allTime ? 'Show the latest only' : `Show all ${time.length} entries`"
+        text
+        size="small"
+        @click="allTime = !allTime"
+      />
 
       <h4>Disbursements</h4>
       <DataTable :value="outlays" data-key="id" size="small">

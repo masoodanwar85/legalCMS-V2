@@ -17,7 +17,7 @@ wills and estates. The starting staff role has the first two.
 | Wills & estates › Wills | Every will and codicil, by name, matter or status |
 | Wills & estates › Safe custody | Every original document held or released |
 | Wills & estates › Estates | Every estate |
-| Matter page › Wills and estate card | What belongs to this matter, and where you start new ones |
+| Matter page › People & details › Wills and estate card | What belongs to this matter, and where you start new ones |
 
 You see an estate only if you may see every matter linked to it.
 

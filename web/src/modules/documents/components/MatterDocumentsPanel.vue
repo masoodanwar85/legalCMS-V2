@@ -96,41 +96,29 @@ async function upload() {
 
 const generate = (templateId: number, input: GenerateFormInput) =>
   generateDocument(templateId, { ...input, matterId: props.matter.id })
+
+defineExpose({ start: (what: 'upload' | 'generate') => (mode.value = what) })
 </script>
 
 <template>
   <Card>
-    <template #title>Documents</template>
+    <template #title>
+      <div class="card-head">
+        <span>Documents</span>
+        <div v-if="canManage && mode === 'none'" class="actions">
+          <Button
+            label="Generate from template"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="mode = 'generate'"
+          />
+          <Button label="Upload" size="small" @click="mode = 'upload'" />
+        </div>
+      </div>
+    </template>
     <template #content>
       <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
-
-      <ul class="list">
-        <li v-for="d in documents" :key="d.id" @click="open(d)">
-          <i class="pi pi-file" aria-hidden="true" />
-          <span class="title">
-            {{ d.title }}
-            <span class="hint small">
-              {{ labelOf(d.kind) }}
-              <template v-if="d.category"> · {{ d.category }}</template>
-              <template v-if="latestOf(d)"> · version {{ latestOf(d) }}</template>
-            </span>
-          </span>
-          <Tag v-if="approvedOf(d)" :value="`v${approvedOf(d)} approved`" severity="success" />
-          <Tag v-if="d.status !== 'active'" :value="labelOf(d.status)" severity="secondary" />
-        </li>
-        <li v-if="!documents.length" class="hint">No documents.</li>
-      </ul>
-
-      <div v-if="canManage && mode === 'none'" class="row">
-        <Button label="Upload" icon="pi pi-upload" text size="small" @click="mode = 'upload'" />
-        <Button
-          label="Generate from template"
-          icon="pi pi-file-edit"
-          text
-          size="small"
-          @click="mode = 'generate'"
-        />
-      </div>
 
       <form v-if="mode === 'upload'" class="grid" @submit.prevent="upload">
         <label class="wide">
@@ -163,6 +151,23 @@ const generate = (templateId: number, input: GenerateFormInput) =>
       </form>
 
       <GenerateForm v-if="mode === 'generate'" :generate="generate" @cancel="mode = 'none'" />
+
+      <ul class="list">
+        <li v-for="d in documents" :key="d.id" @click="open(d)">
+          <i class="pi pi-file" aria-hidden="true" />
+          <span class="title">
+            {{ d.title }}
+            <span class="hint small">
+              {{ labelOf(d.kind) }}
+              <template v-if="d.category"> · {{ d.category }}</template>
+              <template v-if="latestOf(d)"> · version {{ latestOf(d) }}</template>
+            </span>
+          </span>
+          <Tag v-if="approvedOf(d)" :value="`v${approvedOf(d)} approved`" severity="success" />
+          <Tag v-if="d.status !== 'active'" :value="labelOf(d.status)" severity="secondary" />
+        </li>
+        <li v-if="!documents.length" class="hint">No documents.</li>
+      </ul>
     </template>
   </Card>
 </template>

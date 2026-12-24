@@ -10,7 +10,7 @@ what an order requires needs **Verify deadlines**.
 
 | Screen | What it shows |
 | --- | --- |
-| Matter page › Court proceedings card | The matter's cases, each with its next listing |
+| Matter page › Court › Court proceedings card | The matter's cases, each with its next listing |
 | A proceeding's page | Details, parties, listings, orders, filed documents, service and deadlines |
 
 There is no separate menu item. Open a proceeding from its matter or from a

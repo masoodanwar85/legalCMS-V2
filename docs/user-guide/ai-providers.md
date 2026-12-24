@@ -16,7 +16,7 @@ Only the firm's owner can see this screen, unless the owner gives the
 
 1. Get an API key from the service's own website (for example, the API keys
    page of your OpenAI, Anthropic or Google AI Studio account).
-2. Open **Setup › AI providers** and click **Add provider**.
+2. Open **Settings › AI providers** and click **Add provider**.
 3. Choose the **Service**. For a service that is not listed but works like
    OpenAI's, choose **Other (OpenAI-compatible)** and enter its **Address**.
 4. Give it a **Name** if you will have more than one for the same service.

@@ -22,12 +22,12 @@ only look.
 | A ledger's page | Entries with a running balance, payments waiting to be authorised, authorities and statements |
 | Trust › Cash book | Every receipt, payment and transfer in order, and payments waiting to be authorised |
 | Trust › Reconciliations | Months still to reconcile and past reconciliations |
-| Matter page › Trust money card | The matter's ledgers and the total held |
-| Setup › Trust accounts | The firm's trust accounts, the authorising setting and public holidays |
+| Matter page › Money › Trust money card | The matter's ledgers and the total held |
+| Settings › Trust accounts | The firm's trust accounts, the authorising setting and public holidays |
 
 ## Set up a trust account
 
-1. Open Setup › Trust accounts and choose **Add account**.
+1. Open Settings › Trust accounts and choose **Add account**.
 2. Enter the **Account name**. It must include the words "law practice trust
    account" or "law practice trust a/c".
 3. Enter the bank, opening date, BSB and account number, and choose **Save**.
@@ -84,8 +84,8 @@ zero is refused. The software records the payment; you still make it at the bank
 
 If only one person in the firm may withdraw trust money, someone who can keep
 trust accounts may turn on **One person may prepare and authorise the same
-payment** under Setup › Trust accounts. The payment is still prepared first, then
-authorised. Leave this off if two people can withdraw.
+payment** under Settings › Trust accounts. The payment is still prepared first,
+then authorised. Leave this off if two people can withdraw.
 
 ## Pay our costs from trust
 
@@ -143,7 +143,7 @@ software does not produce or send the statement itself.
 ## Close a ledger or account
 
 Choose **Close ledger** once its balance is zero. An account can be closed under
-Setup › Trust accounts when every ledger in it is at zero.
+Settings › Trust accounts when every ledger in it is at zero.
 
 ## Late records
 

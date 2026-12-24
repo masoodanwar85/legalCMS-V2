@@ -12,17 +12,17 @@ what they can do.
 
 | Screen | What it shows |
 | --- | --- |
-| Firm › Firm details | The firm's name, time zone and language setting, the web addresses it is reached on, the sign-in rules, data exports and whether the virus scanner is working |
-| Firm › Offices & teams | Lists of offices, departments and job titles |
-| Firm › Staff | Everyone who works at the firm, with their offices and practising certificates |
-| Firm › Import data | [Bringing in your existing records](importing-your-data.md) |
-| Access › Users | Everyone who can sign in, with their roles |
-| Access › Roles | Each role, how many permissions it has and how many users hold it |
-| Access › Change log | [Who changed what](#see-who-changed-what), and when |
+| Settings › Firm details | The firm's name, time zone and language setting, the web addresses it is reached on, the sign-in rules, data exports and whether the virus scanner is working |
+| Settings › Offices & teams | Lists of offices, departments and job titles |
+| Settings › Staff | Everyone who works at the firm, with their offices and practising certificates |
+| Settings › Import data | [Bringing in your existing records](importing-your-data.md) |
+| Settings › Users | Everyone who can sign in, with their roles |
+| Settings › Roles | Each role, how many permissions it has and how many users hold it |
+| Settings › Change log | [Who changed what](#see-who-changed-what), and when |
 
 ## Change the firm's details
 
-1. Open Firm › Firm details.
+1. Open Settings › Firm details.
 2. Change **Name**, **Timezone** or **Locale** and choose **Save**.
 
 The **Identifier** and the **Domains** (web addresses) are shown but cannot be
@@ -30,7 +30,7 @@ changed here.
 
 ## Add offices, departments and job titles
 
-1. Open Firm › Offices & teams.
+1. Open Settings › Offices & teams.
 2. Choose **New office**, **New department** or **New job title**.
 3. Fill in the **Name** and any other details, then choose **Create**.
 
@@ -40,7 +40,7 @@ deleted.
 
 ## Add a staff member
 
-1. Open Firm › Staff and choose **New staff member**.
+1. Open Settings › Staff and choose **New staff member**.
 2. Enter **First name** and **Last name**.
 3. Choose their **Job title**, **Offices** and **Departments**.
 4. In **Login**, choose their user account if they have one. Each login can
@@ -53,7 +53,7 @@ Their past work stays under their name.
 
 ## Record a practising certificate
 
-1. Open Firm › Staff and edit the person.
+1. Open Settings › Staff and edit the person.
 2. Under **Practising certificates**, choose **Add**.
 3. Enter the jurisdiction, the category as shown on the certificate, the
    number, **Valid from** and **Valid to**, and any conditions. Choose **Save**.
@@ -69,7 +69,7 @@ date may be earlier.
 
 ## Give someone a login
 
-1. Open Access › Users and choose **New user**.
+1. Open Settings › Users and choose **New user**.
 2. Enter their **Name**, **Email** and a **Password** of at least 12
    characters.
 3. Choose one or more **Roles**. With no role they can sign in but see almost
@@ -80,7 +80,7 @@ date may be earlier.
 
 ## Reset a password
 
-1. Open Access › Users and edit the person.
+1. Open Settings › Users and edit the person.
 2. Type a new one in **New password (optional)** and choose **Save**.
 
 Anyone can [change their own password](getting-started.md#change-your-password)
@@ -90,7 +90,7 @@ or [use "Forgot password?"](getting-started.md#forgot-your-password).
 
 For someone who has lost their phone and their recovery codes.
 
-1. Open Access › Users. The **Two-step** column shows who has it on.
+1. Open Settings › Users. The **Two-step** column shows who has it on.
 2. Choose the shield beside the person, then **Reset**.
 
 They can then sign in with their password alone and set two-step up again (at
@@ -101,7 +101,7 @@ can reset everyone else's.
 
 ## Sign-in rules: two-step and idle time
 
-1. Open Firm › Firm details.
+1. Open Settings › Firm details.
 2. Under **Sign-in rules**, turn on **Everyone must use two-step sign-in**
    to require it.
 
@@ -119,7 +119,7 @@ not affected by either rule.
 To take a full copy of everything the firm holds, for a backup of your own or
 to move to another system:
 
-1. Open Firm › Firm details.
+1. Open Settings › Firm details.
 2. Under **Export the firm's data**, choose **Make an export**.
 3. Wait until its status reads **ready** (a minute or two for a large firm;
    you can leave the page and come back), then choose **Download**.
@@ -139,7 +139,7 @@ export holds every matter. Only someone with
 
 ## Stop someone signing in
 
-1. Open Access › Users and edit the person.
+1. Open Settings › Users and edit the person.
 2. Set **Status** to Inactive and choose **Save**. Their access ends at once.
 
 You cannot deactivate yourself, and the firm must always keep one active owner.
@@ -147,7 +147,7 @@ Users are deactivated, not deleted.
 
 ## Create or change a role
 
-1. Open Access › Roles.
+1. Open Settings › Roles.
 2. Choose **New role**, or edit an existing one.
 3. Enter a **Name** and tick the **Permissions** it should have.
 4. Choose **Create** or **Save**.
@@ -161,7 +161,7 @@ below. A person with several roles has the permissions of all of them.
 Every change anyone makes, on screen or through an integration, is recorded and
 cannot be edited.
 
-1. Open Access › Change log. The newest change is first.
+1. Open Settings › Change log. The newest change is first.
 2. Narrow it by person, kind of record, what happened, or dates. Dates are in the
    firm's time zone.
 3. Choose **Details** on a row to see each value before and after, and to open

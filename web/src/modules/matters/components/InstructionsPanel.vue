@@ -100,41 +100,16 @@ async function save() {
 
 <template>
   <Card>
-    <template #title>Client instructions</template>
+    <template #title>
+      <div class="card-head">
+        <span>Client instructions</span>
+        <div v-if="canRecord && !writing" class="actions">
+          <Button label="Record instruction" size="small" @click="start(null)" />
+        </div>
+      </div>
+    </template>
     <template #content>
-      <ul class="records">
-        <li v-for="i in instructions" :key="i.id">
-          <div class="row small">
-            <strong>{{ i.clientName }}</strong>
-            <span class="hint">{{ i.givenOn }}, {{ labelOf(i.givenHow) }}</span>
-            <span v-if="i.givenByName" class="hint">through {{ i.givenByName }}</span>
-            <span v-if="i.authorityNote" class="hint">({{ i.authorityNote }})</span>
-            <Tag v-if="i.supersededById" value="Replaced" severity="secondary" />
-            <span class="hint">recorded by {{ i.recordedByName }}</span>
-            <Button
-              v-if="canRecord && !writing && !i.supersededById"
-              label="Replace"
-              text
-              size="small"
-              :aria-label="`Replace the instruction of ${i.givenOn}`"
-              @click="start(i)"
-            />
-          </div>
-          <p class="pre" :class="{ hint: i.supersededById }">{{ i.instruction }}</p>
-        </li>
-        <li v-if="!instructions.length" class="hint">None recorded.</li>
-      </ul>
-
       <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
-
-      <Button
-        v-if="canRecord && !writing"
-        label="Record instruction"
-        icon="pi pi-plus"
-        text
-        size="small"
-        @click="start(null)"
-      />
 
       <form v-if="writing" class="grid" @submit.prevent="save">
         <p v-if="replaces" class="wide hint small">
@@ -188,6 +163,29 @@ async function save() {
           <Button label="Cancel" size="small" text severity="secondary" @click="writing = false" />
         </div>
       </form>
+
+      <ul class="records">
+        <li v-for="i in instructions" :key="i.id">
+          <div class="row small">
+            <strong>{{ i.clientName }}</strong>
+            <span class="hint">{{ i.givenOn }}, {{ labelOf(i.givenHow) }}</span>
+            <span v-if="i.givenByName" class="hint">through {{ i.givenByName }}</span>
+            <span v-if="i.authorityNote" class="hint">({{ i.authorityNote }})</span>
+            <Tag v-if="i.supersededById" value="Replaced" severity="secondary" />
+            <span class="hint">recorded by {{ i.recordedByName }}</span>
+            <Button
+              v-if="canRecord && !writing && !i.supersededById"
+              label="Replace"
+              text
+              size="small"
+              :aria-label="`Replace the instruction of ${i.givenOn}`"
+              @click="start(i)"
+            />
+          </div>
+          <p class="pre" :class="{ hint: i.supersededById }">{{ i.instruction }}</p>
+        </li>
+        <li v-if="!instructions.length" class="hint">None recorded.</li>
+      </ul>
     </template>
   </Card>
 </template>

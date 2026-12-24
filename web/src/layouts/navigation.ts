@@ -1,6 +1,8 @@
 /**
- * The main menu: categories, each with its pages. Feature modules (matters,
+ * The side menu: categories, each with its pages. Feature modules (matters,
  * documents, billing, ...) add a category or a page here as they are built.
+ * Pages for setting the firm up go in SETTINGS instead: they are listed on the
+ * Settings page, so the menu itself stays short.
  *
  * Hiding an entry is a courtesy; the API refuses regardless.
  */
@@ -11,6 +13,8 @@ export interface NavPage {
   route: string
   /** Shown only to users with this permission. None: everyone signed in. */
   permission?: string
+  /** Paths of pages opened from this one that do not start with its route. */
+  also?: string[]
 }
 
 export interface NavCategory {
@@ -47,6 +51,7 @@ export const NAVIGATION: NavEntry[] = [
         icon: 'pi pi-folder-open',
         route: '/matters',
         permission: 'matters.view',
+        also: ['/proceedings', '/documents'],
       },
       { label: 'Tasks', icon: 'pi pi-check-square', route: '/tasks', permission: 'tasks.view' },
       {
@@ -146,6 +151,10 @@ export const NAVIGATION: NavEntry[] = [
       },
     ],
   },
+]
+
+/** The Settings page: how the firm is set up, seldom needed day to day. */
+export const SETTINGS: NavCategory[] = [
   {
     label: 'Firm',
     icon: 'pi pi-building',
@@ -212,6 +221,7 @@ export const NAVIGATION: NavEntry[] = [
         icon: 'pi pi-file-edit',
         route: '/setup/templates',
         permission: 'documents.view',
+        also: ['/setup/clauses'],
       },
       {
         label: 'Billing rates',
@@ -247,7 +257,7 @@ export const NAVIGATION: NavEntry[] = [
   },
 ]
 
-const isCategory = (entry: NavEntry): entry is NavCategory => 'items' in entry
+export const isCategory = (entry: NavEntry): entry is NavCategory => 'items' in entry
 
 /**
  * The menu this user may see: pages they lack the permission for are left
@@ -268,4 +278,16 @@ export function visibleNavigation(
     if (items.length) visible.push({ ...entry, items })
   }
   return visible
+}
+
+const within = (path: string, base: string) =>
+  path === base || (base !== '/' && path.startsWith(`${base}/`))
+
+/** The menu page a path belongs to: `/matters/4` belongs to Matters. */
+export function pageFor(path: string, entries: NavEntry[]): NavPage | null {
+  const pages = entries.flatMap((entry) => (isCategory(entry) ? entry.items : [entry]))
+  return (
+    pages.find((page) => [page.route, ...(page.also ?? [])].some((base) => within(path, base))) ??
+    null
+  )
 }

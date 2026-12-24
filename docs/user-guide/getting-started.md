@@ -11,7 +11,7 @@
    half an hour before trying again.
 
 You stay signed in for up to 12 hours, or until you close the browser tab. To
-leave sooner, choose **Sign out** at the top right.
+leave sooner, choose **Sign out** at the bottom of the menu.
 
 If nothing happens for a while (30 minutes, unless your firm chose otherwise),
 you are signed out. A minute before, a message asks **Still there?**: choose
@@ -39,9 +39,9 @@ manages users can [reset it for you](firm-staff-and-access.md#reset-a-password).
 
 ## Change your password
 
-Choose your name at the top right, then under **Change password** enter your
-current password and the new one twice. You stay signed in here, and are signed
-out everywhere else.
+Choose your name at the bottom of the menu, then under **Change password** enter
+your current password and the new one twice. You stay signed in here, and are
+signed out everywhere else.
 
 ## Reminder emails
 
@@ -56,17 +56,17 @@ of yours ends, and before an
 [identity check](contacts-and-clients.md#record-an-identity-check) you did is due
 for review.
 
-To stop them, choose your name at the top right and turn off **Email me my
-reminders**. Reminders still show in Tasks and Deadlines and on the dashboard. If the card says the
-server cannot send email, reminders show on screen only until an
-administrator sets that up.
+To stop them, choose your name at the bottom of the menu and turn off **Email me
+my reminders**. Reminders still show in Tasks and Deadlines and on the
+dashboard. If the card says the server cannot send email, reminders show on
+screen only until an administrator sets that up.
 
 ## Two-step sign-in
 
 With two-step sign-in, someone who learns your password still cannot sign in
 without your phone.
 
-1. Choose your name at the top right to open **Your account**.
+1. Choose your name at the bottom of the menu to open **Your account**.
 2. Under **Two-step sign-in**, choose **Set up two-step sign-in**.
 3. Scan the QR code with an authenticator app (Google Authenticator, Microsoft
    Authenticator, 1Password and others), or type the key it shows.
@@ -105,6 +105,9 @@ the bank balance. Use Trust › Reconciliations to check the bank.
 
 ## The menu
 
+The menu is down the left. Choose a heading to see its pages. On a phone or a
+narrow window, open it with the button at the top left.
+
 | Menu | Pages |
 | --- | --- |
 | **Dashboard** | [Your own work and the firm's money](#the-dashboard) |
@@ -115,9 +118,19 @@ the bank balance. Use Trust › Reconciliations to check the bank.
 | **Billing** | My time, Invoices, Payments |
 | **Trust** | Ledgers, Cash book, Reconciliations |
 | **Reports** | [Unpaid bills, Time per person, Matters by status](reports.md) |
-| **Firm** | Firm details, Offices & teams, Staff, Import data |
-| **Access** | Users, Roles, Change log |
-| **Setup** | Matter types, Stages & fields, Numbering, Document templates, Billing rates, Invoice details, Trust accounts, Workflows, AI providers |
+| **Settings** | One page listing everything for setting the firm up, in three groups (below) |
+| Your name | [Your account](#two-step-sign-in): password, two-step sign-in, reminders |
+
+The **Settings** page:
+
+| Group | Pages |
+| --- | --- |
+| Firm | Firm details, Offices & teams, Staff, Import data |
+| Access | Users, Roles, Change log |
+| Setup | Matter types, Stages & fields, Numbering, Document templates, Billing rates, Invoice details, Trust accounts, Workflows, AI providers |
+
+In this guide, "Settings › Numbering" means open **Settings**, then choose
+**Numbering**.
 
 **You only see what your role allows.** If a menu item or button described in
 this guide is missing, you do not have the permission for it. Each page lists

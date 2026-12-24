@@ -113,9 +113,20 @@ async function save() {
 <template>
   <Card>
     <template #title>
-      <div class="title">
-        <span>Trust money</span>
-        <span v-if="summary" class="held">{{ formatMoney(summary.held) }} held</span>
+      <div class="card-head">
+        <span>
+          Trust money
+          <span v-if="summary" class="held">{{ formatMoney(summary.held) }} held</span>
+        </span>
+        <div v-if="canOpen && matter.status !== 'closed' && !opening" class="actions">
+          <Button
+            label="Open a trust ledger"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="startOpen"
+          />
+        </div>
       </div>
     </template>
     <template #content>
@@ -161,13 +172,6 @@ async function save() {
           <Button label="Cancel" text severity="secondary" @click="opening = false" />
         </div>
       </form>
-      <Button
-        v-else-if="canOpen && matter.status !== 'closed'"
-        label="Open a trust ledger"
-        icon="pi pi-plus"
-        text
-        @click="startOpen"
-      />
 
       <DataTable v-if="summary" :value="summary.ledgers" data-key="id" size="small">
         <template #empty>No trust ledgers on this matter.</template>
@@ -196,11 +200,6 @@ async function save() {
 </template>
 
 <style scoped>
-.title {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
 .held {
   font-size: 1rem;
   font-weight: normal;

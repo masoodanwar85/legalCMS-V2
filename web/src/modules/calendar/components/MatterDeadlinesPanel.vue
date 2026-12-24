@@ -107,49 +107,22 @@ async function add() {
 }
 
 const open = (found: Deadline) => router.push({ name: 'deadline', params: { id: found.id } })
+
+defineExpose({ start: () => (adding.value = true) })
 </script>
 
 <template>
   <Card>
-    <template #title>Deadlines</template>
+    <template #title>
+      <div class="card-head">
+        <span>Deadlines</span>
+        <div v-if="canManage && !isClosed && !adding" class="actions">
+          <Button label="Add deadline" size="small" @click="adding = true" />
+        </div>
+      </div>
+    </template>
     <template #content>
       <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
-
-      <ul class="list">
-        <li v-for="d in deadlines" :key="d.id" @click="open(d)">
-          <i class="pi pi-flag" aria-hidden="true" />
-          <span class="title">
-            {{ d.title }}
-            <span class="hint small">
-              {{ whenOf(d.dueOn, d.dueTime, d.timezone) }} · {{ labelOf(d.sourceType) }}:
-              {{ d.sourceReference }}
-            </span>
-          </span>
-          <Tag
-            v-if="deadlineBadge(d)"
-            :value="deadlineBadge(d)!.label"
-            :severity="deadlineBadge(d)!.severity"
-          />
-          <Tag v-if="d.status === 'open' && !d.verified" value="Not verified" severity="warn" />
-        </li>
-        <li v-if="!deadlines.length" class="hint">No {{ showAll ? '' : 'open ' }}deadlines.</li>
-      </ul>
-      <div class="row">
-        <Button
-          :label="showAll ? 'Open deadlines only' : 'Show met and vacated'"
-          text
-          size="small"
-          @click="showAll = !showAll"
-        />
-        <Button
-          v-if="canManage && !isClosed && !adding"
-          label="Add deadline"
-          icon="pi pi-plus"
-          text
-          size="small"
-          @click="adding = true"
-        />
-      </div>
 
       <form v-if="adding" class="grid" @submit.prevent="add">
         <label class="wide">
@@ -226,6 +199,34 @@ const open = (found: Deadline) => router.push({ name: 'deadline', params: { id: 
           <Button label="Cancel" size="small" text severity="secondary" @click="adding = false" />
         </div>
       </form>
+
+      <ul class="list">
+        <li v-for="d in deadlines" :key="d.id" @click="open(d)">
+          <i class="pi pi-flag" aria-hidden="true" />
+          <span class="title">
+            {{ d.title }}
+            <span class="hint small">
+              {{ whenOf(d.dueOn, d.dueTime, d.timezone) }} · {{ labelOf(d.sourceType) }}:
+              {{ d.sourceReference }}
+            </span>
+          </span>
+          <Tag
+            v-if="deadlineBadge(d)"
+            :value="deadlineBadge(d)!.label"
+            :severity="deadlineBadge(d)!.severity"
+          />
+          <Tag v-if="d.status === 'open' && !d.verified" value="Not verified" severity="warn" />
+        </li>
+        <li v-if="!deadlines.length" class="hint">No {{ showAll ? '' : 'open ' }}deadlines.</li>
+      </ul>
+      <div class="row">
+        <Button
+          :label="showAll ? 'Open deadlines only' : 'Show met and vacated'"
+          text
+          size="small"
+          @click="showAll = !showAll"
+        />
+      </div>
     </template>
   </Card>
 </template>

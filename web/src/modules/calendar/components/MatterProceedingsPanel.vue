@@ -70,36 +70,16 @@ const open = (found: Proceeding) => router.push({ name: 'proceeding', params: { 
 
 <template>
   <Card>
-    <template #title>Court proceedings</template>
+    <template #title>
+      <div class="card-head">
+        <span>Court proceedings</span>
+        <div v-if="canManage && !isClosed && !adding" class="actions">
+          <Button label="Add proceeding" size="small" @click="adding = true" />
+        </div>
+      </div>
+    </template>
     <template #content>
       <Message v-if="failure" severity="error" @close="failure = null">{{ failure }}</Message>
-
-      <ul class="list">
-        <li v-for="p in proceedings" :key="p.id" @click="open(p)">
-          <i class="pi pi-building-columns" aria-hidden="true" />
-          <span class="title">
-            {{ p.title }}
-            <span class="hint small">
-              {{ [p.courtName, p.fileNumber].filter(Boolean).join(' · ') }}
-              <template v-if="nextOf(p)">
-                · next: {{ labelOf(nextOf(p)!.kind) }}
-                {{ whenOf(nextOf(p)!.listedOn, nextOf(p)!.listedTime, nextOf(p)!.timezone) }}
-              </template>
-            </span>
-          </span>
-          <Tag v-if="p.status !== 'active'" :value="labelOf(p.status)" severity="secondary" />
-        </li>
-        <li v-if="!proceedings.length" class="hint">No court proceedings.</li>
-      </ul>
-
-      <Button
-        v-if="canManage && !isClosed && !adding"
-        label="Add proceeding"
-        icon="pi pi-plus"
-        text
-        size="small"
-        @click="adding = true"
-      />
 
       <form v-if="adding" class="grid" @submit.prevent="add">
         <label class="wide">
@@ -130,6 +110,24 @@ const open = (found: Proceeding) => router.push({ name: 'proceeding', params: { 
           <Button label="Cancel" size="small" text severity="secondary" @click="adding = false" />
         </div>
       </form>
+
+      <ul class="list">
+        <li v-for="p in proceedings" :key="p.id" @click="open(p)">
+          <i class="pi pi-building-columns" aria-hidden="true" />
+          <span class="title">
+            {{ p.title }}
+            <span class="hint small">
+              {{ [p.courtName, p.fileNumber].filter(Boolean).join(' · ') }}
+              <template v-if="nextOf(p)">
+                · next: {{ labelOf(nextOf(p)!.kind) }}
+                {{ whenOf(nextOf(p)!.listedOn, nextOf(p)!.listedTime, nextOf(p)!.timezone) }}
+              </template>
+            </span>
+          </span>
+          <Tag v-if="p.status !== 'active'" :value="labelOf(p.status)" severity="secondary" />
+        </li>
+        <li v-if="!proceedings.length" class="hint">No court proceedings.</li>
+      </ul>
     </template>
   </Card>
 </template>

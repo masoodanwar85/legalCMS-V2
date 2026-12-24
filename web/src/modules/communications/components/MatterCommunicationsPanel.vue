@@ -166,41 +166,54 @@ async function saveEmails(event: Event) {
 }
 
 load()
+
+defineExpose({ start: (what: CommunicationKind) => start(what) })
 </script>
 
 <template>
   <Card>
-    <template #title>Emails, calls and notes</template>
-    <template #content>
-      <div v-if="canRecord && !writing" class="row">
-        <Button
-          label="Save email"
-          icon="pi pi-envelope"
-          text
-          size="small"
-          :loading="saving"
-          @click="picker?.click()"
-        />
-        <input
-          ref="picker"
-          type="file"
-          multiple
-          hidden
-          aria-label="Email files to save"
-          :accept="EMAIL_FILES"
-          @change="saveEmails"
-        />
-        <Button label="Record call" icon="pi pi-phone" text size="small" @click="start('call')" />
-        <Button
-          label="Write file note"
-          icon="pi pi-pencil"
-          text
-          size="small"
-          @click="start('file_note')"
-        />
-        <Button label="Type in an email" text size="small" @click="start('email')" />
+    <template #title>
+      <div class="card-head">
+        <span>Emails, calls and notes</span>
+        <div v-if="canRecord && !writing" class="actions">
+          <Button
+            label="Save email"
+            size="small"
+            severity="secondary"
+            outlined
+            title="An email saved from your mail program as a file (.eml or .msg)"
+            :loading="saving"
+            @click="picker?.click()"
+          />
+          <Button
+            label="Type in an email"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="start('email')"
+          />
+          <Button
+            label="Record call"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="start('call')"
+          />
+          <Button label="Write file note" size="small" @click="start('file_note')" />
+        </div>
       </div>
-      <p v-if="canRecord && !writing" class="hint small">
+    </template>
+    <template #content>
+      <input
+        ref="picker"
+        type="file"
+        multiple
+        hidden
+        aria-label="Email files to save"
+        :accept="EMAIL_FILES"
+        @change="saveEmails"
+      />
+      <p v-if="canRecord && !writing && !total && !isFiltered" class="hint small">
         To save an email, first save it from your mail program as a file (.eml, or .msg from
         Outlook), then choose it here. Its attachments come with it.
       </p>

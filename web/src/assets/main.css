@@ -29,3 +29,17 @@ body {
 .p-dialog.form-dialog {
   width: min(calc(1200px - 3rem), calc(100vw - 2rem));
 }
+
+/* A card's title with what can be done there beside it, dropping below when narrow. */
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.card-head .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

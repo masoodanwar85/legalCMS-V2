@@ -32,6 +32,11 @@ const router = createRouter({
       name: 'dashboard',
       component: DashboardView,
     },
+    {
+      path: '/settings',
+      name: 'settings',
+      component: () => import('@/views/SettingsView.vue'),
+    },
     ...adminRoutes,
     ...setupRoutes,
     ...clientRoutes,
