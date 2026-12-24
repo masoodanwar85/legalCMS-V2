@@ -98,6 +98,18 @@ export interface MergedContact {
   mergedAt: string
 }
 
+/** What is kept about a person, in the order it is asked for and shown. */
+export const INDIVIDUAL_FIELDS: { key: keyof Individual; label: string; placeholder?: string }[] = [
+  { key: 'title', label: 'Title' },
+  { key: 'givenNames', label: 'Given names' },
+  { key: 'middleNames', label: 'Middle names' },
+  { key: 'familyName', label: 'Family name' },
+  { key: 'preferredName', label: 'Known as' },
+  { key: 'dateOfBirth', label: 'Date of birth', placeholder: 'yyyy-mm-dd' },
+  { key: 'dateOfDeath', label: 'Date of death', placeholder: 'yyyy-mm-dd' },
+  { key: 'occupation', label: 'Occupation' },
+]
+
 export interface ContactInput {
   kind?: ContactKind
   individual?: Partial<Individual>

@@ -230,8 +230,8 @@ page.
 
 ### Step 6: Check who the client is
 
-1. On the matter, under **Clients**, choose the client's name to open their
-   contact page. Add their address and anything missing.
+1. On the matter, under **People & details**, choose the client's name to open
+   their contact page. Choose **Edit** to add their address and anything missing.
 2. On the **Identity** card, choose **Record identity check**.
 3. Say how it was done, the outcome, the **Standard followed**, and which document
    was seen. Only the last four characters of its number are kept.
@@ -412,13 +412,13 @@ Only if the work goes to a court or tribunal. If not, skip to
 
 1. Under **Court**, choose **Add proceeding**. Enter the title,
    court and file number. The case now has its own page.
-2. Add the **Parties**, ticking **Our client**.
-3. Under **Filed documents**, record what was lodged. Under **Service**, record
-   what was given to the other side, how and when.
-4. Under **Listings**, add each court date. It appears in the calendar.
+2. Under **Parties & details**, add each party, ticking **Our client**.
+3. Under **Filing & service**, choose **Add filed document** for what was lodged,
+   and **Record service** for what was given to the other side, how and when.
+4. Under **Listings & deadlines**, add each court date. It appears in the calendar.
 5. Choose **Who is going** from the firm. Until you do, the hearing is counted
    under **Nobody assigned** on the dashboard.
-6. After each date, type the **Outcome** and choose **Heard**, or choose
+6. After each date, choose **Heard** and type the **Outcome**, or choose
    **Adjourn** and give the new date.
 
 **When the court makes an order**, turn it into deadlines:

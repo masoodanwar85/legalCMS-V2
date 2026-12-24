@@ -144,10 +144,11 @@ holds refused, stale edits, firm isolation and likely duplicates.
 In `web/src/modules/clients/`:
 
 - **Contacts** (`/contacts`): a paged list with search, kind and status filters.
-- **A contact** (`/contacts/new`, `/contacts/:id`): details for a person or an
-  organisation, addresses, emails, phones, aliases, notes and status. A side
-  panel shows the client record ("Make client", with an optional number, or
-  "Mark former client"), and the relationships, with a search to add one.
+- **A contact** (`/contacts/new`, `/contacts/:id`): plain text, with Edit
+  opening one form for a person or an organisation: names, addresses, emails,
+  phones, aliases, notes and status. Beside it, the client record ("Make client",
+  with an optional number, or "Mark former client"), the relationships, with a
+  search to add one, and identity checks.
 - **Possible duplicates** (`/contacts/duplicates`) and **Merge two contacts**
   (`/contacts/merge?keep=&gone=`): side by side, with the result.
 - **Clients** (`/clients`): a paged list by name or number. A row opens the

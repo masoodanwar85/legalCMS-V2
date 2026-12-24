@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import Message from 'primevue/message'
@@ -10,6 +9,7 @@ import TabPanel from 'primevue/tabpanel'
 import TabPanels from 'primevue/tabpanels'
 import Tabs from 'primevue/tabs'
 import Tag from 'primevue/tag'
+import { usePageTabs } from '@/layouts/usePageTabs'
 import { useAuthStore } from '@/stores/auth'
 import { messageOf } from '@/modules/admin/errors'
 import OverviewPanel from '../components/OverviewPanel.vue'
@@ -36,15 +36,10 @@ import { matterTabs, type MatterTab } from '../tabs'
 
 /**
  * The matter workspace: a short overview, and a tab for each kind of work.
- * The tab is in the address (`?tab=money`), so Back and a shared link return
- * to it. A tab's cards load when it is first opened and then stay, so a
- * half-written form survives a look at another tab.
  */
 const props = defineProps<{ id: string }>()
 
 const auth = useAuthStore()
-const route = useRoute()
-const router = useRouter()
 
 const matter = ref<Matter | null>(null)
 const loading = ref(false)
@@ -79,27 +74,16 @@ async function reload() {
 // ---- tabs ------------------------------------------------------------------------------
 
 const tabs = computed(() => matterTabs((p) => auth.can(p)))
-const tab = computed<MatterTab>(
-  () => tabs.value.find((t) => t.value === route.query.tab)?.value ?? 'overview',
+const { tab, opened, show, startOn } = usePageTabs<MatterTab>(
+  () => props.id,
+  () => tabs.value,
 )
-const opened = ref(new Set<MatterTab>())
 watch(() => props.id, load, { immediate: true })
-watch(
-  [() => props.id, tab],
-  ([id], [oldId]) => {
-    if (id !== oldId) opened.value = new Set()
-    opened.value.add(tab.value)
-  },
-  { immediate: true },
-)
 
 // Money and dates changed on other tabs add entries here without reading the matter again.
 watch(tab, (now) => {
   if (now === 'history' && matter.value) reload()
 })
-
-const show = (value: string | number) =>
-  router.push({ query: value === 'overview' ? {} : { tab: String(value) } })
 
 // ---- add -------------------------------------------------------------------------------
 
@@ -109,13 +93,6 @@ const messagesPanel = useTemplateRef('messagesPanel')
 const documentsPanel = useTemplateRef('documentsPanel')
 const billingPanel = useTemplateRef('billingPanel')
 const timelinePanel = useTemplateRef('timelinePanel')
-
-/** Open a tab, then one of its forms. */
-async function startOn(where: MatterTab, start: () => void) {
-  if (tab.value !== where) await show(where)
-  await nextTick()
-  start()
-}
 
 const isClosed = computed(() => matter.value?.status === 'closed')
 const canRecordTime = computed(
@@ -167,8 +144,8 @@ const addMenu = useTemplateRef('addMenu')
 </script>
 
 <template>
-  <div class="page">
-    <header class="head">
+  <div class="record-page">
+    <header class="page-head">
       <div class="names">
         <RouterLink class="back" :to="{ name: 'matters' }">
           <i class="pi pi-arrow-left" aria-hidden="true" /> Matters
@@ -220,7 +197,7 @@ const addMenu = useTemplateRef('addMenu')
         </TabPanel>
 
         <TabPanel value="tasks">
-          <div v-if="opened.has('tasks')" class="cards">
+          <div v-if="opened.has('tasks')" class="card-stack">
             <MatterTasksPanel
               v-if="auth.can('tasks.view')"
               ref="tasksPanel"
@@ -240,7 +217,7 @@ const addMenu = useTemplateRef('addMenu')
         </TabPanel>
 
         <TabPanel value="emails">
-          <div v-if="opened.has('emails')" class="cards">
+          <div v-if="opened.has('emails')" class="card-stack">
             <MatterCommunicationsPanel
               v-if="auth.can('communications.view')"
               ref="messagesPanel"
@@ -260,7 +237,7 @@ const addMenu = useTemplateRef('addMenu')
         </TabPanel>
 
         <TabPanel value="money">
-          <div v-if="opened.has('money')" class="cards">
+          <div v-if="opened.has('money')" class="card-stack">
             <template v-if="auth.can('billing.view')">
               <MatterBillingPanel ref="billingPanel" :matter="matter" />
               <MatterCostsPanel :matter="matter" />
@@ -270,8 +247,8 @@ const addMenu = useTemplateRef('addMenu')
         </TabPanel>
 
         <TabPanel value="file">
-          <div v-if="opened.has('file')" class="columns">
-            <div class="cards">
+          <div v-if="opened.has('file')" class="card-columns">
+            <div class="card-stack">
               <DetailsPanel :matter="matter" @changed="reload" />
               <EngagementPanel :matter="matter" @changed="reload" />
               <MatterEstatePanel
@@ -282,7 +259,7 @@ const addMenu = useTemplateRef('addMenu')
               <ClosurePanel :matter="matter" @changed="reload" />
               <RecordsPanel :matter="matter" @changed="reload" />
             </div>
-            <div class="cards">
+            <div class="card-stack">
               <PeoplePanel :matter="matter" @changed="reload" />
               <LinkedMattersPanel :matter="matter" @changed="reload" />
               <WallsPanel v-if="auth.can('matters.walls')" :matter="matter" @changed="reload" />
@@ -302,81 +279,3 @@ const addMenu = useTemplateRef('addMenu')
     </Tabs>
   </div>
 </template>
-
-<style scoped>
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-}
-.names {
-  flex: 1 1 24rem;
-  min-width: 0;
-}
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--p-text-muted-color);
-  font-size: 0.875rem;
-  text-decoration: none;
-}
-.back:hover {
-  color: var(--p-primary-color);
-}
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-  margin: 0.25rem 0;
-}
-h1 {
-  margin: 0;
-  font-size: 1.5rem;
-}
-.hint {
-  color: var(--p-text-muted-color);
-}
-.actions {
-  display: flex;
-  gap: 0.5rem;
-}
-.cards {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 1rem;
-  align-items: start;
-}
-@media (max-width: 760px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.page :deep(.p-tab) {
-  font-family: inherit;
-}
-/* The tabs sit on the page itself; the cards under them carry the white. */
-.page :deep(.p-tablist),
-.page :deep(.p-tablist-content),
-.page :deep(.p-tablist-tab-list),
-.page :deep(.p-tabpanels) {
-  background: transparent;
-}
-.page :deep(.p-tabpanels) {
-  padding: 1rem 0 0;
-}
-</style>

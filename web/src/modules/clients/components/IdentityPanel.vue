@@ -120,6 +120,13 @@ const suggestions = ref<ContactSummary[]>([])
 const authorityType = ref('director')
 const evidence = ref('')
 const authorityError = ref<string | null>(null)
+const adding = ref(false)
+function startAuthority() {
+  otherPick.value = null
+  evidence.value = ''
+  authorityError.value = null
+  adding.value = true
+}
 
 // An organisation names a person who may instruct for it; a person names
 // an organisation they may instruct for.
@@ -151,8 +158,7 @@ async function addAuthority() {
       authorityType: authorityType.value,
       evidence: evidence.value,
     })
-    otherPick.value = null
-    evidence.value = ''
+    adding.value = false
     await load()
   } catch (e) {
     authorityError.value = messageOf(e)
@@ -171,37 +177,23 @@ async function removeAuthority(id: number) {
 
 <template>
   <Card>
-    <template #title>Identity</template>
+    <template #title>
+      <div class="card-head">
+        <span>Identity</span>
+        <div v-if="canManage && !showForm" class="actions">
+          <Button
+            label="Record identity check"
+            size="small"
+            severity="secondary"
+            outlined
+            @click="showForm = true"
+          />
+        </div>
+      </div>
+    </template>
     <template #content>
       <Message v-if="failure" severity="error">{{ failure }}</Message>
 
-      <ul class="list">
-        <li v-for="v in verifications" :key="v.id">
-          <Tag
-            :value="labelOf(v.outcome)"
-            :severity="
-              v.outcome === 'verified' ? 'success' : v.outcome === 'referred' ? 'warn' : 'danger'
-            "
-          />
-          {{ v.verifiedOn }}, {{ labelOf(v.method).toLowerCase() }}, by {{ v.verifiedBy }}
-          <div v-if="v.standard" class="hint">Against: {{ v.standard }}</div>
-          <div v-for="(d, i) in v.documents" :key="i" class="hint">
-            {{ labelOf(d.documentType) }}<template v-if="d.issuer"> ({{ d.issuer }})</template
-            ><template v-if="d.numberLast4"> ending {{ d.numberLast4 }}</template
-            ><template v-if="d.expiresOn">, expires {{ d.expiresOn }}</template>
-          </div>
-          <div v-if="v.reviewOn" class="hint">Review by {{ v.reviewOn }}</div>
-        </li>
-        <li v-if="!verifications.length" class="hint">No identity check recorded.</li>
-      </ul>
-
-      <Button
-        v-if="canManage && !showForm"
-        label="Record identity check"
-        icon="pi pi-id-card"
-        text
-        @click="showForm = true"
-      />
       <form v-if="showForm" class="stack" @submit.prevent="record">
         <label>On <InputText v-model="form.verifiedOn" type="date" /></label>
         <label>
@@ -257,7 +249,39 @@ async function removeAuthority(id: number) {
         </div>
       </form>
 
-      <h4>{{ kind === 'organisation' ? 'Who may instruct' : 'May instruct for' }}</h4>
+      <ul class="list">
+        <li v-for="v in verifications" :key="v.id">
+          <Tag
+            :value="labelOf(v.outcome)"
+            :severity="
+              v.outcome === 'verified' ? 'success' : v.outcome === 'referred' ? 'warn' : 'danger'
+            "
+          />
+          {{ v.verifiedOn }}, {{ labelOf(v.method).toLowerCase() }}, by {{ v.verifiedBy }}
+          <div v-if="v.standard" class="hint">Against: {{ v.standard }}</div>
+          <div v-for="(d, i) in v.documents" :key="i" class="hint">
+            {{ labelOf(d.documentType) }}<template v-if="d.issuer"> ({{ d.issuer }})</template
+            ><template v-if="d.numberLast4"> ending {{ d.numberLast4 }}</template
+            ><template v-if="d.expiresOn">, expires {{ d.expiresOn }}</template>
+          </div>
+          <div v-if="v.reviewOn" class="hint">Review by {{ v.reviewOn }}</div>
+        </li>
+        <li v-if="!verifications.length" class="hint">No identity check recorded.</li>
+      </ul>
+
+      <div class="card-head">
+        <h4>{{ kind === 'organisation' ? 'Who may instruct' : 'May instruct for' }}</h4>
+        <Button
+          v-if="canManage && !adding"
+          label="Add"
+          size="small"
+          text
+          :aria-label="
+            kind === 'organisation' ? 'Add who may instruct' : 'Add who they may instruct for'
+          "
+          @click="startAuthority"
+        />
+      </div>
       <ul class="list">
         <li v-for="a in authorities" :key="a.id">
           <RouterLink
@@ -282,11 +306,13 @@ async function removeAuthority(id: number) {
         </li>
         <li v-if="!authorities.length" class="hint">None recorded.</li>
       </ul>
-      <form v-if="canManage" class="stack" @submit.prevent="addAuthority">
+      <Message v-if="authorityError" severity="error">{{ authorityError }}</Message>
+      <form v-if="adding" class="stack" @submit.prevent="addAuthority">
         <AutoComplete
           v-model="otherPick"
           :suggestions="suggestions"
           option-label="displayName"
+          fluid
           :placeholder="kind === 'organisation' ? 'Find a person' : 'Find an organisation'"
           @complete="searchOther"
         />
@@ -297,8 +323,15 @@ async function removeAuthority(id: number) {
           option-value="value"
         />
         <InputText v-model="evidence" placeholder="Evidence, e.g. ASIC extract" />
-        <Message v-if="authorityError" severity="error">{{ authorityError }}</Message>
-        <Button type="submit" label="Add" severity="secondary" />
+        <div class="row">
+          <Button
+            type="submit"
+            label="Add"
+            size="small"
+            :disabled="!otherPick || typeof otherPick !== 'object'"
+          />
+          <Button label="Cancel" size="small" text severity="secondary" @click="adding = false" />
+        </div>
       </form>
     </template>
   </Card>

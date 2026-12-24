@@ -487,6 +487,7 @@ Newest first.
 
 | Date | What changed | Items |
 | --- | --- | --- |
+| 24 Dec 2026 | Simpler court case and contact pages: a case is under four tabs, and a contact reads as plain text until **Edit** | A04, A05, B11 |
 | 24 Dec 2026 | Simpler screens: the menu is down the left with set-up pages under Settings, and a matter's page opens on an overview with tabs. Forms open only when asked for | B04.13 |
 | 22 Dec 2026 | Choose who from the firm is going to a hearing | B11.8 |
 | 22 Dec 2026 | A returning client keeps their existing record: choose the match on the enquiry's conflict check. Needs a restart | B01.7 |
