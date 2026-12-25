@@ -71,9 +71,7 @@ const menuOpen = ref(false)
   display: flex;
 }
 .content {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
+  min-width: 0;
   padding: 1.5rem;
 }
 @media (max-width: 960px) {
